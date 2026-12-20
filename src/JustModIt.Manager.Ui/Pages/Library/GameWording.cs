@@ -5,6 +5,7 @@ using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Protocol.Views;
+using JustModIt.Manager.Ui.Pages.Game;
 
 namespace JustModIt.Manager.Ui.Pages.Library;
 
@@ -79,6 +80,39 @@ internal static class GameWording
             ("available", failure.AvailableBytes is { } available ? Formats.FileSize(available) : ""),
             ("app", failure.OtherApp ?? ""),
             ("unavailability", failure.Unavailability?.ToString() ?? ""));
+    }
+
+    /// <summary>For a package made for another build, which builds the package and the game have; empty otherwise.</summary>
+    /// <param name="failure">The failure.</param>
+    public static string FailureBuilds(JobFailureView failure) =>
+        failure.PackageBuildId is { } package
+            ? Text.Format(Strings.GamePage_FailureBuilds, ("package", package), ("game", failure.GameBuildId ?? ""),
+                ("known", failure.GameBuildId is null ? "false" : "true"))
+            : "";
+
+    /// <summary>
+    /// The files a failure is about, folded under its sentence: those that do not fit the package with how each differs, or
+    /// the files concerned unless the sentence names the only one; null when there are none to list.
+    /// </summary>
+    /// <param name="failure">The failure.</param>
+    public static FileListView? FailureFiles(JobFailureView failure)
+    {
+        if (failure.Mismatches.Count > 0)
+        {
+            var count = failure.Mismatches.Count;
+            return new FileListView([.. failure.Mismatches.Select(file => file.Path)], Text.Format(Strings.GamePage_MismatchShow, ("count", count)),
+                Text.Format(Strings.GamePage_MismatchHide, ("count", count)))
+            {
+                Notes = [.. failure.Mismatches.Select(file => Text.Format(Strings.GamePage_FileMismatch, ("kind", file.Kind.ToString())))],
+                Name = Strings.GamePage_MismatchFiles,
+            };
+        }
+
+        var named = failure.Reason is JobFailureReason.PermissionRequired or JobFailureReason.GameCaseTwins ? 1 : 0;
+        return failure.Files.Count > named
+            ? new FileListView(failure.Files, Text.Format(Strings.GamePage_FailureFilesShow, ("count", failure.Files.Count)),
+                Text.Format(Strings.GamePage_FailureFilesHide, ("count", failure.Files.Count))) { Name = Strings.GamePage_FailureFiles }
+            : null;
     }
 
     /// <summary>

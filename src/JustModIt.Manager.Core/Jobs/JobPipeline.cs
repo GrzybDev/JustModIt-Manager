@@ -518,7 +518,7 @@ internal sealed partial class JobPipeline(
             throw new InstallBlockedException(report.Issues);
         }
 
-        var failure = JobFailures.FromIssues(report.Issues);
+        var failure = JobFailures.FromIssues(report.Issues, report.Warnings);
         var isNewRelease = record.Source?.ReleaseUuid != package.ReleaseId;
         throw new JobFailedException(failure.Reason switch
         {

@@ -1393,6 +1393,30 @@
   <data name="GamePage_OriginalsMissingFiles" xml:space="preserve">
     <value>Files waiting for their originals</value>
   </data>
+  <data name="GamePage_MismatchShow" xml:space="preserve">
+    <value>{count, plural, one {Show the file that does not fit (#)} other {Show the files that do not fit (#)}}</value>
+  </data>
+  <data name="GamePage_MismatchHide" xml:space="preserve">
+    <value>{count, plural, one {Hide the file that does not fit} other {Hide the files that do not fit}}</value>
+  </data>
+  <data name="GamePage_MismatchFiles" xml:space="preserve">
+    <value>Files that do not fit the package</value>
+  </data>
+  <data name="GamePage_FileMismatch" xml:space="preserve">
+    <value>{kind, select, Missing {not in the game} Layout {other folder layout} other {other version of the file}}</value>
+  </data>
+  <data name="GamePage_FailureBuilds" xml:space="preserve">
+    <value>{known, select, true {The package was made for build {package}, and the game has build {game}.} other {The package was made for build {package}.}}</value>
+  </data>
+  <data name="GamePage_FailureFilesShow" xml:space="preserve">
+    <value>{count, plural, one {Show the file (#)} other {Show the files (#)}}</value>
+  </data>
+  <data name="GamePage_FailureFilesHide" xml:space="preserve">
+    <value>{count, plural, one {Hide the file} other {Hide the files}}</value>
+  </data>
+  <data name="GamePage_FailureFiles" xml:space="preserve">
+    <value>Files concerned</value>
+  </data>
   <data name="GamePage_Build" xml:space="preserve">
     <value>build {build}</value>
   </data>

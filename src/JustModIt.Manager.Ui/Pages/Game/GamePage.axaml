@@ -584,16 +584,15 @@
               </ItemsControl>
             </WrapPanel>
             <TextBlock Classes="bandText" Text="{Binding Text}" />
+            <ui:StatusLine x:Name="StepNote" FontSize="14" LineHeight="21" Icon="{x:Static theme:Icons.Info}" Tone="Info"
+                           Label="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Button x:Name="StepFilesToggle" Classes="link filesToggle" HorizontalAlignment="Left" Content="{Binding Files.Toggle}"
                     ui:ButtonAssist.Icon="{Binding Files.ToggleIcon}" AutomationProperties.Name="{Binding Files.Toggle}"
                     Command="{Binding Files.ToggleShownCommand}" IsVisible="{Binding Files, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <ui:PathList Paths="{Binding Files.Paths}" Margin="0,4,0,2" theme:Motion.Enter="True"
-                         IsVisible="{Binding Files.AreShown, FallbackValue=False}"
-                         AutomationProperties.Name="{x:Static loc:Strings.GamePage_OriginalsMissingFiles}" />
+            <ui:PathList Paths="{Binding Files.Paths}" Notes="{Binding Files.Notes}" Margin="0,4,0,2" theme:Motion.Enter="True"
+                         IsVisible="{Binding Files.AreShown, FallbackValue=False}" AutomationProperties.Name="{Binding Files.Name}" />
             <ui:StatusLine x:Name="StepWarning" FontSize="14" LineHeight="21" Icon="{x:Static theme:Icons.TriangleAlert}" Tone="Warning"
                            Label="{Binding Warning}" IsVisible="{Binding HasWarning}" />
-            <ui:StatusLine x:Name="StepNote" FontSize="14" LineHeight="21" Icon="{x:Static theme:Icons.Info}" Tone="Info"
-                           Label="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Button x:Name="CheckFilesUnder" Classes="outline onArt checkFiles" Margin="0,8,0,0" HorizontalAlignment="Left"
                     IsVisible="{Binding ChecksUnder}" AutomationProperties.Name="{Binding CheckFilesLabel}"
                     Command="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).CheckFilesCommand}" Content="{Binding}" ContentTemplate="{StaticResource CheckFilesBody}" />

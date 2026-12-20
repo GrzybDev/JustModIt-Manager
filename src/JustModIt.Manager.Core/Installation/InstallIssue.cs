@@ -210,6 +210,9 @@ public sealed class InstallBlockedException : Exception
         Issues = [.. issues];
 
     public ValueList<InstallIssue> Issues { get; }
+
+    /// <summary>What the same check warned of, e.g. that the package was made for another build of the game.</summary>
+    public ValueList<InstallWarning> Warnings { get; init; }
 }
 
 /// <summary>An operation failed part-way.</summary>

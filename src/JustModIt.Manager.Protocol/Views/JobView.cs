@@ -67,6 +67,15 @@ public sealed record JobFailureView(JobFailureReason Reason)
     /// <summary>Game-relative paths of the files concerned.</summary>
     public IReadOnlyList<string> Files { get; init; } = [];
 
+    /// <summary>The game's files that do not fit the package, with how each differs.</summary>
+    public IReadOnlyList<MismatchedFile> Mismatches { get; init; } = [];
+
+    /// <summary>The build the package was made with, when it names another one than the game's.</summary>
+    public string? PackageBuildId { get; init; }
+
+    /// <summary>The game's build next to <see cref="PackageBuildId"/>; null when its store names none.</summary>
+    public string? GameBuildId { get; init; }
+
     public IReadOnlyList<string> Processes { get; init; } = [];
 
     public GameInstallState? GameState { get; init; }
@@ -92,6 +101,9 @@ public sealed record JobFailureView(JobFailureReason Reason)
         return new JobFailureView(failure.Reason)
         {
             Files = [.. failure.Files],
+            Mismatches = [.. failure.Mismatches],
+            PackageBuildId = failure.PackageBuildId,
+            GameBuildId = failure.GameBuildId,
             Processes = [.. failure.Processes],
             GameState = failure.GameState,
             StateReason = failure.StateReason,

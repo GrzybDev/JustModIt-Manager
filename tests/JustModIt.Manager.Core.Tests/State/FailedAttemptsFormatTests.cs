@@ -24,6 +24,9 @@ public sealed class FailedAttemptsFormatTests : IDisposable
         var locked = new JobFailure(JobFailureReason.FilesLocked)
         {
             Files = ["data/strings.pak"],
+            Mismatches = [new MismatchedFile("data/fonts.pak", FileMismatch.Missing), new MismatchedFile("data/strings.pak", FileMismatch.OtherContent)],
+            PackageBuildId = "1200",
+            GameBuildId = "1300",
             Processes = ["Viewer"],
             GameState = GameInstallState.Installed,
             StateReason = GameStateReason.None,

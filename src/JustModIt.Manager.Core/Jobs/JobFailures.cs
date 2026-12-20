@@ -34,7 +34,7 @@ internal static class JobFailures
     public static JobFailure From(Exception exception) => exception switch
     {
         JobFailedException failed => failed.Failure,
-        InstallBlockedException blocked => FromIssues(blocked.Issues),
+        InstallBlockedException blocked => FromIssues(blocked.Issues, blocked.Warnings),
         InstallFailedException { RolledBack: false } => new JobFailure(JobFailureReason.RollbackIncomplete),
         InstallFailedException { InnerException: { } inner } when From(inner).Reason != JobFailureReason.Unexpected => From(inner),
         InstallFailedException => new JobFailure(JobFailureReason.InstallFailed),
@@ -55,7 +55,8 @@ internal static class JobFailures
     /// keeps the install from being touched at all, then whether the package fits the game, then what a retry fixes.
     /// </summary>
     /// <param name="issues">Every problem the engine found.</param>
-    public static JobFailure FromIssues(IReadOnlyList<InstallIssue> issues)
+    /// <param name="warnings">What the same check warned of, which names the build a package was made for.</param>
+    public static JobFailure FromIssues(IReadOnlyList<InstallIssue> issues, IReadOnlyList<InstallWarning>? warnings = null)
     {
         if (issues.OfType<GameRunningIssue>().ToList() is { Count: > 0 } running)
         {
@@ -127,11 +128,19 @@ internal static class JobFailures
             return new JobFailure(JobFailureReason.GameCaseTwins) { Files = Distinct(twins.Select(issue => issue.Path)) };
         }
 
-        var incompatible = issues.Where(issue => issue is MissingFileIssue or PathConflictIssue or FileMismatchIssue { AlreadyPatched: false })
+        var incompatible = issues.Select(MismatchOf).OfType<MismatchedFile>()
+            .DistinctBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(file => file.Kind).ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (incompatible.Count > 0)
         {
-            return new JobFailure(JobFailureReason.UnsupportedGameVersion) { Files = Distinct(incompatible.Select(PathOf)) };
+            var build = warnings?.OfType<OtherGameBuildWarning>().FirstOrDefault();
+            return new JobFailure(JobFailureReason.UnsupportedGameVersion)
+            {
+                Mismatches = [.. incompatible],
+                PackageBuildId = build?.PackageBuildId,
+                GameBuildId = build?.GameBuildId,
+            };
         }
 
         if (issues.OfType<FileMismatchIssue>().ToList() is { Count: > 0 } applied)
@@ -187,12 +196,12 @@ internal static class JobFailures
         };
     }
 
-    private static string PathOf(InstallIssue issue) => issue switch
+    private static MismatchedFile? MismatchOf(InstallIssue issue) => issue switch
     {
-        MissingFileIssue missing => missing.Path,
-        PathConflictIssue conflict => conflict.Path,
-        FileMismatchIssue mismatch => mismatch.Path,
-        _ => "",
+        MissingFileIssue missing => new MismatchedFile(missing.Path, FileMismatch.Missing),
+        PathConflictIssue conflict => new MismatchedFile(conflict.Path, FileMismatch.Layout),
+        FileMismatchIssue { AlreadyPatched: false } mismatch => new MismatchedFile(mismatch.Path, FileMismatch.OtherContent),
+        _ => null,
     };
 
     private static ValueList<string> Distinct(IEnumerable<string> values) => [.. values.Distinct(StringComparer.OrdinalIgnoreCase)];

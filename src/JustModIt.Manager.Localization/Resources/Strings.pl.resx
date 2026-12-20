@@ -1377,6 +1377,30 @@
   <data name="GamePage_OriginalsMissingFiles" xml:space="preserve">
     <value>Pliki czekające na oryginał</value>
   </data>
+  <data name="GamePage_MismatchShow" xml:space="preserve">
+    <value>{count, plural, one {Pokaż niepasujący plik (#)} few {Pokaż niepasujące pliki (#)} many {Pokaż niepasujące pliki (#)} other {Pokaż niepasujące pliki (#)}}</value>
+  </data>
+  <data name="GamePage_MismatchHide" xml:space="preserve">
+    <value>{count, plural, one {Ukryj niepasujący plik} few {Ukryj niepasujące pliki} many {Ukryj niepasujące pliki} other {Ukryj niepasujące pliki}}</value>
+  </data>
+  <data name="GamePage_MismatchFiles" xml:space="preserve">
+    <value>Pliki niepasujące do paczki</value>
+  </data>
+  <data name="GamePage_FileMismatch" xml:space="preserve">
+    <value>{kind, select, Missing {brak pliku w grze} Layout {inny układ folderów} other {inna wersja pliku}}</value>
+  </data>
+  <data name="GamePage_FailureBuilds" xml:space="preserve">
+    <value>{known, select, true {Paczkę przygotowano dla kompilacji {package}, a gra ma kompilację {game}.} other {Paczkę przygotowano dla kompilacji {package}.}}</value>
+  </data>
+  <data name="GamePage_FailureFilesShow" xml:space="preserve">
+    <value>{count, plural, one {Pokaż plik (#)} few {Pokaż pliki (#)} many {Pokaż pliki (#)} other {Pokaż pliki (#)}}</value>
+  </data>
+  <data name="GamePage_FailureFilesHide" xml:space="preserve">
+    <value>{count, plural, one {Ukryj plik} few {Ukryj pliki} many {Ukryj pliki} other {Ukryj pliki}}</value>
+  </data>
+  <data name="GamePage_FailureFiles" xml:space="preserve">
+    <value>Pliki, których to dotyczy</value>
+  </data>
   <data name="GamePage_Build" xml:space="preserve">
     <value>kompilacja {build}</value>
   </data>

@@ -66,6 +66,7 @@ public sealed partial class TestInstallViewModel
         {
             _testJob = null;
             _testNote = end.Outcome == JobOutcome.Failed ? FailureText(end.Failure) : "";
+            _testFiles = end.Outcome == JobOutcome.Failed && end.Failure is { } failure ? GameWording.FailureFiles(failure) : null;
             return end.Outcome == JobOutcome.Failed ? TestInstallState.Failed : TestInstallState.None;
         }
 
@@ -159,7 +160,8 @@ public sealed partial class TestInstallViewModel
     private string FailureText(JobFailureView? failure) =>
         failure is null || Game is not { } game
             ? Strings.Creator_TestFailed
-            : GameWording.FailureReason(failure, game.Key.Store, game.Name, _page.Creator.Agent.State.Volumes);
+            : string.Join(" ", new[] { GameWording.FailureReason(failure, game.Key.Store, game.Name, _page.Creator.Agent.State.Volumes),
+                GameWording.FailureBuilds(failure) }.Where(text => text.Length > 0));
 
     private void ShowJob(JobView job)
     {

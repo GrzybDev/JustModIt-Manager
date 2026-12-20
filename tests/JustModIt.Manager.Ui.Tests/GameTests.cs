@@ -399,6 +399,47 @@ public sealed class GameTests
     }
 
     [AvaloniaFact]
+    public async Task A_package_for_another_version_names_both_builds_and_unfolds_the_files_that_do_not_fit_with_why()
+    {
+        var game = Available("Ember Hollow", "4100", Ember) with
+        {
+            LastFailure = new FailureView(JobKind.Install, JobOrigin.User, TestStates.Now.AddMinutes(-3),
+                new JobFailureView(JobFailureReason.UnsupportedGameVersion)
+                {
+                    Mismatches =
+                    [
+                        new MismatchedFile("data/text/pl/strings.dat", FileMismatch.Missing),
+                        new MismatchedFile("movies/intro.bk2", FileMismatch.Layout),
+                        new MismatchedFile("data/archive/chunk0.pak", FileMismatch.OtherContent),
+                    ],
+                    PackageBuildId = "18763554",
+                    GameBuildId = "19024811",
+                }),
+            NeedsAttention = true,
+        };
+        using var ui = Open(State(game), game);
+        var page = Page(ui);
+
+        page.Step!.Kind.Should().Be(StepKind.Failed);
+        page.Step.Note.Should().Be("Paczkę przygotowano dla kompilacji 18763554, a gra ma kompilację 19024811.");
+        var toggle = ui.Find<Button>("StepFilesToggle");
+        toggle.Content.Should().Be("Pokaż niepasujące pliki (3)");
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
+        ui.Render("failed-other-version");
+
+        ui.Click(toggle);
+        toggle.Content.Should().Be("Ukryj niepasujące pliki");
+        var list = ui.Window.GetVisualDescendants().OfType<PathList>().Single(found => found.IsEffectivelyVisible);
+        list.Paths.Should().Equal("data/text/pl/strings.dat", "movies/intro.bk2", "data/archive/chunk0.pak");
+        list.Notes.Should().Equal("brak pliku w grze", "inny układ folderów", "inna wersja pliku");
+        AutomationProperties.GetName(list).Should().Be("Pliki niepasujące do paczki");
+        ui.Push(State(game) with { Version = 7 });
+        ui.Find<Button>("StepFilesToggle").Content.Should().Be("Ukryj niepasujące pliki", "a new state of the same failure keeps the list unfolded");
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
+        ui.Render("failed-other-version-files");
+    }
+
+    [AvaloniaFact]
     public async Task An_uninstall_whose_folder_was_gone_says_it_put_no_files_back_whether_its_end_or_the_state_comes_first()
     {
         const string forgotten = "Folderu tej instalacji już nie ma, więc nie przywrócono żadnych plików – usunięto tylko zapis instalacji "

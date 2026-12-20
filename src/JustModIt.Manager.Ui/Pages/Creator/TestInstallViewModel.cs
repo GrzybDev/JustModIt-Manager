@@ -6,6 +6,7 @@ using JustModIt.Manager.Localization;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Protocol.Views;
 using JustModIt.Manager.Ui.Overlays;
+using JustModIt.Manager.Ui.Pages.Game;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
 
@@ -48,6 +49,7 @@ public sealed partial class TestInstallViewModel : ObservableObject, IDisposable
     private GameKey? _version;
     private bool _lostTrack;
     private string _testNote = "";
+    private FileListView? _testFiles;
     private int _sent;
     private (Guid Job, ToastViewModel Toast)? _undone;
 
@@ -85,6 +87,10 @@ public sealed partial class TestInstallViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string TestText { get; private set; } = "";
+
+    /// <summary>The files a failed test install is about, folded under <see cref="TestText"/>; null for none.</summary>
+    [ObservableProperty]
+    public partial FileListView? TestFiles { get; private set; }
 
     [ObservableProperty]
     public partial string TestProgress { get; private set; } = "";
@@ -300,6 +306,7 @@ public sealed partial class TestInstallViewModel : ObservableObject, IDisposable
             _ => Text.Format(Strings.Creator_TestTitle, ("several", several)),
         };
         HasTestProblem = State is TestInstallState.Failed || (State is TestInstallState.Installed && _testNote.Length > 0);
+        TestFiles = State == TestInstallState.Failed ? _testFiles : null;
         TestText = State switch
         {
             TestInstallState.Failed or TestInstallState.Undone => _testNote,

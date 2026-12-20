@@ -1366,7 +1366,24 @@ public sealed class CreatorPackageTests : IDisposable
         package.Test.TestText.Should().Be(GameWording.FailureReason(running, StoreId.Steam, "Lantern Isle", [])).And.Contain("lantern.exe");
         package.Test.HasTestProblem.Should().BeTrue();
         package.Test.OffersTestInstall.Should().BeTrue();
+        package.Test.TestFiles.Should().BeNull("the sentence names what holds the game");
         await _ui.RenderAsync("creator-test-failed", 1400);
+
+        var mismatch = new JobFailureView(JobFailureReason.UnsupportedGameVersion)
+        {
+            Mismatches = [new MismatchedFile("data/lantern.pak", FileMismatch.OtherContent)],
+            PackageBuildId = "5100",
+            GameBuildId = "5200",
+        };
+        _ui.Click(_ui.Button(Strings.Creator_TestInstall));
+        _ui.Agent.End(new JobEnded(Job(InstallJob, JobKind.TestInstall, JobStage.Checking), JobOutcome.Failed, mismatch));
+        _ui.Push(State(null, installed: false));
+
+        package.Test.TestText.Should().EndWith("Paczkę przygotowano dla kompilacji 5100, a gra ma kompilację 5200.");
+        package.Test.TestFiles!.Paths.Should().Equal("data/lantern.pak");
+        package.Test.TestFiles.Notes.Should().Equal("inna wersja pliku");
+        _ui.Click(_ui.Find<Button>("TestFilesToggle"));
+        await _ui.RenderAsync("creator-test-failed-other-version", 1400);
     }
 
     [AvaloniaFact]

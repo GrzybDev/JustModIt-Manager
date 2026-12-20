@@ -129,7 +129,10 @@ public sealed class ReinstallJobTests
 
         var result = await jobs.RunAsync(request);
 
-        result.Failure.Should().BeEquivalentTo(new JobFailure(JobFailureReason.NewReleaseIncompatible) { Files = ["data/strings.pak"] });
+        result.Failure.Should().Be(new JobFailure(JobFailureReason.NewReleaseIncompatible)
+        {
+            Mismatches = [new MismatchedFile("data/strings.pak", FileMismatch.OtherContent)],
+        });
         result.RemovedPrevious.Should().BeFalse();
         result.RestoredPrevious.Should().BeFalse();
         jobs.Engine.Calls.Should().NotContain("uninstall");

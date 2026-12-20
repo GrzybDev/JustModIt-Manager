@@ -97,9 +97,20 @@ public sealed class FailedAttemptsFormat : IJsonDocumentFormat<FailedAttempts>
             ? [single]
             : [.. entry.GetStrings("packageFileIds").Select(id => Guid.TryParse(id, out var file) ? file : (Guid?)null).OfType<Guid>()];
 
+    private static ValueList<MismatchedFile> MismatchesOf(JsonElement failure) =>
+        failure.GetOrNull("mismatches", JsonValueKind.Array) is { } mismatches
+            ? [.. mismatches.EnumerateArray().Select(entry => entry.ValueKind == JsonValueKind.Object
+                    && entry.GetTextOrNull("path") is { } path && entry.GetEnumOrNull<FileMismatch>("kind") is { } kind
+                    ? new MismatchedFile(path, kind)
+                    : null).OfType<MismatchedFile>()]
+            : [];
+
     private static JobFailure ReadFailure(JsonElement failure, JobFailureReason reason) => new(reason)
     {
         Files = [.. failure.GetStrings("files")],
+        Mismatches = MismatchesOf(failure),
+        PackageBuildId = failure.GetTextOrNull("packageBuildId"),
+        GameBuildId = failure.GetTextOrNull("gameBuildId"),
         Processes = [.. failure.GetStrings("processes")],
         GameState = failure.GetEnumOrNull<GameInstallState>("gameState"),
         StateReason = failure.GetEnumOrNull<GameStateReason>("stateReason"),
@@ -115,6 +126,22 @@ public sealed class FailedAttemptsFormat : IJsonDocumentFormat<FailedAttempts>
     {
         writer.WriteString("reason", failure.Reason.ToString());
         writer.WriteStringsIfAny("files", failure.Files);
+        if (failure.Mismatches.Count > 0)
+        {
+            writer.WriteStartArray("mismatches");
+            foreach (var file in failure.Mismatches)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("path", file.Path);
+                writer.WriteString("kind", file.Kind.ToString());
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        writer.WriteIfSet("packageBuildId", failure.PackageBuildId);
+        writer.WriteIfSet("gameBuildId", failure.GameBuildId);
         writer.WriteStringsIfAny("processes", failure.Processes);
         writer.WriteIfSet("gameState", failure.GameState?.ToString());
         writer.WriteIfSet("stateReason", failure.StateReason?.ToString());

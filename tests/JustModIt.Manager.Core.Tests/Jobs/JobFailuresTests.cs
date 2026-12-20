@@ -68,17 +68,30 @@ public sealed class JobFailuresTests
     }
 
     [Fact]
-    public void Files_of_another_version_come_before_files_in_use_and_list_the_files()
+    public void Files_of_another_version_come_before_files_in_use_and_say_how_each_differs_and_which_builds_meet()
     {
         var failure = JobFailures.FromIssues([
-            new FileLockedIssue("bin/game.exe", ["Viewer"]),
-            new FileMismatchIssue("data/strings.pak", AlreadyPatched: false),
-            new MissingFileIssue("data/fonts.pak"),
-            new PathConflictIssue("movies"),
-        ]);
+                new FileLockedIssue("bin/game.exe", ["Viewer"]),
+                new FileMismatchIssue("data/strings.pak", AlreadyPatched: false),
+                new FileMismatchIssue("data/applied.pak", AlreadyPatched: true),
+                new MissingFileIssue("data/fonts.pak"),
+                new PathConflictIssue("movies"),
+                new FileMismatchIssue("data/audio.pak", AlreadyPatched: false),
+            ],
+            [new SlowBackupCopyWarning(1), new OtherGameBuildWarning("1200", "1300")]);
 
-        failure.Reason.Should().Be(JobFailureReason.UnsupportedGameVersion);
-        failure.Files.Should().Equal("data/strings.pak", "data/fonts.pak", "movies");
+        failure.Should().Be(new JobFailure(JobFailureReason.UnsupportedGameVersion)
+        {
+            Mismatches =
+            [
+                new MismatchedFile("data/fonts.pak", FileMismatch.Missing),
+                new MismatchedFile("movies", FileMismatch.Layout),
+                new MismatchedFile("data/audio.pak", FileMismatch.OtherContent),
+                new MismatchedFile("data/strings.pak", FileMismatch.OtherContent),
+            ],
+            PackageBuildId = "1200",
+            GameBuildId = "1300",
+        });
     }
 
     [Fact]

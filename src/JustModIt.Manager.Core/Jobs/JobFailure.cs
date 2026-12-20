@@ -32,7 +32,7 @@ public enum JobFailureReason
     /// <summary>The package names the games it was made for in the game's own store, and this one is not among them.</summary>
     OtherGame,
 
-    /// <summary>The game's files are not the version the package was made for.</summary>
+    /// <summary>The game's files are not the version the package was made for; see <see cref="JobFailure.Mismatches"/>.</summary>
     UnsupportedGameVersion,
 
     /// <summary>
@@ -128,12 +128,39 @@ public enum JobFailureReason
     Unexpected,
 }
 
+/// <summary>How a game file differs from what a package was made for, in the order the player hears of them.</summary>
+public enum FileMismatch
+{
+    /// <summary>The game lacks a file the package patches or renames.</summary>
+    Missing,
+
+    /// <summary>A folder stands where the package needs a file, or a file where it needs a folder.</summary>
+    Layout,
+
+    /// <summary>The file holds other content than the original the package's patch was made from.</summary>
+    OtherContent,
+}
+
+/// <summary>A game file that does not fit a package.</summary>
+/// <param name="Path">The game-relative path.</param>
+/// <param name="Kind">How it differs.</param>
+public sealed record MismatchedFile(string Path, FileMismatch Kind);
+
 /// <summary>Why a job failed, with the details the app needs to tell the player.</summary>
 /// <param name="Reason">What went wrong; the other properties carry the details that apply to it.</param>
 public sealed record JobFailure(JobFailureReason Reason)
 {
     /// <summary>Game-relative paths of the files concerned.</summary>
     public ValueList<string> Files { get; init; }
+
+    /// <summary>The game's files that do not fit the package, missing ones and other layouts first, each by path.</summary>
+    public ValueList<MismatchedFile> Mismatches { get; init; }
+
+    /// <summary>The build the package was made with, when it names another one than the game's.</summary>
+    public string? PackageBuildId { get; init; }
+
+    /// <summary>The game's build next to <see cref="PackageBuildId"/>; null when its store names none.</summary>
+    public string? GameBuildId { get; init; }
 
     /// <summary>Running game processes, or the programs holding locked files, by name.</summary>
     public ValueList<string> Processes { get; init; }

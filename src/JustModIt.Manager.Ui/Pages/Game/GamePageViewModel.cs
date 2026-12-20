@@ -39,6 +39,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
     private readonly List<(DateTimeOffset At, long Bytes)> _samples = [];
     private readonly Dictionary<Guid, FileListView> _runtimeFiles = [];
     private readonly Dictionary<Guid, FileListView> _missingOriginals = [];
+    // By the install a failure is on, or Guid.Empty for the game's own.
+    private readonly Dictionary<Guid, FileListView> _failureFiles = [];
     private readonly Dictionary<Guid, LicensesView> _licenses = [];
     private readonly Dictionary<Guid, FeaturePanel> _features = [];
     private GameView? _game;
@@ -945,17 +947,21 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
 
     // The same list stays while the install names the same files, so a state that changes nothing else folds nothing.
     private static FileListView? FileList(Dictionary<Guid, FileListView> lists, Guid install, IReadOnlyList<string> paths, string show,
-        string hide)
+        string hide) =>
+        Kept(lists, install, paths.Count == 0 ? null : new FileListView(paths, show, hide));
+
+    private static FileListView? Kept(Dictionary<Guid, FileListView> lists, Guid key, FileListView? fresh)
     {
-        if (paths.Count == 0)
+        if (fresh is null)
         {
-            lists.Remove(install);
+            lists.Remove(key);
             return null;
         }
 
-        if (!lists.TryGetValue(install, out var files) || !files.Paths.SequenceEqual(paths, StringComparer.Ordinal))
+        if (!lists.TryGetValue(key, out var files) || !files.Paths.SequenceEqual(fresh.Paths, StringComparer.Ordinal))
         {
-            lists[install] = files = new FileListView(paths, show, hide) { AreShown = files?.AreShown ?? false };
+            fresh.AreShown = files?.AreShown ?? false;
+            lists[key] = files = fresh;
         }
 
         return files;
@@ -1089,9 +1095,12 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
                         Text.Format(Strings.GamePage_OriginalsMissingText, ("count", install.MissingOriginals.Count), ("store", store),
                             ("storeId", game.Key.Store.Value)))
                     {
-                        Files = FileList(_missingOriginals, install.Id, install.MissingOriginals,
+                        Files = Kept(_missingOriginals, install.Id, new FileListView(install.MissingOriginals,
                             Text.Format(Strings.GamePage_OriginalsMissingShow, ("count", install.MissingOriginals.Count)),
-                            Text.Format(Strings.GamePage_OriginalsMissingHide, ("count", install.MissingOriginals.Count))),
+                            Text.Format(Strings.GamePage_OriginalsMissingHide, ("count", install.MissingOriginals.Count)))
+                        {
+                            Name = Strings.GamePage_OriginalsMissingFiles,
+                        }),
                         CheckFiles = PageLinks.ValidateFiles(_key),
                         CheckFilesLabel = CheckFilesLabel(),
                     };
@@ -1281,6 +1290,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
                 ? PageLinks.ValidateFiles(_key)
                 : null,
             CheckFilesLabel = CheckFilesLabel(),
+            Note = failure.Failure is { } builds ? GameWording.FailureBuilds(builds) : "",
+            Files = Kept(_failureFiles, install?.Id ?? Guid.Empty, failure.Failure is { } files ? GameWording.FailureFiles(files) : null),
             Meta = Formats.RelativeTime(failure.At, _services.Clock),
             OffersHelp = true,
             Primary = request is null ? null : Strings.Library_Retry,

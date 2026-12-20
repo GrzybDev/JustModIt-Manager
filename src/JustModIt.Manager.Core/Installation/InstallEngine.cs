@@ -166,7 +166,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
                     cancellationToken)).ConfigureAwait(false);
             if (!report.CanProceed)
             {
-                throw new InstallBlockedException(report.Issues);
+                throw new InstallBlockedException(report.Issues) { Warnings = report.Warnings };
             }
 
             cancellationToken.ThrowIfCancellationRequested();

@@ -224,6 +224,12 @@ public sealed partial class FileListView(IReadOnlyList<string> paths, string sho
 {
     public IReadOnlyList<string> Paths { get; } = paths;
 
+    /// <summary>Why each of <see cref="Paths"/> is listed, in the same order; empty when one reason covers them all.</summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>What the list holds, for screen readers.</summary>
+    public string Name { get; init; } = "";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Toggle), nameof(ToggleIcon))]
     public partial bool AreShown { get; set; }

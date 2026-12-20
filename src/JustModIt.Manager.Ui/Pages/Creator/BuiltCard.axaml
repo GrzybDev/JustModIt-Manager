@@ -82,6 +82,12 @@
               <TextBlock Text="{Binding Test.TestTitle}" FontSize="15" LineHeight="22" FontWeight="SemiBold" />
               <TextBlock Classes="bodyText" MaxWidth="760" HorizontalAlignment="Left" Text="{Binding Test.TestText}"
                          Classes.dangerText="{Binding Test.HasTestProblem}" />
+              <Button x:Name="TestFilesToggle" Classes="link filesToggle" HorizontalAlignment="Left" Margin="0,4,0,0"
+                      Content="{Binding Test.TestFiles.Toggle}" ui:ButtonAssist.Icon="{Binding Test.TestFiles.ToggleIcon}"
+                      AutomationProperties.Name="{Binding Test.TestFiles.Toggle}" Command="{Binding Test.TestFiles.ToggleShownCommand}"
+                      IsVisible="{Binding Test.TestFiles, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <ui:PathList Paths="{Binding Test.TestFiles.Paths}" Notes="{Binding Test.TestFiles.Notes}" Margin="0,4,0,2" theme:Motion.Enter="True"
+                           IsVisible="{Binding Test.TestFiles.AreShown, FallbackValue=False}" AutomationProperties.Name="{Binding Test.TestFiles.Name}" />
               <!-- The add-ons go in after their base, each one the author leaves on. -->
               <StackPanel x:Name="TestFeatures" Spacing="8" Margin="0,10,0,0" IsVisible="{Binding Test.ShowsFeatures}">
                 <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_TestFeatures}" />
