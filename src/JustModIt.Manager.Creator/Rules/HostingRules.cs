@@ -24,6 +24,9 @@ internal static partial class HostingRules
         HostingRuleSet rules)
     {
         var tools = new Dictionary<string, PlanFinding>(StringComparer.Ordinal);
+        var carried = rules.ThirdPartyTools
+            .Where(tool => operations.Any(operation => operation.Kind == OperationKind.Copy && InFolderOf(tool, operation.Path)))
+            .Select(tool => tool.Id).ToHashSet(StringComparer.Ordinal);
         for (var i = 0; i < operations.Count; i++)
         {
             var operation = operations[i];
@@ -32,7 +35,7 @@ internal static partial class HostingRules
                 yield return finding with { OperationIndex = i, StepIndex = operation.StepIndex };
             }
 
-            if (operation.Kind == OperationKind.Copy && ToolOf(operation.Path, rules) is { } tool && !tools.ContainsKey(tool.Id))
+            if (operation.Kind == OperationKind.Copy && ToolOf(operation.Path, rules, carried) is { } tool && !tools.ContainsKey(tool.Id))
             {
                 tools[tool.Id] = new PlanFinding(FindingKind.ThirdPartyTool, operation.Path)
                 {
@@ -206,13 +209,21 @@ internal static partial class HostingRules
     private static bool IsArchive(string path, long size, HostingRuleSet rules) =>
         size >= rules.LargeFileBytes || rules.ArchiveExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
-    private static ThirdPartyTool? ToolOf(string path, HostingRuleSet rules)
+    // Loaders load through the same proxy libraries (winhttp.dll is BepInEx's and MelonLoader's), so a file several tools name
+    // belongs to the one whose folder the package carries, else to one known by its files alone, such as the ASI loader.
+    private static ThirdPartyTool? ToolOf(string path, HostingRuleSet rules, HashSet<string>? carried = null)
     {
-        var folders = FoldersOf(path);
-        return rules.ThirdPartyTools.FirstOrDefault(tool =>
-            folders.Any(folder => tool.Folders.Contains(folder, StringComparer.OrdinalIgnoreCase))
-            || Matches(tool.Files, GameIndex.NameOf(path)));
+        if (rules.ThirdPartyTools.FirstOrDefault(tool => InFolderOf(tool, path)) is { } inFolder)
+        {
+            return inFolder;
+        }
+
+        var named = rules.ThirdPartyTools.Where(tool => Matches(tool.Files, GameIndex.NameOf(path))).ToList();
+        return named.Find(tool => carried?.Contains(tool.Id) == true) ?? named.Find(tool => tool.Folders.Count == 0) ?? named.FirstOrDefault();
     }
+
+    private static bool InFolderOf(ThirdPartyTool tool, string path) =>
+        FoldersOf(path).Any(folder => tool.Folders.Contains(folder, StringComparer.OrdinalIgnoreCase));
 
     private static bool Matches(IEnumerable<string> patterns, string name) =>
         patterns.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, name, ignoreCase: true));

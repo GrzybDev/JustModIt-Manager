@@ -90,7 +90,8 @@ public sealed class LaunchOptionsRecordTests : IAsyncDisposable
         // A loader's own library is named after it, such as UE4SS.dll, and Windows never offers one by that name.
         var standIns = rules.RootElement.GetProperty("thirdPartyTools").EnumerateArray().SelectMany(tool => tool.GetProperty("files")
             .EnumerateArray().Select(file => file.GetString()!)
-            .Where(file => Path.GetExtension(file) == ".dll" && Path.GetFileNameWithoutExtension(file) != tool.GetProperty("name").GetString()));
+            .Where(file => Path.GetExtension(file) == ".dll" && Path.GetFileNameWithoutExtension(file) != tool.GetProperty("name").GetString()))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 
         WineLibraryOverrides.ProxyLibraries.Should().BeEquivalentTo(standIns);
     }

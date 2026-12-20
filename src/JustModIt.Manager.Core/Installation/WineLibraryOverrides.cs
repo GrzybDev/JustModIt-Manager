@@ -18,7 +18,8 @@ internal static class WineLibraryOverrides
     /// </summary>
     internal static readonly FrozenSet<string> ProxyLibraries = FrozenSet.Create(StringComparer.OrdinalIgnoreCase,
         "dinput8.dll", "dsound.dll", "winmm.dll", "version.dll", "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "d3d12.dll",
-        "dxgi.dll", "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll", "wininet.dll", "msacm32.dll", "winhttp.dll", "dwmapi.dll");
+        "dxgi.dll", "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll", "wininet.dll", "msacm32.dll", "winhttp.dll", "dwmapi.dll",
+        "ddraw.dll", "dinput.dll");
 
     /// <summary>
     /// The project's launch options with those the install's loaders need, which come first, since they stand before the

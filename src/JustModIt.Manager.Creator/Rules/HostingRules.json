@@ -58,7 +58,10 @@
       "id": "melonloader",
       "name": "MelonLoader",
       "folders": [ "MelonLoader" ],
-      "files": []
+      "files": [
+        "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "d3d12.dll", "ddraw.dll", "dinput.dll", "dinput8.dll", "dsound.dll",
+        "msacm32.dll", "version.dll", "winhttp.dll", "winmm.dll"
+      ]
     },
     {
       "id": "ue4ss",

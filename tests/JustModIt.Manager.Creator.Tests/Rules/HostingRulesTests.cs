@@ -287,6 +287,21 @@ public sealed class HostingRulesTests : IDisposable
     }
 
     [Theory]
+    [InlineData("MelonLoader/net35/MelonLoader.dll", "melonloader")]
+    [InlineData("BepInEx/core/BepInEx.dll", "bepinex")]
+    public async Task A_proxy_library_that_several_loaders_use_belongs_to_the_loader_the_package_carries(string loader, string tool)
+    {
+        _workspace.Author(loader, "loader");
+        _workspace.Author("winhttp.dll", "bootstrap");
+
+        var plan = await PlanAsync(Project);
+
+        plan.Findings.Where(finding => finding.Kind == FindingKind.ThirdPartyTool).Should().ContainSingle()
+            .Which.ToolId.Should().Be(tool);
+        plan.Findings.Should().NotContain(finding => finding.Kind == FindingKind.AddedLibrary, "the bootstrap is the loader's own file");
+    }
+
+    [Theory]
     [InlineData("saves/slot1.dat", FindingKind.RuntimeSave)]
     [InlineData("Profile/AUTOSAVE.SAV", FindingKind.RuntimeSave)]
     [InlineData("bin/steam_api64.dll", FindingKind.StoreLibrary)]
