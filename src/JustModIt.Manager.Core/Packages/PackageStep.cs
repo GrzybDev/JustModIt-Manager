@@ -20,7 +20,11 @@ public abstract record PackageStep;
 /// <param name="Entry">The archive entry holding the file.</param>
 /// <param name="Size">The file's size in bytes.</param>
 /// <param name="Sha256">Null for a plain .zip, which carries no hashes.</param>
-public sealed record CopyStep(string Path, string Entry, long Size, string? Sha256) : PackageStep;
+public sealed record CopyStep(string Path, string Entry, long Size, string? Sha256) : PackageStep
+{
+    /// <summary>What the path may hold before the copy; null when the package does not say.</summary>
+    public IReadOnlyList<FileContent>? Originals { get; init; }
+}
 
 /// <summary>Patches a game file with a payload.</summary>
 /// <param name="Path">The game-relative file to patch.</param>

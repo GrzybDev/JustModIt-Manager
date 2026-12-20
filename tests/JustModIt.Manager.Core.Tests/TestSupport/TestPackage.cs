@@ -32,6 +32,20 @@ internal sealed partial class TestPackage
         return this;
     }
 
+    /// <summary>Copies a file over a game file that holds one of the originals, as the package creator names them.</summary>
+    /// <param name="path">The game-relative file.</param>
+    /// <param name="content">What the copy writes.</param>
+    /// <param name="originals">What the file may hold before the copy.</param>
+    public TestPackage CopyOver(string path, byte[] content, params byte[][] originals)
+    {
+        Copy(path, content);
+        _operations[^1] = (CopyOperation)_operations[^1] with
+        {
+            Originals = [.. originals.Select(original => new FileContent(original.Length, Sha256(original)))],
+        };
+        return this;
+    }
+
     public TestPackage Rename(string from, string to)
     {
         _operations.Add(new RenameOperation(from, to));

@@ -109,6 +109,7 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
     {
         PatchStep patch => patch.SourceSize,
         PatchChoiceStep choice => choice.Alternatives.Max(patch => patch.SourceSize),
+        CopyStep { Originals: { } originals } => originals.Max(original => original.Size),
         _ => 0,
     });
 
@@ -124,7 +125,7 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
             switch (step)
             {
                 case CopyStep copy:
-                    Copy(copy);
+                    await CopyAsync(copy, cancellationToken).ConfigureAwait(false);
                     break;
                 case PatchStep patch:
                     planned = await PatchAsync(patch.Path, [patch], cancellationToken).ConfigureAwait(false) ?? step;
@@ -238,9 +239,15 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
         }
     }
 
-    private void Copy(CopyStep step)
+    private async Task CopyAsync(CopyStep step, CancellationToken cancellationToken)
     {
         if (Resolve(step.Path) is not { } target || !CanHoldFile(target, step.Path))
+        {
+            return;
+        }
+
+        // A copy that names what it overwrites is checked like a patch's source: a file the game changed since stays.
+        if (step.Originals is { } originals && !await FitsAsync(target, step, originals, cancellationToken).ConfigureAwait(false))
         {
             return;
         }
@@ -442,6 +449,28 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
             }
         }
 
+        return false;
+    }
+
+    private async Task<bool> FitsAsync(string target, CopyStep step, IReadOnlyList<FileContent> originals, CancellationToken cancellationToken)
+    {
+        progress.StartFile(step.Path);
+        if (StateOf(target) is not { } current)
+        {
+            Raise(new MissingFileIssue(step.Path));
+            return false;
+        }
+
+        foreach (var original in originals)
+        {
+            if (await HasContentAsync(current, original.Size, original.Sha256, cancellationToken).ConfigureAwait(false))
+            {
+                return true;
+            }
+        }
+
+        var alreadyCopied = step.Sha256 is { } sha256 && await HasContentAsync(current, step.Size, sha256, cancellationToken).ConfigureAwait(false);
+        Raise(new FileMismatchIssue(step.Path, alreadyCopied));
         return false;
     }
 

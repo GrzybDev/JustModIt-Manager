@@ -92,7 +92,14 @@ public abstract record PackageOperation
 /// <param name="Source">The payload entry, under <c>files/</c>.</param>
 /// <param name="Size">The payload's size in bytes.</param>
 /// <param name="Sha256">The payload's SHA-256 in hex.</param>
-public sealed record CopyOperation(string Path, string Source, long Size, string Sha256) : PackageOperation;
+public sealed record CopyOperation(string Path, string Source, long Size, string Sha256) : PackageOperation
+{
+    /// <summary>
+    /// What the path may hold before the copy, one of at most <see cref="RuntimeFile.MaxOriginals"/>, so a game file that
+    /// changed since the package was made is not overwritten; null for a new file, and older apps copy without the check.
+    /// </summary>
+    public IReadOnlyList<FileContent>? Originals { get; init; }
+}
 
 /// <summary>Patches a game file with an xdelta3 payload, or with the one of several that fits what the file holds.</summary>
 /// <param name="Path">The game-relative file to patch.</param>

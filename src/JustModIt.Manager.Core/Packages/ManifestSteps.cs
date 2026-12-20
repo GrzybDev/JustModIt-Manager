@@ -60,7 +60,13 @@ internal static class ManifestSteps
             throw new InvalidPackageException(PackageError.PayloadMismatch, copy.Source);
         }
 
-        return new CopyStep(GamePath(copy.Path, folders), copy.Source, copy.Size, Sha256(copy.Sha256));
+        return new CopyStep(GamePath(copy.Path, folders), copy.Source, copy.Size, Sha256(copy.Sha256))
+        {
+            Originals = copy.Originals is not { } originals ? null
+                : originals.Count is > 0 and <= RuntimeFile.MaxOriginals && originals.All(original => original is { Size: >= 0 })
+                    ? [.. originals.Select(original => original with { Sha256 = Sha256(original.Sha256) })]
+                    : throw new InvalidPackageException(PackageError.InvalidManifest, copy.Path),
+        };
     }
 
     private static PackageStep Patch(PatchOperation patch, IReadOnlyDictionary<string, ZipArchiveEntry> files,

@@ -54,6 +54,26 @@ public sealed class PreflightTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task Copies_over_a_game_file_only_while_it_holds_what_the_package_was_made_over()
+    {
+        TestPackage Package() => new TestPackage().CopyOver("data/strings.pak", InstallHarness.ChangedPak, InstallHarness.OriginalPak)
+            .CopyOver("data/missing.pak", InstallHarness.ChangedPak, InstallHarness.OriginalPak);
+        _harness.WriteGameFile("data/missing.pak", InstallHarness.OriginalPak);
+        var installed = await _harness.InstallAsync(_harness.ManifestPackage(Package()));
+        await _harness.UninstallAsync(installed.Record.Id);
+        File.Delete(_harness.GameFile("data/missing.pak"));
+
+        _harness.WriteGameFile("data/strings.pak", "updated by the store");
+        var updated = await _harness.InstallBlockedAsync(_harness.ManifestPackage(Package()));
+        _harness.WriteGameFile("data/strings.pak", InstallHarness.ChangedPak);
+        var applied = await _harness.InstallBlockedAsync(_harness.ManifestPackage(Package()));
+
+        installed.Record.FileCount.Should().Be(2);
+        updated.Issues.Should().Equal(new FileMismatchIssue("data/strings.pak", AlreadyPatched: false), new MissingFileIssue("data/missing.pak"));
+        applied.Issues.Should().Equal(new FileMismatchIssue("data/strings.pak", AlreadyPatched: true), new MissingFileIssue("data/missing.pak"));
+    }
+
+    [Fact]
     public async Task Refuses_to_patch_or_rename_a_missing_file()
     {
         var patch = await TestPatch.CreateAsync(InstallHarness.OriginalPak, InstallHarness.ChangedPak);

@@ -52,11 +52,14 @@ public static class PackageGroups
         [
             .. alike.SelectMany(group => group.GroupBy(version =>
                     string.Join('\n', Patches(version.Plan).Select(patch => held.GetValueOrDefault(patch.Original!.FullPath)))))
-                .SelectMany(group => group.Chunk(group.First().Plan.RuntimeFiles.Any(file => file.GameFile is not null)
-                    ? RuntimeFile.MaxOriginals
-                    : versions.Count)),
+                .SelectMany(group => group.Chunk(NamesOriginals(group.First().Plan) ? RuntimeFile.MaxOriginals : versions.Count)),
         ];
     }
+
+    // A manifest names every version's content of a file the software changes or a copy overwrites, at most so many.
+    private static bool NamesOriginals(PackagePlan plan) =>
+        plan.RuntimeFiles.Any(file => file.GameFile is not null)
+        || (plan.Format.Kind == PackageKind.Manifest && plan.Operations.Any(operation => operation is { Kind: OperationKind.Copy, Replaces: not null }));
 
     private static IEnumerable<PlannedOperation> Patches(PackagePlan plan) =>
         plan.Operations.Where(operation => operation.Kind == OperationKind.Patch);

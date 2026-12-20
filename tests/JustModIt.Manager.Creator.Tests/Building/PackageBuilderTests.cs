@@ -64,6 +64,31 @@ public sealed class PackageBuilderTests : IDisposable
     }
 
     [Fact]
+    public async Task Names_what_a_whole_copy_overwrites_so_the_app_copies_only_over_that_file()
+    {
+        var credits = Workspace.Bytes(4000, 21);
+        _workspace.Game("data/credits.txt", credits);
+        _workspace.Game("data/strings.pak", Workspace.Bytes(5000, 22));
+        _workspace.Author("data/credits.txt", Workspace.Bytes(4100, 23));
+        _workspace.Author("data/strings.pak", Workspace.Bytes(5000, 24));
+        _workspace.Author("data/fonts/extra.ttf", Workspace.Bytes(3000, 25));
+        var review = await _workspace.ReviewAsync(Project);
+        var copying = Project with
+        {
+            Parts = [Project.Parts[0].WithChoice(review.Entries.Single(entry => entry.File.Path == "data/credits.txt"), FileChoice.Copy)],
+        };
+        var whole = (await _workspace.ReviewAsync(copying)).Plan.Findings.Single(finding => finding.Kind == FindingKind.WholeGameFile);
+        var plan = await PlanAsync(copying.Acknowledge(whole.AcknowledgementKey!));
+
+        var result = await BuildAsync(plan, "example.examplemod");
+
+        await using var package = await new PackageReader().OpenAsync(result.OutputPath, TestContext.Current.CancellationToken);
+        package.Steps.OfType<CopyStep>().Select(copy => (copy.Path, copy.Originals)).Should().BeEquivalentTo([
+            ("data/credits.txt", (IReadOnlyList<FileContent>?)[new FileContent(credits.Length, Convert.ToHexStringLower(SHA256.HashData(credits)))]),
+            ("data/fonts/extra.ttf", (IReadOnlyList<FileContent>?)null)]);
+    }
+
+    [Fact]
     public async Task Builds_a_plain_zip_of_files_laid_out_like_the_game()
     {
         _workspace.Game("Data/Lang/en.txt", "english");

@@ -63,8 +63,15 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
         }
     }
 
+    // The game's files a manifest names as they are: those the software changes, and those its copies overwrite.
     private static IEnumerable<FileReference> OriginalsOf(IEnumerable<PackagePlan> plans) =>
-        plans.SelectMany(plan => plan.RuntimeFiles).Select(file => file.GameFile).OfType<FileReference>();
+        plans.SelectMany(plan => plan.RuntimeFiles.Select(file => file.GameFile).Concat(plan.Format.Kind == PackageKind.Manifest
+                ? plan.Operations.Select(Replaced)
+                : []))
+            .OfType<FileReference>();
+
+    private static FileReference? Replaced(PlannedOperation operation) =>
+        operation is { Kind: OperationKind.Copy, Replaces: { } game } ? new FileReference(game.FullPath, game.Stamp) : null;
 
     private async Task<PackageBuildResult> BuildCoreAsync(PackagePlan plan, BuildRequest request, IProgress<BuildProgress>? progress,
         CancellationToken cancellationToken)
@@ -125,7 +132,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
     private void CheckFiles(IEnumerable<PackagePlan> plans)
     {
         var changed = plans
-            .SelectMany(plan => plan.Operations.SelectMany(operation => new[] { operation.SourceFile, operation.Original })
+            .SelectMany(plan => plan.Operations.SelectMany(operation => new[] { operation.SourceFile, operation.Original, Replaced(operation) })
                 .Concat(plan.RuntimeFiles.Select(file => file.GameFile)))
             .OfType<FileReference>()
             .DistinctBy(file => file.FullPath, PathComparison.Comparer)
@@ -152,7 +159,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             for (var i = 0; i < plan.Operations.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                operations.Add(await run.WriteAsync(plan.Operations[i], i, cancellationToken).ConfigureAwait(false));
+                operations.Add(await run.WriteAsync(plan.Operations[i], i, request.AlsoFor, cancellationToken).ConfigureAwait(false));
             }
 
             if (run.Findings.Any(finding => finding.BlocksBuild))
@@ -220,7 +227,8 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
 
         public List<PlanFinding> Findings { get; } = [];
 
-        public async Task<PackageOperation> WriteAsync(PlannedOperation planned, int index, CancellationToken cancellationToken)
+        public async Task<PackageOperation> WriteAsync(PlannedOperation planned, int index, IReadOnlyList<BuildVersion> alsoFor,
+            CancellationToken cancellationToken)
         {
             // The plan is in the project's layout, and a package names where its files lie on the game it is for.
             var operation = planned with
@@ -235,10 +243,44 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
                 case OperationKind.Delete:
                     return new DeleteOperation(operation.Path);
                 case OperationKind.Copy:
-                    return await CopyAsync(operation, cancellationToken).ConfigureAwait(false);
+                    var copy = await CopyAsync(operation, cancellationToken).ConfigureAwait(false);
+                    // Only a manifest names them; each version's is named, or the app would refuse the copy there.
+                    var replaced = plan.Format.Kind == PackageKind.Manifest
+                        ? alsoFor.Select(version => Replaced(version.Plan.Operations[index])).Prepend(Replaced(planned)).OfType<FileReference>().ToList()
+                        : [];
+                    return replaced.Count > 0
+                        ? copy with { Originals = await ContentsAsync(operation.Path, replaced, BuildStage.HashingOriginal, cancellationToken).ConfigureAwait(false) }
+                        : copy;
                 default:
                     return await PatchAsync(operation, index, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        // What the game's files hold, each once, as the build reads them; a file whose size changed since the plan fails the build.
+        private async Task<List<FileContent>> ContentsAsync(string path, IEnumerable<FileReference> files, BuildStage stage,
+            CancellationToken cancellationToken)
+        {
+            List<FileContent> contents = [];
+            foreach (var game in files)
+            {
+                tracker.StartFile(path, game.Stamp.Size);
+                long done = 0;
+                var bytes = new InlineProgress<long>(read => tracker.Report(stage, done += read));
+                var source = OpenSource(game.FullPath);
+                await using (source.ConfigureAwait(false))
+                {
+                    var (size, sha256) = await FileHash.CopyAndComputeAsync(source, Stream.Null, HashAlgorithmName.SHA256, bytes,
+                        cancellationToken).ConfigureAwait(false);
+                    if (size != game.Stamp.Size)
+                    {
+                        throw new PackageBuildException(BuildFailure.FilesChanged, [game.FullPath]);
+                    }
+
+                    contents.Add(new FileContent(size, sha256));
+                }
+            }
+
+            return [.. contents.Distinct()];
         }
 
         // The game's own files the software changes are named as the author's games hold them, which is how their stores ship
@@ -249,27 +291,10 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             foreach (var (index, file) in plan.RuntimeFiles.Index())
             {
                 var path = plan.Layout.ToGame(file.Path);
-                List<FileContent> originals = [];
-                foreach (var game in alsoFor.Select(version => version.Plan.RuntimeFiles[index].GameFile).Prepend(file.GameFile).OfType<FileReference>())
-                {
-                    tracker.StartFile(path, game.Stamp.Size);
-                    long done = 0;
-                    var bytes = new InlineProgress<long>(read => tracker.Report(BuildStage.HashingRuntimeFiles, done += read));
-                    var source = OpenSource(game.FullPath);
-                    await using (source.ConfigureAwait(false))
-                    {
-                        var (size, sha256) = await FileHash.CopyAndComputeAsync(source, Stream.Null, HashAlgorithmName.SHA256, bytes,
-                            cancellationToken).ConfigureAwait(false);
-                        if (size != game.Stamp.Size)
-                        {
-                            throw new PackageBuildException(BuildFailure.FilesChanged, [game.FullPath]);
-                        }
-
-                        originals.Add(new FileContent(size, sha256));
-                    }
-                }
-
-                runtime.Add(new RuntimeFile(path, originals.Count > 0 ? [.. originals.Distinct()] : null));
+                var originals = await ContentsAsync(path,
+                    alsoFor.Select(version => version.Plan.RuntimeFiles[index].GameFile).Prepend(file.GameFile).OfType<FileReference>(),
+                    BuildStage.HashingRuntimeFiles, cancellationToken).ConfigureAwait(false);
+                runtime.Add(new RuntimeFile(path, originals.Count > 0 ? originals : null));
             }
 
             return runtime;
