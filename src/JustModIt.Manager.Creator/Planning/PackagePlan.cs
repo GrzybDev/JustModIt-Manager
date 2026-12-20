@@ -122,6 +122,12 @@ public sealed record PackagePlan
     /// <summary>The game files the package's software writes while the game runs, which the manifest names.</summary>
     public ValueList<PlannedRuntimeFile> RuntimeFiles { get; init; }
 
+    /// <summary>The game folders the package's software fills while the game runs, which the manifest names.</summary>
+    public ValueList<string> RuntimeFolders { get; init; }
+
+    /// <summary>The third-party tools the package carries.</summary>
+    public ValueList<PlannedTool> Tools { get; init; }
+
     /// <summary>The package carries a program, such as a library, which may write files while the game runs.</summary>
     public bool CarriesCode { get; init; }
 

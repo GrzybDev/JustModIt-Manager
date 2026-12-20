@@ -8,7 +8,11 @@ namespace JustModIt.Manager.Creator.Planning;
 /// <param name="Path">The game-relative path, spelt as the game spells it where it can.</param>
 /// <param name="Kind">Whether the game has the file or the software creates it.</param>
 /// <param name="FromChoice">A file of the comparison declared with <see cref="FileChoice.Runtime"/>.</param>
-internal sealed record RuntimeDeclaration(string Path, RuntimeFileKind Kind, bool FromChoice);
+internal sealed record RuntimeDeclaration(string Path, RuntimeFileKind Kind, bool FromChoice)
+{
+    /// <inheritdoc cref="PlannedRuntimeFile.Tool"/>
+    public string? Tool { get; init; }
+}
 
 /// <summary>
 /// Plays the operations over the listed game folder without touching a file, the way the installer replays a manifest:
@@ -110,7 +114,7 @@ internal sealed class PlanReplay
             var game = _game.TryGetFile(path, out var file) ? new FileReference(file.FullPath, file.Stamp) : null;
             var written = operations.Any(operation =>
                 PackagePath.Comparer.Equals(operation.Path, path) || PackagePath.Comparer.Equals(operation.From, path));
-            planned.Add(new PlannedRuntimeFile(path, kind, game, written, fromChoice));
+            planned.Add(new PlannedRuntimeFile(path, kind, game, written, fromChoice) { Tool = declarations[i].Tool });
             if (RuntimePathProblem(path, _game.HiddenFolderName) is { } problem)
             {
                 AddRuntime(problem, i, path);

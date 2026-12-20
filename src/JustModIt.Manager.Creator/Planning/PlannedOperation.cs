@@ -1,3 +1,4 @@
+using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Creator.Comparison;
 
 namespace JustModIt.Manager.Creator.Planning;
@@ -49,7 +50,18 @@ public sealed record FileReference(string FullPath, FileStamp Stamp);
 /// <param name="GameFile">The game's own file at the path, whose content the manifest names; null when the game has none.</param>
 /// <param name="WrittenByPackage">An operation of the package copies, renames or deletes the path too.</param>
 /// <param name="FromChoice">A file of the comparison declared with <see cref="FileChoice.Runtime"/>.</param>
-public sealed record PlannedRuntimeFile(string Path, RuntimeFileKind Kind, FileReference? GameFile, bool WrittenByPackage, bool FromChoice);
+public sealed record PlannedRuntimeFile(string Path, RuntimeFileKind Kind, FileReference? GameFile, bool WrittenByPackage, bool FromChoice)
+{
+    /// <summary>The tool whose preset declares the file, by its id in the hosting rules; null for the author's own declaration.</summary>
+    public string? Tool { get; init; }
+}
+
+/// <summary>A third-party tool the package carries, as the hosting rules tell it.</summary>
+/// <param name="Id">The tool's id in the hosting rules.</param>
+/// <param name="Folder">The game folder that holds the tool, which its preset's paths are relative to; empty for the game's own.</param>
+/// <param name="Paths">The package's copies that are the tool's files.</param>
+/// <param name="Recognized">What the version resource of the file that told the tool says; null when its folder or a name did.</param>
+public sealed record PlannedTool(string Id, string Folder, ValueList<string> Paths, VersionDescription? Recognized);
 
 /// <summary>One change the package makes, with '/'-separated paths in the project's layout.</summary>
 public sealed record PlannedOperation

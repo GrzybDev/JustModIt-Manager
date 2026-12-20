@@ -86,6 +86,26 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     /// <summary>The tool's id, for a tool's row.</summary>
     public string ToolId { get; set; } = "";
 
+    /// <summary>The tool's licence and source are its preset's, since the author gave none of their own.</summary>
+    [ObservableProperty]
+    public partial bool IsPreset { get; set; }
+
+    /// <summary>How many of the package's files are the tool's and which, e.g. "163 files: the MelonLoader folder and winhttp.dll".</summary>
+    [ObservableProperty]
+    public partial string ToolFiles { get; set; } = "";
+
+    /// <summary>The heading over what the tool's preset declares; empty when it declares nothing.</summary>
+    [ObservableProperty]
+    public partial string WritesTitle { get; set; } = "";
+
+    /// <summary>The paths the tool's preset declares, files first.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> Writes { get; set; } = [];
+
+    /// <summary>What each of <see cref="Writes"/> is.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> WriteNotes { get; set; } = [];
+
     /// <summary>The library's game path, for a library's row.</summary>
     public string Path { get; set; } = "";
 

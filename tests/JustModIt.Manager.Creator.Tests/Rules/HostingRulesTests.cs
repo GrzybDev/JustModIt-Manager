@@ -194,15 +194,23 @@ public sealed class HostingRulesTests : IDisposable
     }
 
     [Fact]
-    public async Task Asks_for_the_licence_and_source_of_a_third_party_tool_and_names_them_in_the_manifest()
+    public async Task Takes_a_tools_licence_and_source_from_its_preset_until_the_author_gives_others_and_asks_without_one()
     {
         _workspace.Author("BepInEx/core/BepInEx.dll", "loader");
         _workspace.Author("doorstop_config.ini", "config");
         _workspace.Author("BepInEx/plugins/ExampleMod.dll", "plugin");
+        var withoutPresets = Workspace.Options with
+        {
+            Rules = HostingRuleSet.Default with
+            {
+                ThirdPartyTools = [.. HostingRuleSet.Default.ThirdPartyTools.Select(tool => tool with { License = null, SourceUrl = null })],
+            },
+        };
 
-        var plan = await PlanAsync(Project);
-        var finding = plan.Findings.Should().ContainSingle().Subject;
-        var plainly = await PlanAsync(Project.Acknowledge(finding.AcknowledgementKey!));
+        var preset = await PlanAsync(Project);
+        var asked = (await _workspace.ReviewAsync(Project, withoutPresets)).Plan;
+        var finding = asked.Findings.Should().ContainSingle().Subject;
+        var plainly = (await _workspace.ReviewAsync(Project.Acknowledge(finding.AcknowledgementKey!), withoutPresets)).Plan;
         var noSource = await PlanAsync(Project.WithToolNotice(new ToolNotice("bepinex", "LGPL-2.1", "not a link")));
         var longLicence = await PlanAsync(Project.WithToolNotice(new ToolNotice("bepinex",
             new string('L', ThirdPartyNotice.MaxTextLength + 1), "https://example.com/loader/source")));
@@ -210,15 +218,18 @@ public sealed class HostingRulesTests : IDisposable
             .WithToolNotice(new ToolNotice("bepinex", " LGPL-2.1 ", "https://example.com/loader/source"))
             .WithToolNotice(new ToolNotice("ue4ss", "MIT", "https://example.com/scripting/source")));
 
+        preset.CanBuild.Should().BeTrue();
+        preset.ThirdPartyNotices.Should().Equal(
+            new ThirdPartyNotice { Name = "BepInEx", License = "LGPL-2.1", SourceUrl = "https://github.com/BepInEx/BepInEx" });
         finding.Should().Match<PlanFinding>(found => found.Kind == FindingKind.ThirdPartyTool && found.ToolId == "bepinex"
             && found.Path == "BepInEx/core/BepInEx.dll" && found.BlocksBuild);
         plainly.CanBuild.Should().BeFalse();
-        noSource.CanBuild.Should().BeFalse();
+        noSource.CanBuild.Should().BeFalse("the author's notice takes the preset's place");
         longLicence.CanBuild.Should().BeFalse("the manifest could not carry the licence");
         noticed.CanBuild.Should().BeTrue();
         noticed.ThirdPartyNotices.Should().Equal(
             new ThirdPartyNotice { Name = "BepInEx", License = "LGPL-2.1", SourceUrl = "https://example.com/loader/source" });
-        plan.Format.Should().Be(new PackageFormatDecision(PackageKind.Manifest, [FormatReason.CarriesThirdPartyNotices]),
+        asked.Format.Should().Be(new PackageFormatDecision(PackageKind.Manifest, [FormatReason.CarriesThirdPartyNotices]),
             "a plain zip of these copies could not carry the notice");
     }
 
@@ -299,6 +310,35 @@ public sealed class HostingRulesTests : IDisposable
         plan.Findings.Where(finding => finding.Kind == FindingKind.ThirdPartyTool).Should().ContainSingle()
             .Which.ToolId.Should().Be(tool);
         plan.Findings.Should().NotContain(finding => finding.Kind == FindingKind.AddedLibrary, "the bootstrap is the loader's own file");
+    }
+
+    [Fact]
+    public async Task A_library_belongs_to_the_tool_its_version_resource_names_before_its_folder_or_its_name()
+    {
+        // A managed assembly carries a version resource on every system, which a native loader's library has only on Windows.
+        var assembly = typeof(HostingRuleSet).Assembly.Location;
+        var description = System.Diagnostics.FileVersionInfo.GetVersionInfo(assembly).FileDescription!;
+        _workspace.Author("BepInEx/core/BepInEx.dll", "loader");
+        _workspace.Author("winhttp.dll", File.ReadAllBytes(assembly));
+        _workspace.Author("plugins/renamed.dll", File.ReadAllBytes(assembly));
+        var options = Workspace.Options with
+        {
+            Rules = HostingRuleSet.Default with
+            {
+                ThirdPartyTools =
+                [
+                    .. HostingRuleSet.Default.ThirdPartyTools,
+                    new ThirdPartyTool("example-loader", "Example Loader", [], []) { Descriptions = [description.ToUpperInvariant()] },
+                ],
+            },
+        };
+
+        var plan = (await _workspace.ReviewAsync(Project, options)).Plan;
+
+        description.Should().NotBeNullOrWhiteSpace();
+        plan.Tools.Select(tool => (tool.Id, tool.Paths.Count, tool.Recognized?.Description)).Should().Equal(
+            ("bepinex", 1, null), ("example-loader", 2, description));
+        plan.Findings.Should().NotContain(finding => finding.Kind == FindingKind.AddedLibrary);
     }
 
     [Theory]

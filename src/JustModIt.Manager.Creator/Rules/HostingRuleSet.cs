@@ -8,7 +8,32 @@ namespace JustModIt.Manager.Creator.Rules;
 /// <param name="Name">The tool's own name, shown as it is.</param>
 /// <param name="Folders">Folder names the tool keeps its files in, anywhere in the game.</param>
 /// <param name="Files">File name patterns (<c>*</c> and <c>?</c>) of the tool's loaders.</param>
-public sealed record ThirdPartyTool(string Id, string Name, IReadOnlyList<string> Folders, IReadOnlyList<string> Files);
+public sealed record ThirdPartyTool(string Id, string Name, IReadOnlyList<string> Folders, IReadOnlyList<string> Files)
+{
+    /// <summary>
+    /// The descriptions in the version resources of the tool's files, which tell a file apart from another tool's of the same
+    /// name before its folder or its name does.
+    /// </summary>
+    public IReadOnlyList<string> Descriptions { get; init => field = value ?? []; } = [];
+
+    /// <summary>The tool's licence, which the author's notice takes until the author gives another; null when unknown.</summary>
+    public string? License { get; init; }
+
+    /// <summary>The address of the tool's source code, taken like <see cref="License"/>; null when unknown.</summary>
+    public string? SourceUrl { get; init; }
+
+    /// <summary>
+    /// The files the tool writes while the game runs, relative to the folder that holds it, which a package carrying it
+    /// declares.
+    /// </summary>
+    public IReadOnlyList<string> RuntimeFiles { get; init => field = value ?? []; } = [];
+
+    /// <summary>The folders the tool fills while the game runs, relative like <see cref="RuntimeFiles"/>.</summary>
+    public IReadOnlyList<string> RuntimeFolders { get; init => field = value ?? []; } = [];
+
+    /// <summary>The licence and source the rules know for the tool; null unless both are known.</summary>
+    public ToolNotice? Preset => License is { } license && SourceUrl is { } source ? new ToolNotice(Id, license, source) : null;
+}
 
 /// <summary>
 /// What a site built on the backend does not host, as data so the lists can grow without touching the checks; names

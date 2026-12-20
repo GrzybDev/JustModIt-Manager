@@ -15,8 +15,18 @@
                  Classes.warningText="{Binding Tone, Converter={x:Static creator:ReviewRows.IsWarning}}"
                  Classes.successText="{Binding Tone, Converter={x:Static creator:ReviewRows.IsSuccess}}" />
         <StackPanel Grid.Column="1" Spacing="2">
-          <TextBlock Text="{Binding Title}" FontSize="14" LineHeight="22" FontWeight="SemiBold" TextWrapping="Wrap"
-                     Foreground="{StaticResource TextBrush}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="4">
+            <TextBlock Text="{Binding Title}" FontSize="14" LineHeight="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="{StaticResource TextBrush}" />
+            <Border Classes="kind" VerticalAlignment="Center" IsVisible="{Binding IsPreset}">
+              <StackPanel>
+                <ui:Icon Data="{x:Static theme:Icons.Sparkle}" />
+                <TextBlock Text="{x:Static loc:Strings.Creator_ToolPreset}" />
+              </StackPanel>
+            </Border>
+          </WrapPanel>
+          <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding ToolFiles}"
+                     IsVisible="{Binding ToolFiles, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <TextBlock Classes="rowText" LineHeight="20" Foreground="{StaticResource TextBodyBrush}" Text="{Binding Text}" />
           <Button Classes="outline headerAction" HorizontalAlignment="Left" Margin="0,12,0,0" IsVisible="{Binding CanExclude}"
                   Content="{x:Static loc:Strings.Creator_Exclude}" ui:ButtonAssist.Icon="{x:Static theme:Icons.CircleMinus}"
@@ -85,11 +95,16 @@
               </StackPanel>
             </Grid>
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolHint}" IsVisible="{Binding !IsLibrary}" />
+            <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolPresetHint}" IsVisible="{Binding IsPreset}" />
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_LibraryHint}" IsVisible="{Binding IsLibrary}" />
             <Button Classes="link" FontSize="13" HorizontalAlignment="Left" IsVisible="{Binding CanRemoveNotice}"
                     Content="{x:Static loc:Strings.Creator_LibraryRemoveNotice}" ui:ButtonAssist.Icon="{x:Static theme:Icons.X}"
                     Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).RemoveLibraryNoticeCommand}"
                     CommandParameter="{Binding}" />
+          </StackPanel>
+          <StackPanel Spacing="6" Margin="0,14,0,0" IsVisible="{Binding WritesTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="rowTitle" FontSize="13" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding WritesTitle}" />
+            <ui:PathList Paths="{Binding Writes}" Notes="{Binding WriteNotes}" AutomationProperties.Name="{Binding WritesTitle}" />
           </StackPanel>
         </StackPanel>
       </Grid>

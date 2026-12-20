@@ -52,7 +52,9 @@
       "id": "bepinex",
       "name": "BepInEx",
       "folders": [ "BepInEx" ],
-      "files": [ "doorstop_config.ini", ".doorstop_version", "winhttp.dll" ]
+      "files": [ "doorstop_config.ini", ".doorstop_version", "winhttp.dll" ],
+      "license": "LGPL-2.1",
+      "sourceUrl": "https://github.com/BepInEx/BepInEx"
     },
     {
       "id": "melonloader",
@@ -61,13 +63,20 @@
       "files": [
         "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll", "d3d12.dll", "ddraw.dll", "dinput.dll", "dinput8.dll", "dsound.dll",
         "msacm32.dll", "version.dll", "winhttp.dll", "winmm.dll"
-      ]
+      ],
+      "descriptions": [ "MelonLoader.Bootstrap" ],
+      "license": "Apache-2.0",
+      "sourceUrl": "https://github.com/LavaGang/MelonLoader",
+      "runtimeFiles": [ "UserData/Loader.cfg", "UserData/MelonPreferences.cfg", "MelonLoader/Latest.log" ],
+      "runtimeFolders": [ "MelonLoader/Logs", "Mods", "Plugins", "UserLibs" ]
     },
     {
       "id": "ue4ss",
       "name": "UE4SS",
       "folders": [ "ue4ss" ],
-      "files": [ "UE4SS.dll", "UE4SS-settings.ini", "dwmapi.dll" ]
+      "files": [ "UE4SS.dll", "UE4SS-settings.ini", "dwmapi.dll" ],
+      "license": "MIT",
+      "sourceUrl": "https://github.com/UE4SS-RE/RE-UE4SS"
     },
     {
       "id": "asi-loader",
@@ -76,7 +85,9 @@
       "files": [
         "*.asi", "dinput8.dll", "dsound.dll", "winmm.dll", "version.dll", "d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d11.dll",
         "d3d12.dll", "dxgi.dll", "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll", "wininet.dll", "msacm32.dll"
-      ]
+      ],
+      "license": "MIT",
+      "sourceUrl": "https://github.com/ThirteenAG/Ultimate-ASI-Loader"
     }
   ]
 }

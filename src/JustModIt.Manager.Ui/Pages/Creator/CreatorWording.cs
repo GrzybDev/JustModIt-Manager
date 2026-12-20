@@ -5,6 +5,7 @@ using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Comparison;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Creator.Rules;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Pages.Library;
@@ -71,6 +72,35 @@ internal static class CreatorWording
     /// <param name="tool">The tool's name, for a third-party tool.</param>
     public static string RuleTitle(PlanFinding finding, string tool = "") =>
         Text.Format(Strings.Creator_RuleTitle, Arguments(finding, tool));
+
+    /// <summary>
+    /// How many of a package's files are a tool's and which, its folders by name and the files beside them, with what told the
+    /// tool when its file's description did.
+    /// </summary>
+    /// <param name="tool">The tool as the hosting rules name it.</param>
+    /// <param name="carried">The tool as the plan found it.</param>
+    public static string ToolFiles(ThirdPartyTool tool, PlannedTool carried)
+    {
+        var prefix = carried.Folder.Length == 0 ? "" : carried.Folder + PackagePath.Separator;
+        List<string> parts =
+        [
+            .. carried.Paths.Select(path => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? path[prefix.Length..] : path)
+                .Select(path => path.Split(PackagePath.Separator) is { Length: > 1 } segments
+                    && tool.Folders.Contains(segments[0], StringComparer.OrdinalIgnoreCase)
+                        ? Text.Format(Strings.Creator_ToolFolder, ("name", segments[0]))
+                        : path)
+                .Distinct(StringComparer.Ordinal),
+        ];
+        // More than a few loose files say more as a count alone than as a list cut short.
+        var files = parts.Count > 4
+            ? Text.Format(Strings.Creator_FileCount, ("count", carried.Paths.Count))
+            : Text.Format(Strings.Creator_ToolFiles, ("count", carried.Paths.Count), ("parts", parts.Count == 1 ? parts[0]
+                : Text.Format(Strings.Catalogue_And, ("first", parts[..^1].Aggregate((first, second) =>
+                    Text.Format(Strings.Creator_ListComma, ("first", first), ("second", second)))), ("second", parts[^1]))));
+        return carried.Recognized is { } recognized
+            ? GameWording.Join([files, Text.Format(Strings.Creator_ToolRecognized, ("description", recognized.Description))])
+            : files;
+    }
 
     /// <summary>The counts of a list of operations or steps, e.g. "8 operations · 1 rename · 6 copies".</summary>
     /// <param name="operations">The operations, in order.</param>

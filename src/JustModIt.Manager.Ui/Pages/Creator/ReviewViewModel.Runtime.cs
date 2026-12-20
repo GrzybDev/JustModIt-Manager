@@ -198,6 +198,9 @@ public sealed partial class ReviewViewModel
         row.State = Text.Format(Strings.Creator_RuntimeState, ("state", state), ("size", file.GameFile is { } game ? Formats.FileSize(game.Stamp.Size) : ""));
         row.StateIcon = icon;
         row.IsFromChoice = file.FromChoice;
+        row.FromPreset = file.Tool is { } tool && _page.Creator.Options.Rules.ThirdPartyTools.FirstOrDefault(rule => rule.Id == tool) is { } rule
+            ? Text.Format(Strings.Creator_RuntimeFromPreset, ("tool", rule.Name))
+            : "";
         row.Reason = file.FromChoice ? Strings.Creator_RuntimeWhy : "";
         List<FindingLine> lines = [.. findings.Select(Line)];
         if (!lines.SequenceEqual(row.Findings))

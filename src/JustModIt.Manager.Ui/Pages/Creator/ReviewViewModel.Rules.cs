@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Creator.Rules;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Theme;
@@ -130,7 +131,7 @@ public sealed partial class ReviewViewModel
 
     private void ShowRules(PackagePlan plan)
     {
-        List<RuleRow> rows = [.. RuleGroups(plan).Select(found => RuleOf(found.Key, [.. found]))];
+        List<RuleRow> rows = [.. RuleGroups(plan).Select(found => RuleOf(found.Key, [.. found], plan))];
         ReviewRows.Remember(_ruleRows, rows);
         Controls.CardGrid.Sync(OpenRules, [.. rows.Where(row => !row.IsAccepted || row.IsLibrary)]);
         Controls.CardGrid.Sync(AcceptedRules, [.. rows.Where(row => row.IsAccepted && !row.IsLibrary)]);
@@ -151,10 +152,11 @@ public sealed partial class ReviewViewModel
             ]);
     }
 
-    private RuleRow RuleOf(string key, IReadOnlyList<PlanFinding> findings)
+    private RuleRow RuleOf(string key, IReadOnlyList<PlanFinding> findings, PackagePlan plan)
     {
         var finding = findings[0];
         var tool = finding.ToolId is { } id ? _page.Creator.Options.Rules.ThirdPartyTools.FirstOrDefault(rule => rule.Id == id) : null;
+        var carried = tool is null ? null : plan.Tools.FirstOrDefault(found => found.Id == tool.Id);
         var blocks = findings.Any(found => found.BlocksBuild);
         var kind = finding.Kind switch
         {
@@ -167,7 +169,14 @@ public sealed partial class ReviewViewModel
         var row = _ruleRows.GetValueOrDefault(key) ?? new RuleRow(key);
         row.Findings = findings;
         row.Kind = kind;
-        row.Title = CreatorWording.RuleTitle(finding, tool?.Name ?? "");
+        row.Title = CreatorWording.RuleTitle(finding, tool is null ? ""
+            : carried?.Recognized?.Version is { } version ? Text.Format(Strings.Creator_ToolVersion, ("tool", tool.Name), ("version", version))
+            : tool.Name);
+        row.ToolFiles = tool is not null && carried is not null ? CreatorWording.ToolFiles(tool, carried) : "";
+        var writes = tool is null ? [] : PresetWrites(plan, tool, carried);
+        row.WritesTitle = writes.Count > 0 ? Text.Format(Strings.Creator_ToolWrites, ("tool", tool!.Name)) : "";
+        row.Writes = [.. writes.Select(write => write.Path)];
+        row.WriteNotes = [.. writes.Select(write => Text.Format(Strings.Creator_ToolWrite, ("kind", write.IsFolder ? "folder" : "file")))];
         row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()));
         row.Tone = kind == RuleKind.Error ? Tone.Danger
             : blocks ? Tone.Warning
@@ -185,12 +194,24 @@ public sealed partial class ReviewViewModel
         return row;
     }
 
-    // Filled with Edited unset, so showing the project's licence and source does not write them back as an edit.
+    // What the plan declares from the tool's preset: its files, then its folders, as the manifest names them.
+    private static List<(string Path, bool IsFolder)> PresetWrites(PackagePlan plan, ThirdPartyTool tool, PlannedTool? carried) =>
+    [
+        .. plan.RuntimeFiles.Where(file => file.Tool == tool.Id).Select(file => (file.Path, false)),
+        .. carried is null ? [] : plan.RuntimeFolders.Where(folder => tool.RuntimeFolders.Any(preset => PackagePath.Comparer.Equals(folder,
+            carried.Folder.Length == 0 ? preset : carried.Folder + PackagePath.Separator + preset))).Select(folder => (folder + PackagePath.Separator, true)),
+    ];
+
+    // Filled with Edited unset, so showing the project's licence and source does not write them back as an edit. Until the
+    // author gives a tool's licence and source, the preset's show, and the first edit makes them the author's.
     private void ShowNotice(RuleRow row)
     {
         row.Edited = null;
+        var preset = row.IsTool ? _page.Creator.Options.Rules.ThirdPartyTools.FirstOrDefault(rule => rule.Id == row.ToolId)?.Preset : null;
+        var own = row.IsTool ? _session.Project.ToolNotices.FirstOrDefault(notice => notice.ToolId == row.ToolId) : null;
+        row.IsPreset = own is null && preset is not null;
         var (name, license, source, complete) = row.IsTool
-            ? _session.Project.ToolNotices.FirstOrDefault(notice => notice.ToolId == row.ToolId) is { } tool
+            ? (own ?? preset) is { } tool
                 ? ("", tool.License, tool.SourceUrl, tool.IsComplete)
                 : ("", "", "", false)
             : _session.Project.LibraryNoticeOf(row.Path) is { } library

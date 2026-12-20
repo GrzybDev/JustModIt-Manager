@@ -209,9 +209,10 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             .. request.AlsoFor.Select(version => version.Game).Prepend(request.Game).Select(game =>
                 new PackageTarget(game.Key.Store, game.Key.StoreGameId, string.IsNullOrWhiteSpace(game.BuildId) ? null : game.BuildId)),
         ],
-        Requires = PackageCapabilities.Of(operations, declaresFiles: runtime.Count > 0),
+        Requires = PackageCapabilities.Of(operations, declaresFiles: runtime.Count > 0, declaresFolders: plan.RuntimeFolders.Count > 0),
         ThirdPartyNotices = plan.ThirdPartyNotices.Count > 0 ? [.. plan.ThirdPartyNotices] : null,
         RuntimeFiles = runtime.Count > 0 ? runtime : null,
+        RuntimeFolders = plan.RuntimeFolders.Count > 0 ? [.. plan.RuntimeFolders.Select(folder => new RuntimeFolder(plan.Layout.ToGame(folder)))] : null,
         Operations = operations,
     };
 

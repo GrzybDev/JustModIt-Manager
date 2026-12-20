@@ -72,13 +72,13 @@ public static class PackageGroups
     }
 
     private sealed record Signature(PackageKind Kind, FolderLayout Layout, ValueList<string> Notices, ValueList<OperationKey> Operations,
-        ValueList<(string Path, RuntimeFileKind Kind)> Declared)
+        ValueList<(string Path, RuntimeFileKind Kind)> Declared, ValueList<string> Folders)
     {
         // A notice's paths are a plain list, which a record compares by reference. A declared file counts by its path and kind,
         // since what it holds may differ per store: the manifest names every version's.
         public static Signature Of(PackagePlan plan) => new(plan.Format.Kind, plan.Layout,
             [.. plan.ThirdPartyNotices.Select(notice => string.Join('\n', [notice.Name, notice.License, notice.SourceUrl, .. notice.Paths ?? []]))],
             [.. plan.Operations.Select(OperationKey.Of)],
-            [.. plan.RuntimeFiles.Select(file => (file.Path, file.Kind))]);
+            [.. plan.RuntimeFiles.Select(file => (file.Path, file.Kind))], plan.RuntimeFolders);
     }
 }

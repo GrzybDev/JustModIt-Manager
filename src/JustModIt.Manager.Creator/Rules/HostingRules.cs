@@ -23,34 +23,61 @@ internal static partial class HostingRules
     public static IEnumerable<PlanFinding> Check(FolderComparison comparison, IReadOnlyList<PlannedOperation> operations,
         HostingRuleSet rules)
     {
-        var tools = new Dictionary<string, PlanFinding>(StringComparer.Ordinal);
-        var carried = rules.ThirdPartyTools
-            .Where(tool => operations.Any(operation => operation.Kind == OperationKind.Copy && InFolderOf(tool, operation.Path)))
-            .Select(tool => tool.Id).ToHashSet(StringComparer.Ordinal);
         for (var i = 0; i < operations.Count; i++)
         {
-            var operation = operations[i];
-            foreach (var finding in CheckOperation(comparison, operation, rules))
+            foreach (var finding in CheckOperation(comparison, operations[i], rules))
             {
-                yield return finding with { OperationIndex = i, StepIndex = operation.StepIndex };
-            }
-
-            if (operation.Kind == OperationKind.Copy && ToolOf(operation.Path, rules, carried) is { } tool && !tools.ContainsKey(tool.Id))
-            {
-                tools[tool.Id] = new PlanFinding(FindingKind.ThirdPartyTool, operation.Path)
-                {
-                    ToolId = tool.Id,
-                    OperationIndex = i,
-                    StepIndex = operation.StepIndex,
-                    AcknowledgementKey = AcknowledgementKeys.For(FindingKind.ThirdPartyTool, tool.Id),
-                };
+                yield return finding with { OperationIndex = i, StepIndex = operations[i].StepIndex };
             }
         }
 
-        foreach (var finding in tools.Values)
+        foreach (var tool in ToolsOf(comparison, operations, rules))
         {
-            yield return finding;
+            var index = operations.Index().First(found => found.Item.Kind == OperationKind.Copy
+                && PackagePath.Comparer.Equals(found.Item.Path, tool.Paths[0])).Index;
+            yield return new PlanFinding(FindingKind.ThirdPartyTool, tool.Paths[0])
+            {
+                ToolId = tool.Id,
+                OperationIndex = index,
+                StepIndex = operations[index].StepIndex,
+                AcknowledgementKey = AcknowledgementKeys.For(FindingKind.ThirdPartyTool, tool.Id),
+            };
         }
+    }
+
+    /// <summary>The third-party tools the package carries, in the order their first files are copied.</summary>
+    /// <param name="comparison">The comparison the plan was made from, which reads the version resources of the author's files.</param>
+    /// <param name="operations">The operations, resolved or as planned.</param>
+    /// <param name="rules">Name the tools.</param>
+    public static List<PlannedTool> ToolsOf(FolderComparison comparison, IReadOnlyList<PlannedOperation> operations, HostingRuleSet rules)
+    {
+        var copies = operations.Where(operation => operation.Kind == OperationKind.Copy).ToList();
+        var carried = rules.ThirdPartyTools.Where(tool => copies.Any(copy => InFolderOf(tool, copy.Path)))
+            .Select(tool => tool.Id).ToHashSet(StringComparer.Ordinal);
+        var tools = new List<PlannedTool>();
+        foreach (var copy in copies)
+        {
+            var description = Describe(comparison, copy, rules);
+            if (ToolOf(copy.Path, rules, carried, description) is not { } tool)
+            {
+                continue;
+            }
+
+            var recognized = description is not null && tool.Descriptions.Contains(description.Description, StringComparer.OrdinalIgnoreCase)
+                ? description
+                : null;
+            var index = tools.FindIndex(found => found.Id == tool.Id);
+            if (index < 0)
+            {
+                tools.Add(new PlannedTool(tool.Id, FolderOf(tool, copy.Path), [copy.Path], recognized));
+            }
+            else
+            {
+                tools[index] = tools[index] with { Paths = tools[index].Paths.Add(copy.Path), Recognized = tools[index].Recognized ?? recognized };
+            }
+        }
+
+        return tools;
     }
 
     /// <summary>What the rules find in the files the package's software writes while the game runs.</summary>
@@ -93,6 +120,7 @@ internal static partial class HostingRules
     private static IEnumerable<PlanFinding> CheckOperation(FolderComparison comparison, PlannedOperation operation,
         HostingRuleSet rules)
     {
+        var description = operation.Kind == OperationKind.Copy ? Describe(comparison, operation, rules) : null;
         if (new[] { operation.From, operation.Path }.OfType<string>()
                 .FirstOrDefault(path => Matches(rules.StoreLibraries, GameIndex.NameOf(path))) is { } library)
         {
@@ -129,7 +157,7 @@ internal static partial class HostingRules
         {
             yield return WholeGameFile(isArchive: true, operation.Path, size);
         }
-        else if (IsUnknownLibrary(operation.Path, rules))
+        else if (IsUnknownLibrary(operation.Path, rules, description))
         {
             yield return new PlanFinding(FindingKind.AddedLibrary, operation.Path);
         }
@@ -202,17 +230,33 @@ internal static partial class HostingRules
         Matches(rules.CircumventionFiles, GameIndex.NameOf(path))
         || FoldersOf(path).Any(folder => Matches(rules.CircumventionFolders, folder));
 
-    private static bool IsUnknownLibrary(string path, HostingRuleSet rules) =>
+    private static bool IsUnknownLibrary(string path, HostingRuleSet rules, VersionDescription? description) =>
         PackagePath.IsValid(path) && IsLibrary(path, rules)
-        && !Matches(rules.StoreLibraries, GameIndex.NameOf(path)) && !IsCircumvention(path, rules) && ToolOf(path, rules) is null;
+        && !Matches(rules.StoreLibraries, GameIndex.NameOf(path)) && !IsCircumvention(path, rules) && ToolOf(path, rules, description: description) is null;
+
+    // Only a library's version resource is read, the author's file a copy takes.
+    private static VersionDescription? Describe(FolderComparison comparison, PlannedOperation copy, HostingRuleSet rules) =>
+        !IsLibrary(copy.Path, rules) ? null
+        : copy.SourceFile?.FullPath is { } full ? comparison.DescriptionOf(full)
+        : copy.Source is { } source && comparison.FindAuthorFile(source) is { AuthorPath: { } authorPath }
+            ? comparison.DescriptionOf(comparison.AuthorFullPath(authorPath))
+            : null;
 
     private static bool IsArchive(string path, long size, HostingRuleSet rules) =>
         size >= rules.LargeFileBytes || rules.ArchiveExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
     // Loaders load through the same proxy libraries (winhttp.dll is BepInEx's and MelonLoader's), so a file several tools name
-    // belongs to the one whose folder the package carries, else to one known by its files alone, such as the ASI loader.
-    private static ThirdPartyTool? ToolOf(string path, HostingRuleSet rules, HashSet<string>? carried = null)
+    // belongs to the one its version resource names, else whose folder the package carries, else to one known by its files
+    // alone, such as the ASI loader.
+    private static ThirdPartyTool? ToolOf(string path, HostingRuleSet rules, HashSet<string>? carried = null,
+        VersionDescription? description = null)
     {
+        if (description is not null
+            && rules.ThirdPartyTools.FirstOrDefault(tool => tool.Descriptions.Contains(description.Description, StringComparer.OrdinalIgnoreCase)) is { } described)
+        {
+            return described;
+        }
+
         if (rules.ThirdPartyTools.FirstOrDefault(tool => InFolderOf(tool, path)) is { } inFolder)
         {
             return inFolder;
@@ -224,6 +268,14 @@ internal static partial class HostingRules
 
     private static bool InFolderOf(ThirdPartyTool tool, string path) =>
         FoldersOf(path).Any(folder => tool.Folders.Contains(folder, StringComparer.OrdinalIgnoreCase));
+
+    // The folder above the tool's own, else the one holding a file that told the tool.
+    private static string FolderOf(ThirdPartyTool tool, string path)
+    {
+        var folders = FoldersOf(path);
+        var own = Array.FindIndex(folders, folder => tool.Folders.Contains(folder, StringComparer.OrdinalIgnoreCase));
+        return string.Join(PackagePath.Separator, folders[..(own < 0 ? folders.Length : own)]);
+    }
 
     private static bool Matches(IEnumerable<string> patterns, string name) =>
         patterns.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, name, ignoreCase: true));

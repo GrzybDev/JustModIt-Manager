@@ -3428,6 +3428,36 @@
   <data name="Creator_ToolHint" xml:space="preserve">
     <value>The licence and the address of the source code go into the package's description, so players know where the tool comes from.</value>
   </data>
+  <data name="Creator_ToolVersion" xml:space="preserve">
+    <value>{tool} {version}</value>
+  </data>
+  <data name="Creator_ToolPreset" xml:space="preserve">
+    <value>Preset</value>
+  </data>
+  <data name="Creator_ToolFiles" xml:space="preserve">
+    <value>{count, plural, one {# file} other {# files}}: {parts}</value>
+  </data>
+  <data name="Creator_ToolFolder" xml:space="preserve">
+    <value>the {name} folder</value>
+  </data>
+  <data name="Creator_ListComma" xml:space="preserve">
+    <value>{first}, {second}</value>
+  </data>
+  <data name="Creator_ToolRecognized" xml:space="preserve">
+    <value>recognised by the file's description: {description}</value>
+  </data>
+  <data name="Creator_ToolPresetHint" xml:space="preserve">
+    <value>The licence and the address come from the preset and can be changed in the fields.</value>
+  </data>
+  <data name="Creator_ToolWrites" xml:space="preserve">
+    <value>What {tool} writes in the game · uninstalling removes it</value>
+  </data>
+  <data name="Creator_ToolWrite" xml:space="preserve">
+    <value>{kind, select, folder {a folder it fills} other {a file it creates}}</value>
+  </data>
+  <data name="Creator_RuntimeFromPreset" xml:space="preserve">
+    <value>From the {tool} preset</value>
+  </data>
   <data name="Creator_LibraryHint" xml:space="preserve">
     <value>The name, the licence and the address of the source code go into the package's description, so players know what the library is and where it comes from.</value>
   </data>

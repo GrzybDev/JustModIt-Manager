@@ -31,6 +31,14 @@ public sealed partial class RuntimeRow(string key) : ObservableObject, IReviewRo
     [ObservableProperty]
     public partial bool IsFromChoice { get; set; }
 
+    /// <summary>The preset of a tool the package carries declares the file, so only telling another tool takes it away.</summary>
+    [ObservableProperty]
+    public partial string FromPreset { get; set; } = "";
+
+    public bool IsFromPreset => FromPreset.Length > 0;
+
+    partial void OnFromPresetChanged(string value) => OnPropertyChanged(nameof(IsFromPreset));
+
     /// <summary>Why the package does not carry the file, for one chosen among the compared files; empty otherwise.</summary>
     [ObservableProperty]
     public partial string Reason { get; set; } = "";

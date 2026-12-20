@@ -45,8 +45,9 @@ public static class CreatorPlanner
         var (entries, operations) = part.Mode == CreatorMode.Advanced
             ? ([], [.. Operations(part.Steps, version, OperationReason.Step, comparison.Game)])
             : Simple(comparison, part, version);
-        var (resolved, findings, runtime) = PlanReplay.Run(comparison, operations, Declarations(comparison, part, version, entries), keptPaths,
-            basePlan?.Operations);
+        var carried = HostingRules.ToolsOf(comparison, operations, options.Rules);
+        var (resolved, findings, runtime) = PlanReplay.Run(comparison, operations,
+            Declarations(comparison, part, version, entries, carried, options.Rules), keptPaths, basePlan?.Operations);
         findings.AddRange(part.Mode == CreatorMode.Simple
             ? RenamesNotReplaced(comparison, resolved)
             : RenamesOfWrittenFiles(comparison, resolved));
@@ -76,9 +77,10 @@ public static class CreatorPlanner
             findings.Add(new PlanFinding(FindingKind.RuntimeWithoutCode));
         }
 
+        var folders = RuntimeFolders(comparison, carried, resolved, runtime, options.Rules);
         var layout = comparison.Game.Layout;
         var format = PackageFormatDecision.For(resolved, layout, carriesThirdPartyTools: tools.Count > 0 || libraries.Count > 0,
-            declaresRuntimeFiles: runtime.Count > 0);
+            declaresRuntimeFiles: runtime.Count > 0 || folders.Count > 0);
         findings.AddRange(PackageChecks(resolved, format, layout, project.Metadata, options));
         var plan = new PackagePlan
         {
@@ -87,7 +89,7 @@ public static class CreatorPlanner
             Operations = [.. resolved],
             Layout = layout,
             Format = format,
-            Findings = [.. findings.Select(finding => Acknowledge(finding, project))],
+            Findings = [.. findings.Select(finding => Acknowledge(finding, project, options.Rules))],
             Metadata = project.Metadata,
             ThirdPartyNotices =
             [
@@ -97,14 +99,18 @@ public static class CreatorPlanner
             Acknowledged = project.Acknowledged,
             Compared = comparison.Files,
             RuntimeFiles = [.. runtime],
+            RuntimeFolders = [.. folders],
+            Tools = [.. carried],
             CarriesCode = carriesCode,
         };
         return new CreatorReview([.. entries], plan);
     }
 
-    // The author's list first, then the files of the comparison chosen as changed while the game runs, each path once; a
-    // path the author's list holds twice stays twice, so the replay can say so.
-    private static List<RuntimeDeclaration> Declarations(FolderComparison comparison, ProjectPart part, ProjectVersion version, List<ReviewEntry> entries)
+    // The author's list first, then the files of the comparison chosen as changed while the game runs, then what the presets
+    // of the tools the package carries name, each path once; a path the author's list holds twice stays twice, so the replay
+    // can say so. A preset's file is one the tool creates, so a game that holds it ran the tool before.
+    private static List<RuntimeDeclaration> Declarations(FolderComparison comparison, ProjectPart part, ProjectVersion version,
+        List<ReviewEntry> entries, List<PlannedTool> tools, HostingRuleSet rules)
     {
         List<RuntimeDeclaration> declarations =
         [
@@ -118,8 +124,34 @@ public static class CreatorPlanner
             declarations.Add(new RuntimeDeclaration(entry.File.Path, kind, FromChoice: true));
         }
 
+        foreach (var tool in tools)
+        {
+            foreach (var file in RuleOf(tool, rules).RuntimeFiles.Select(file => comparison.Game.Spell(PresetPath(tool, file))).Where(listed.Add))
+            {
+                declarations.Add(new RuntimeDeclaration(file, RuntimeFileKind.CreatesFile, FromChoice: false) { Tool = tool.Id });
+            }
+        }
+
         return declarations;
     }
+
+    // A folder the package itself writes into holds the package's files, which its uninstall takes back anyway, and the
+    // tool's files there would go with a declaration.
+    private static List<string> RuntimeFolders(FolderComparison comparison, List<PlannedTool> tools, IReadOnlyList<PlannedOperation> operations,
+        IReadOnlyList<PlannedRuntimeFile> runtime, HostingRuleSet rules) =>
+    [
+        .. tools.SelectMany(tool => RuleOf(tool, rules).RuntimeFolders.Select(folder => comparison.Game.Spell(PresetPath(tool, folder))))
+            .Where(folder => PackagePath.IsValid(folder)
+                && !operations.Any(operation => operation.Kind != OperationKind.Delete
+                    && operation.Path.StartsWith(folder + PackagePath.Separator, StringComparison.OrdinalIgnoreCase))
+                && !runtime.Any(file => PackagePath.Comparer.Equals(file.Path, folder)))
+            .Distinct(PackagePath.Comparer),
+    ];
+
+    private static ThirdPartyTool RuleOf(PlannedTool tool, HostingRuleSet rules) => rules.ThirdPartyTools.First(rule => rule.Id == tool.Id);
+
+    private static string PresetPath(PlannedTool tool, string path) =>
+        tool.Folder.Length == 0 ? path : tool.Folder + PackagePath.Separator + path;
 
     /// <summary>What keeps a path the author types from being declared as a file the package's software writes.</summary>
     /// <param name="path">The game-relative path as typed.</param>
@@ -132,7 +164,7 @@ public static class CreatorPlanner
 
     // The site takes another author's code only with its licence and source, so no plain acknowledgement stands in for
     // them. The author's own library needs neither, but once the author adds them they are taken whole, as a tool's.
-    private static PlanFinding Acknowledge(PlanFinding finding, CreatorProject project) => finding switch
+    private static PlanFinding Acknowledge(PlanFinding finding, CreatorProject project, HostingRuleSet rules) => finding switch
     {
         { Kind: FindingKind.AddedLibrary } => project.LibraryNoticeOf(finding.Path!) is { } library
             ? finding with
@@ -142,17 +174,20 @@ public static class CreatorPlanner
             }
             : finding,
         { AcknowledgementKey: null } => finding,
-        { Kind: FindingKind.ThirdPartyTool } => finding with { IsAcknowledged = CompleteNotice(finding.ToolId!, project) is not null },
+        { Kind: FindingKind.ThirdPartyTool } => finding with { IsAcknowledged = CompleteNotice(finding.ToolId!, project, rules) is not null },
         _ => finding with { IsAcknowledged = project.Acknowledged.Contains(finding.AcknowledgementKey) },
     };
 
-    private static ToolNotice? CompleteNotice(string toolId, CreatorProject project) =>
-        project.ToolNotices.FirstOrDefault(notice => notice.ToolId == toolId && notice.IsComplete);
+    // The author's notice, once there is one, else the licence and source the rules know for the tool.
+    private static ToolNotice? CompleteNotice(string toolId, CreatorProject project, HostingRuleSet rules) =>
+        project.ToolNotices.FirstOrDefault(notice => notice.ToolId == toolId) is { } own
+            ? own.IsComplete ? own : null
+            : rules.ThirdPartyTools.FirstOrDefault(tool => tool.Id == toolId)?.Preset;
 
     // Names no paths: the rules tell a tool by its folder and loader names, which also hold the author's own plugins, so
     // the creator cannot tell which files the tool's licence covers.
     private static ThirdPartyNotice? NoticeOf(string toolId, CreatorProject project, HostingRuleSet rules) =>
-        CompleteNotice(toolId, project) is { } notice
+        CompleteNotice(toolId, project, rules) is { } notice
             ? new ThirdPartyNotice
             {
                 Name = rules.ThirdPartyTools.First(tool => tool.Id == toolId).Name,

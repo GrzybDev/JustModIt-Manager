@@ -62,11 +62,18 @@
                           <TextBlock Text="{x:Static loc:Strings.Creator_RuntimeFromFolder}" />
                         </StackPanel>
                       </Border>
+                      <Border Classes="kind" IsVisible="{Binding IsFromPreset}">
+                        <StackPanel>
+                          <ui:Icon Data="{x:Static theme:Icons.Sparkle}" />
+                          <TextBlock Text="{Binding FromPreset}" />
+                        </StackPanel>
+                      </Border>
                     </WrapPanel>
                     <TextBlock Classes="rowText" LineHeight="20" Text="{Binding Reason}"
                                IsVisible="{Binding Reason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <Button Grid.Column="2" Classes="icon" VerticalAlignment="Top" Margin="0,-2,0,0" ToolTip.Tip="{Binding RemoveName}"
+                          IsVisible="{Binding !IsFromPreset}"
                           Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).RemoveRuntimeCommand}"
                           CommandParameter="{Binding}">
                     <ui:Icon Data="{x:Static theme:Icons.X}" Width="16" Height="16" />

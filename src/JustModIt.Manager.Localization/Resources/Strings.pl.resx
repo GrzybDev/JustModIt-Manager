@@ -3411,6 +3411,36 @@
   <data name="Creator_ToolHint" xml:space="preserve">
     <value>Licencja i adres kodu źródłowego trafią do opisu paczki, żeby gracze wiedzieli, skąd jest narzędzie.</value>
   </data>
+  <data name="Creator_ToolVersion" xml:space="preserve">
+    <value>{tool} {version}</value>
+  </data>
+  <data name="Creator_ToolPreset" xml:space="preserve">
+    <value>preset</value>
+  </data>
+  <data name="Creator_ToolFiles" xml:space="preserve">
+    <value>{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}: {parts}</value>
+  </data>
+  <data name="Creator_ToolFolder" xml:space="preserve">
+    <value>folder {name}</value>
+  </data>
+  <data name="Creator_ListComma" xml:space="preserve">
+    <value>{first}, {second}</value>
+  </data>
+  <data name="Creator_ToolRecognized" xml:space="preserve">
+    <value>rozpoznany po opisie pliku: {description}</value>
+  </data>
+  <data name="Creator_ToolPresetHint" xml:space="preserve">
+    <value>Licencja i adres przychodzą z presetu i można je zmienić w polach.</value>
+  </data>
+  <data name="Creator_ToolWrites" xml:space="preserve">
+    <value>Co {tool} zapisuje w grze · odinstalowanie to usunie</value>
+  </data>
+  <data name="Creator_ToolWrite" xml:space="preserve">
+    <value>{kind, select, folder {folder, który wypełnia} other {plik, który tworzy}}</value>
+  </data>
+  <data name="Creator_RuntimeFromPreset" xml:space="preserve">
+    <value>Z presetu {tool}</value>
+  </data>
   <data name="Creator_LibraryHint" xml:space="preserve">
     <value>Nazwa, licencja i adres kodu źródłowego trafią do opisu paczki, żeby gracze wiedzieli, czym jest ta biblioteka i skąd pochodzi.</value>
   </data>

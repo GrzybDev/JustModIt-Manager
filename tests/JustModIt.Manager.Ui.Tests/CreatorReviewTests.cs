@@ -135,7 +135,7 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_store_library_is_refused_until_it_is_left_out_and_a_tool_until_its_licence_and_source_are_given()
+    public async Task A_store_library_is_refused_until_it_is_left_out_and_a_known_tool_takes_its_presets_licence_until_the_author_edits_it()
     {
         _work.Game("bin/steam_api64.dll", "the store's own library");
         _work.Author("bin/steam_api64.dll", "the store's library, changed");
@@ -145,19 +145,37 @@ public sealed class CreatorReviewTests : IDisposable
 
         Rules(review).Select(rule => rule.Kind).Should().BeEquivalentTo([RuleKind.Error, RuleKind.Library, RuleKind.Tool]);
         ui.Page().HasBlockedText.Should().BeTrue();
-        ui.Page().BlockedText.Should().Be(
-            "Najpierw trzeba poprawić błąd i odpowiedzieć na pytanie w „Zasadach Bazy Spolszczeń”.");
+        ui.Page().BlockedText.Should().Be("Najpierw trzeba poprawić błąd w „Zasadach Bazy Spolszczeń”.");
+        var tool = Rules(review).Single(rule => rule.IsTool);
+        tool.Should().Match<RuleRow>(rule => rule.IsPreset && rule.License == "MIT"
+            && rule.Source == "https://github.com/ThirteenAG/Ultimate-ASI-Loader" && rule.ToolFiles == "1 plik: dinput8.dll");
         await ui.RenderAsync("creator-review-rules", 2250);
 
         ui.Click(ui.Button(Strings.Creator_Exclude, Rules(review).Single(rule => rule.IsError)));
-        await UiHarness.WaitUntilAsync(() => Rules(review).All(rule => !rule.IsError));
-        ui.Page().BlockedText.Should().Be("Najpierw trzeba odpowiedzieć na pytanie w „Zasadach Bazy Spolszczeń”.");
-        var tool = Rules(review).Single(rule => rule.IsTool);
-        tool.License = "MIT";
+        await UiHarness.WaitUntilAsync(() => !ui.Page().HasBlockedText);
         tool.Source = "https://code.example.com/asi-loader";
 
-        await UiHarness.WaitUntilAsync(() => !ui.Page().HasBlockedText);
-        ui.Page().Session!.Project.ToolNotices.Should().ContainSingle().Which.IsComplete.Should().BeTrue();
+        await UiHarness.WaitUntilAsync(() => ui.Page().Session!.Project.ToolNotices.Count == 1 && !tool.IsPreset);
+        ui.Page().Session!.Project.ToolNotices.Should().Equal(new ToolNotice("asi-loader", "MIT", "https://code.example.com/asi-loader"));
+        ui.Page().HasBlockedText.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task A_carried_loader_s_preset_says_what_it_writes_in_the_game()
+    {
+        _work.Author("MelonLoader/net35/MelonLoader.dll", "the loader");
+        _work.Author("winhttp.dll", "the loader's bootstrap");
+        using var ui = await OpenAsync();
+        var review = await ReviewAsync(ui);
+        var tool = Rules(review).Single(rule => rule.IsTool);
+
+        tool.ToolFiles.Should().Be("2 pliki: folder MelonLoader i winhttp.dll");
+        tool.WritesTitle.Should().Be("Co MelonLoader zapisuje w grze · odinstalowanie to usunie");
+        tool.Writes.Should().Equal("UserData/Loader.cfg", "UserData/MelonPreferences.cfg", "MelonLoader/Latest.log", "MelonLoader/Logs/",
+            "Mods/", "Plugins/", "UserLibs/");
+        tool.WriteNotes.Should().StartWith(["plik, który tworzy"]).And.EndWith(["folder, który wypełnia"]);
+        await ui.RenderBothAsync("creator-loader-preset", () =>
+            ui.Window.GetVisualDescendants().OfType<PathList>().First(list => list.IsEffectivelyVisible).BringIntoView());
     }
 
     [AvaloniaFact]
@@ -177,10 +195,15 @@ public sealed class CreatorReviewTests : IDisposable
         await UiHarness.WaitUntilAsync(() => ui.Shell.Navigator.Current is CreatorPageViewModel { Cards: var cards } && cards.Any());
         var review = await ReviewAsync(ui);
         var tool = Rules(review).Single(rule => rule.IsTool);
+        tool.UseNoticeText.Should().BeEmpty("the preset's licence and source are complete");
+        tool.License = "";
 
+        await UiHarness.WaitUntilAsync(() => tool.UseNoticeText.Length > 0);
         tool.UseNoticeText.Should().Be(Text.Format(Strings.Creator_UseNotice, ("project", "Tidewater")));
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
-        (ui.Page().Session!.Project.ToolNotices.Count, ui.Page().HasBlockedText).Should().Be((0, true), "another project's licence is only offered");
+        ui.Page().Session!.Project.ToolNotices.Should().Equal([new ToolNotice("asi-loader", "", "https://github.com/ThirteenAG/Ultimate-ASI-Loader")],
+            "another project's licence is only offered");
+        ui.Page().HasBlockedText.Should().BeTrue();
         await ui.RenderBothAsync("creator-known-notice", () => Box(ui, Strings.GamePage_LicenseSource).BringIntoView());
 
         ui.Click(ui.Button(tool.UseNoticeText));

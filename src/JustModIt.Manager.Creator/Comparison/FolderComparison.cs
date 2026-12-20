@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -103,6 +104,7 @@ public sealed class FolderComparison
 
     // Plans are made again after every change, also while an earlier pass still runs, so each header is read once for all of them.
     private readonly ConcurrentDictionary<string, bool> _elf = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, VersionDescription?> _descriptions = new(StringComparer.Ordinal);
 
     /// <summary>Holds the result of a comparison.</summary>
     /// <param name="gameDirectory">The game folder, canonical.</param>
@@ -156,6 +158,33 @@ public sealed class FolderComparison
         // A pipe lists as empty, and opening one would wait for a writer.
         stamp.Size >= ElfHeaderSize && _elf.GetOrAdd(fullPath, ReadsAsElf);
 
+    /// <summary>What a file's version resource says it is, read once for every plan pass over the comparison.</summary>
+    /// <param name="fullPath">The file on disk.</param>
+    /// <returns>Null for a file without a description and for one that cannot be read.</returns>
+    internal VersionDescription? DescriptionOf(string fullPath) => _descriptions.GetOrAdd(fullPath, ReadDescription);
+
+    private static VersionDescription? ReadDescription(string fullPath)
+    {
+        try
+        {
+            // Off Windows, .NET reads the version of managed assemblies only, so a native loader is told by its folder or name there.
+            var info = FileVersionInfo.GetVersionInfo(fullPath);
+            if (string.IsNullOrWhiteSpace(info.FileDescription))
+            {
+                return null;
+            }
+
+            var version = info.FileMajorPart + info.FileMinorPart + info.FileBuildPart > 0
+                ? $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}"
+                : null;
+            return new VersionDescription(info.FileDescription.Trim(), version);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     private bool ReadsAsElf(string fullPath)
     {
         try
@@ -170,3 +199,8 @@ public sealed class FolderComparison
         }
     }
 }
+
+/// <summary>What a file's version resource says it is.</summary>
+/// <param name="Description">The file's description, such as a loader's name.</param>
+/// <param name="Version">The file's version without its private part; null when it has none.</param>
+public sealed record VersionDescription(string Description, string? Version);

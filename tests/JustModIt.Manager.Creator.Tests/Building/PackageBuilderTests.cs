@@ -89,6 +89,30 @@ public sealed class PackageBuilderTests : IDisposable
     }
 
     [Fact]
+    public async Task Declares_what_a_carried_loader_writes_while_the_game_runs_as_its_preset_says_leaving_the_packages_folders()
+    {
+        _workspace.Author("MelonLoader/net35/MelonLoader.dll", Workspace.Bytes(3000, 31));
+        _workspace.Author("winhttp.dll", Workspace.Bytes(2000, 32));
+        _workspace.Author("Mods/ExampleSubtitles.dll", Workspace.Bytes(2500, 33));
+        var plan = await PlanAsync(Project);
+
+        var result = await BuildAsync(plan, "example.examplemod");
+
+        await using var package = await new PackageReader().OpenAsync(result.OutputPath, TestContext.Current.CancellationToken);
+        plan.Tools.Should().ContainSingle().Which.Should().Match<PlannedTool>(tool => tool.Id == "melonloader" && tool.Folder == "");
+        plan.RuntimeFiles.Select(file => (file.Path, file.Kind, file.Tool)).Should().Equal(
+            ("UserData/Loader.cfg", RuntimeFileKind.CreatesFile, "melonloader"),
+            ("UserData/MelonPreferences.cfg", RuntimeFileKind.CreatesFile, "melonloader"),
+            ("MelonLoader/Latest.log", RuntimeFileKind.CreatesFile, "melonloader"));
+        package.RuntimeFiles.Select(file => file.Path).Should().Equal(plan.RuntimeFiles.Select(file => file.Path));
+        package.RuntimeFolders.Should().Equal(["MelonLoader/Logs", "Plugins", "UserLibs"],
+            "the package fills Mods itself");
+        package.Manifest!.Requires.Should().Contain([PackageCapabilities.RuntimeFiles, PackageCapabilities.RuntimeFolders]);
+        package.Manifest.ThirdPartyNotices.Should().Equal(
+            new ThirdPartyNotice { Name = "MelonLoader", License = "Apache-2.0", SourceUrl = "https://github.com/LavaGang/MelonLoader" });
+    }
+
+    [Fact]
     public async Task Builds_a_plain_zip_of_files_laid_out_like_the_game()
     {
         _workspace.Game("Data/Lang/en.txt", "english");
