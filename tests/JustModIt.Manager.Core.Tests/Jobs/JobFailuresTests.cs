@@ -211,6 +211,7 @@ public sealed class JobFailuresTests
         nameof(NotEnoughSpaceIssue) => new NotEnoughSpaceIssue("folder", 2, 1),
         nameof(BackupFolderUnavailableIssue) => new BackupFolderUnavailableIssue("folder"),
         nameof(OriginalsMissingIssue) => new OriginalsMissingIssue(["a.pak"]),
+        nameof(UnconfirmedVersionIssue) => new UnconfirmedVersionIssue(UnconfirmedVersion.OtherStore),
         _ => throw new InvalidOperationException($"{type.Name} needs an example here."),
     };
 }

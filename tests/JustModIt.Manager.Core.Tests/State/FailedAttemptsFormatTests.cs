@@ -3,6 +3,7 @@ using System.Text.Json;
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Jobs;
 using JustModIt.Manager.Core.State;
@@ -27,6 +28,7 @@ public sealed class FailedAttemptsFormatTests : IDisposable
             Mismatches = [new MismatchedFile("data/fonts.pak", FileMismatch.Missing), new MismatchedFile("data/strings.pak", FileMismatch.OtherContent)],
             PackageBuildId = "1200",
             GameBuildId = "1300",
+            Unconfirmed = UnconfirmedVersion.OtherBuild,
             Processes = ["Viewer"],
             GameState = GameInstallState.Installed,
             StateReason = GameStateReason.None,

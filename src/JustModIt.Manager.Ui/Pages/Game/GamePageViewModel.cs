@@ -450,6 +450,9 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
             case { SecondaryGoesBack: true }:
                 BackToLibrary();
                 break;
+            case { SecondaryDismisses: true }:
+                await DismissAsync().ConfigureAwait(true);
+                break;
         }
     }
 
@@ -1267,21 +1270,29 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         var kept = install is not null && failure.Kind is JobKind.Update or JobKind.Repair && !failure.LostPrevious && version.Length > 0
             ? " " + Text.Format(Strings.GamePage_FailedKept, ("version", version))
             : "";
+        // Installing a package made for another version anyway downloads nothing, since the package was kept.
+        var unconfirmed = failure.Failure?.Reason == JobFailureReason.OtherVersionUnconfirmed;
+        long? Download(long? size) => unconfirmed ? null : size;
         var (request, caption) = (failure.Kind, install) switch
         {
             // Trying again is refused the same way until the player uninstalls and the store checks the game's files.
             _ when failure.Failure?.Reason == JobFailureReason.KeptFilesBlockReplacement => (null, ""),
             (JobKind.Update, { } failed) when failed.Project is { } project =>
-                ((Message?)new UpdateProject(failed.Id), Caption(Strings.GamePage_CaptionTo, project, failed.Status.UpdateSize)),
+                ((Message?)new UpdateProject(failed.Id), Caption(Strings.GamePage_CaptionTo, project, Download(failed.Status.UpdateSize))),
             (JobKind.Repair, { } failed) => (new RepairProject(failed.Id), Strings.GamePage_RepairCaption),
             (JobKind.Uninstall, { } failed) => (new UninstallProject(failed.Id), ""),
             // A change of add-ons tries again with the choices the agent kept.
             (JobKind.Install, { } failed) when failed.Project is { } project =>
-                (new ApplyFeatures(failed.Id, new Dictionary<string, bool?>()), Caption(Strings.GamePage_Caption, project, failed.Status.UpdateSize)),
+                (new ApplyFeatures(failed.Id, new Dictionary<string, bool?>()), Caption(Strings.GamePage_Caption, project, Download(failed.Status.UpdateSize))),
             (_, null) when game.Project is { } project =>
-                (new InstallProject(_key, project.ProjectId), Caption(Strings.GamePage_Caption, project, NewSize(project))),
+                (new InstallProject(_key, project.ProjectId), Caption(Strings.GamePage_Caption, project, Download(NewSize(project)))),
             _ => (null, ""),
         };
+        if (unconfirmed && request is not null)
+        {
+            return Unconfirmed(game, install, failure.Failure!, request, caption);
+        }
+
         return new NextStep(StepKind.Failed, Tone.Danger, Icons.CircleX,
             failure.LostPrevious ? Strings.GamePage_LostTitle : Text.Format(Strings.GamePage_FailedTitle, ("kind", failure.Kind.ToString())),
             reason + kept)
@@ -1298,6 +1309,35 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
             PrimaryIcon = Icons.RotateCcw,
             PrimaryCaption = caption,
             PrimaryRequest = request,
+            CanDismiss = true,
+            DismissRequest = new DismissFailure(_key, install?.LastFailure is null ? null : install.Id),
+        };
+    }
+
+    // Nothing changed in the game yet and the package stays downloaded, so installing anyway only runs the job again.
+    private NextStep Unconfirmed(GameView game, InstallView? install, JobFailureView failure, Message request, string caption)
+    {
+        var reason = ("reason", (object?)failure.Unconfirmed?.ToString() ?? "");
+        Message accepting = request switch
+        {
+            InstallProject installing => installing with { AcceptOtherVersion = true },
+            UpdateProject update => update with { AcceptOtherVersion = true },
+            RepairProject repair => repair with { AcceptOtherVersion = true },
+            ApplyFeatures apply => apply with { AcceptOtherVersion = true },
+            _ => request,
+        };
+        return new NextStep(StepKind.Failed, Tone.Warning, Icons.TriangleAlert, Text.Format(Strings.GamePage_UnconfirmedTitle, reason),
+            Text.Format(Strings.GamePage_UnconfirmedText, reason, ("store", GameWording.StoreName(game.Key.Store))))
+        {
+            Note = GameWording.FailureBuilds(failure),
+            Primary = Strings.GamePage_ConfirmVersion,
+            PrimaryIcon = Icons.Download,
+            PrimaryCaption = Text.Format(Strings.GamePage_ConfirmCaption, ("caption", caption),
+                ("hasCaption", caption.Length > 0 ? "true" : "false")),
+            PrimaryRequest = accepting,
+            Secondary = Strings.GamePage_DontInstall,
+            SecondaryIcon = Icons.X,
+            SecondaryDismisses = true,
             CanDismiss = true,
             DismissRequest = new DismissFailure(_key, install?.LastFailure is null ? null : install.Id),
         };

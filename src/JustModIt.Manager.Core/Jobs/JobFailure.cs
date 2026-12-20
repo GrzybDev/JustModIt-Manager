@@ -1,6 +1,7 @@
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.Installation;
 
 namespace JustModIt.Manager.Core.Jobs;
 
@@ -34,6 +35,12 @@ public enum JobFailureReason
 
     /// <summary>The game's files are not the version the package was made for; see <see cref="JobFailure.Mismatches"/>.</summary>
     UnsupportedGameVersion,
+
+    /// <summary>
+    /// The package fits the files it changes but was made for another version of the game, which the player has to confirm;
+    /// see <see cref="JobFailure.Unconfirmed"/>.
+    /// </summary>
+    OtherVersionUnconfirmed,
 
     /// <summary>
     /// The game holds entries whose names differ only in letter case on paths of the package (<see cref="JobFailure.Files"/>),
@@ -161,6 +168,9 @@ public sealed record JobFailure(JobFailureReason Reason)
 
     /// <summary>The game's build next to <see cref="PackageBuildId"/>; null when its store names none.</summary>
     public string? GameBuildId { get; init; }
+
+    /// <summary>Why the player has to confirm the version, for <see cref="JobFailureReason.OtherVersionUnconfirmed"/>.</summary>
+    public UnconfirmedVersion? Unconfirmed { get; init; }
 
     /// <summary>Running game processes, or the programs holding locked files, by name.</summary>
     public ValueList<string> Processes { get; init; }

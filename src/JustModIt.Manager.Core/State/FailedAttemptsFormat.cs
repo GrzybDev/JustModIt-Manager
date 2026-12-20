@@ -4,6 +4,7 @@ using System.Text.Json;
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Jobs;
 
@@ -111,6 +112,7 @@ public sealed class FailedAttemptsFormat : IJsonDocumentFormat<FailedAttempts>
         Mismatches = MismatchesOf(failure),
         PackageBuildId = failure.GetTextOrNull("packageBuildId"),
         GameBuildId = failure.GetTextOrNull("gameBuildId"),
+        Unconfirmed = failure.GetEnumOrNull<UnconfirmedVersion>("unconfirmed"),
         Processes = [.. failure.GetStrings("processes")],
         GameState = failure.GetEnumOrNull<GameInstallState>("gameState"),
         StateReason = failure.GetEnumOrNull<GameStateReason>("stateReason"),
@@ -142,6 +144,7 @@ public sealed class FailedAttemptsFormat : IJsonDocumentFormat<FailedAttempts>
 
         writer.WriteIfSet("packageBuildId", failure.PackageBuildId);
         writer.WriteIfSet("gameBuildId", failure.GameBuildId);
+        writer.WriteIfSet("unconfirmed", failure.Unconfirmed?.ToString());
         writer.WriteStringsIfAny("processes", failure.Processes);
         writer.WriteIfSet("gameState", failure.GameState?.ToString());
         writer.WriteIfSet("stateReason", failure.StateReason?.ToString());

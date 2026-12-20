@@ -47,6 +47,15 @@ public sealed record InstallRequest(InstalledGame Game, IReadOnlyList<InstallPar
 
     /// <summary>The launch options the project needs on the game, kept in the record; null when it needs none.</summary>
     public InstalledLaunchOptions? LaunchOptions { get; init; }
+
+    /// <summary>The site marks the game's store version as not confirmed for the project.</summary>
+    public bool NotConfirmedOnSite { get; init; }
+
+    /// <summary>
+    /// The install stops before any change with <see cref="UnconfirmedVersionIssue"/> when the package was made for another
+    /// version of the game, for the player to confirm.
+    /// </summary>
+    public bool AsksAboutOtherVersion { get; init; }
 }
 
 /// <summary>One package of an install, with what the site says about it for the install's record.</summary>

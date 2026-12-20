@@ -638,7 +638,7 @@
             </WrapPanel>
             <TextBlock Classes="bandText" Text="{x:Static loc:Strings.GamePage_SeeNotes}" FontWeight="SemiBold" IsVisible="{Binding PointsToNotes}" />
           </StackPanel>
-          <Panel Grid.Column="2" VerticalAlignment="Center">
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
             <Button x:Name="PrimaryButton" Classes="primary bigPrimary" IsVisible="{Binding HasPrimary}"
                     Command="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).PrimaryCommand}"
                     AutomationProperties.Name="{Binding Primary}">
@@ -656,7 +656,7 @@
             <Button x:Name="CheckFilesButton" Classes="outline onArt checkFiles" IsVisible="{Binding ChecksBeside}"
                     AutomationProperties.Name="{Binding CheckFilesLabel}"
                     Command="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).CheckFilesCommand}" Content="{Binding}" ContentTemplate="{StaticResource CheckFilesBody}" />
-          </Panel>
+          </StackPanel>
           <Button x:Name="DismissStep" Grid.Column="3" Classes="icon" VerticalAlignment="Top" Margin="0,-10,0,0" IsVisible="{Binding CanDismiss}"
                   ToolTip.Tip="{x:Static loc:Strings.GamePage_Dismiss}"
                   Command="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).DismissCommand}">

@@ -24,6 +24,9 @@ public sealed class SettingsFormat : IJsonDocumentFormat<AppSettings>
     private const string ShowNotifications = "showNotifications";
     private const string BlurAdultContent = "blurAdultContent";
     private const string AchievementTexts = "achievementTexts";
+    private const string AcceptedVersionName = "acceptedVersion";
+    private const string AcceptedRelease = "release";
+    private const string AcceptedBuild = "build";
     private const string AutoAchievementTexts = "autoAchievementTexts";
     private const string AchievementClassicMode = "achievementClassicMode";
     private const string CreatorMode = "creatorMode";
@@ -162,6 +165,14 @@ public sealed class SettingsFormat : IJsonDocumentFormat<AppSettings>
             }
 
             writer.WriteIfSet(AchievementTexts, preferences.AchievementTexts);
+            if (preferences.AcceptedVersion is { } accepted)
+            {
+                writer.WriteStartObject(AcceptedVersionName);
+                writer.WriteString(AcceptedRelease, accepted.Release.ToString("D"));
+                writer.WriteIfSet(AcceptedBuild, accepted.Build);
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
         }
 
@@ -229,6 +240,10 @@ public sealed class SettingsFormat : IJsonDocumentFormat<AppSettings>
                 Features = ReadFeatures(game.Value.GetOrNull(FeaturesName, JsonValueKind.Object)),
                 IsHidden = game.Value.GetBooleanOrNull(IsHidden) ?? false,
                 AchievementTexts = game.Value.GetBooleanOrNull(AchievementTexts),
+                AcceptedVersion = game.Value.GetOrNull(AcceptedVersionName, JsonValueKind.Object) is { } accepted
+                    && accepted.GetGuidOrNull(AcceptedRelease) is { } release
+                    ? new AcceptedVersion(release, accepted.GetTextOrNull(AcceptedBuild))
+                    : null,
             };
             if (preferences != GamePreferences.Default)
             {

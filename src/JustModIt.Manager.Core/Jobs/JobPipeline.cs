@@ -17,7 +17,11 @@ namespace JustModIt.Manager.Core.Jobs;
 /// <param name="Source">What the install's record keeps of where it came from.</param>
 /// <param name="LaunchOptions">The launch options the project needs on the game; null when it needs none.</param>
 internal sealed record PreparedPackage(IReadOnlyList<InstallPart> Parts, Guid ReleaseId, InstallSource Source,
-    InstalledLaunchOptions? LaunchOptions);
+    InstalledLaunchOptions? LaunchOptions)
+{
+    /// <summary>The site marks the game's store version as not confirmed for the project.</summary>
+    public bool NotConfirmedOnSite { get; init; }
+}
 
 /// <summary>The steps of every kind of job, none of which changes a game before its package is downloaded and checked.</summary>
 /// <param name="engine">Changes game files and reads install records.</param>
@@ -82,8 +86,8 @@ internal sealed partial class JobPipeline(
         }
 
         var package = await PrepareAsync(job, game, request.Project, record: null).ConfigureAwait(false);
-        var installed = await InstallPackageAsync(job, package.Parts, package.Source, package.LaunchOptions, isTest: false, job.Token)
-            .ConfigureAwait(false);
+        var installed = await InstallPackageAsync(job, package.Parts, package.Source, package.LaunchOptions, isTest: false, job.Token,
+            confirming: package).ConfigureAwait(false);
         return job.Succeeded() with { Installed = installed.Record, Warnings = installed.Warnings };
     }
 
@@ -399,7 +403,10 @@ internal sealed partial class JobPipeline(
                 CachedFileId = downloaded[index].CopyOf?.ToString("D"),
                 // A kept download keeps its own layout; old bytes never take the new file's rule.
                 Folders = held[index] is { } kept && kept.KeptDownload == downloaded[index].CopyOf ? kept.Folders : part.File.Layout?.Folders,
-            })], release.Uuid, source, launchOptions);
+            })], release.Uuid, source, launchOptions)
+            {
+                NotConfirmedOnSite = ProjectOffer.IsUnconfirmed(detail.StorefrontLinks, selection.Links, detail.IsOutdated),
+            };
         }
     }
 
@@ -482,8 +489,11 @@ internal sealed partial class JobPipeline(
         }
     }
 
+    // Only a package the job planned asks the player about another version of the game: a test, a release put back and the
+    // install of a replacement whose prediction was asked about go ahead.
     private Task<InstallResult> InstallPackageAsync(JobContext job, IReadOnlyList<InstallPart> parts, InstallSource? source,
-        InstalledLaunchOptions? launchOptions, bool isTest, CancellationToken cancellationToken, Guid? restores = null)
+        InstalledLaunchOptions? launchOptions, bool isTest, CancellationToken cancellationToken, Guid? restores = null,
+        PreparedPackage? confirming = null)
     {
         job.Enter(JobStage.Checking);
         return WhenSafeAsync(job, detected: true, canDefer: false,
@@ -491,8 +501,29 @@ internal sealed partial class JobPipeline(
             {
                 Restores = restores,
                 LaunchOptions = launchOptions,
+                NotConfirmedOnSite = confirming?.NotConfirmedOnSite ?? false,
+                AsksAboutOtherVersion = confirming is not null && !AcceptsOtherVersion(job, game!, confirming.ReleaseId),
             }, job.InstallProgress, cancellationToken),
             cancellationToken);
+    }
+
+    // The automation goes ahead as it always has, since every update of a game changes its build, and says so afterwards; the
+    // player confirms once per release and build.
+    private bool AcceptsOtherVersion(JobContext job, InstalledGame game, Guid release)
+    {
+        var version = new AcceptedVersion(release, game.BuildId);
+        if (job.Origin == JobOrigin.Automatic || settings.Current.GetGame(game.Key).AcceptedVersion == version)
+        {
+            return true;
+        }
+
+        if (!job.Request.AcceptsOtherVersion)
+        {
+            return false;
+        }
+
+        settings.Update(current => current.WithGame(game.Key, preferences => preferences with { AcceptedVersion = version }));
+        return true;
     }
 
     // Uninstalling a release that the new packages cannot replace would leave the player with none.
@@ -504,6 +535,12 @@ internal sealed partial class JobPipeline(
             .ConfigureAwait(false);
         if (report.CanProceed)
         {
+            if (UnconfirmedVersionIssue.Of(report.Warnings, package.NotConfirmedOnSite) is { } unconfirmed
+                && !AcceptsOtherVersion(job, game, package.ReleaseId))
+            {
+                throw new InstallBlockedException([unconfirmed]) { Warnings = report.Warnings };
+            }
+
             // An automatic update must not cost the player an add-on, so a new release whose add-on no longer fits waits for
             // the player, who may update without it.
             var installed = InstallChoices.FeaturesOf(record).Select(feature => feature.Key).ToHashSet(StringComparer.Ordinal);

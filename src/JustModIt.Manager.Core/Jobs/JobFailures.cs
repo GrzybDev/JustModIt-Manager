@@ -108,6 +108,16 @@ internal static class JobFailures
             return new JobFailure(reason);
         }
 
+        if (issues.OfType<UnconfirmedVersionIssue>().FirstOrDefault() is { } unconfirmed)
+        {
+            return new JobFailure(JobFailureReason.OtherVersionUnconfirmed)
+            {
+                Unconfirmed = unconfirmed.Reason,
+                PackageBuildId = unconfirmed.PackageBuildId,
+                GameBuildId = unconfirmed.GameBuildId,
+            };
+        }
+
         if (issues.OfType<OtherGameIssue>().Any())
         {
             return new JobFailure(JobFailureReason.OtherGame);

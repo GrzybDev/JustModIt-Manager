@@ -38,6 +38,9 @@ public sealed record NoticeView(NoticeKind Kind)
     /// <inheritdoc cref="AutomationNotice.SteamRestartNeeded"/>
     public bool SteamRestartNeeded { get; init; }
 
+    /// <inheritdoc cref="AutomationNotice.Unconfirmed"/>
+    public UnconfirmedVersion? Unconfirmed { get; init; }
+
     /// <summary>The games a summary is about.</summary>
     public IReadOnlyList<GameKey> Games { get; init; } = [];
 
@@ -68,6 +71,7 @@ public sealed record NoticeView(NoticeKind Kind)
             KeptBackups = notice.KeptBackups,
             Kept = notice.Kept,
             SteamRestartNeeded = notice.SteamRestartNeeded,
+            Unconfirmed = notice.Unconfirmed,
             Games = [.. notice.Games],
             GameNames = [.. notice.GameNames],
             Updates = [.. notice.Updates],

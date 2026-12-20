@@ -69,9 +69,9 @@ internal sealed class AgentCommands(
     /// <returns>The answer's payload; null for an empty answer.</returns>
     public async ValueTask<Message?> HandleAsync(Message request, CancellationToken cancellationToken) => request switch
     {
-        InstallProject install => Start(Install(install)),
-        UpdateProject update => Start(new UpdateJobRequest(FindInstall(update.Install).Record)),
-        RepairProject repair => Start(new RepairJobRequest(FindInstall(repair.Install).Record)),
+        InstallProject install => Start(Install(install) with { AcceptsOtherVersion = install.AcceptOtherVersion }),
+        UpdateProject update => Start(new UpdateJobRequest(FindInstall(update.Install).Record) { AcceptsOtherVersion = update.AcceptOtherVersion }),
+        RepairProject repair => Start(new RepairJobRequest(FindInstall(repair.Install).Record) { AcceptsOtherVersion = repair.AcceptOtherVersion }),
         UninstallProject uninstall => Start(new UninstallJobRequest(FindInstall(uninstall.Install).Record)),
         ReapplyLaunchOptions reapply => Done(() => coordinator.ReapplyLaunchOptions(FindInstall(reapply.Install).Record.Id)),
         TestInstallPackage test => Start(TestInstall(test)),
@@ -95,7 +95,7 @@ internal sealed class AgentCommands(
         ChooseProject choose => Done(() => settings.Update(current =>
             current.WithGame(choose.Game, preferences => preferences with { ProjectId = choose.ProjectId }))),
         ChooseFeatures choose => Done(() => ChooseFeatures(choose)),
-        ApplyFeatures apply => Start(ApplyFeatures(apply)),
+        ApplyFeatures apply => Start(ApplyFeatures(apply) with { AcceptsOtherVersion = apply.AcceptOtherVersion }),
         HideGame hide => Done(() => settings.Update(current =>
             current.WithGame(hide.Game, preferences => preferences with { IsHidden = hide.IsHidden }))),
         ConfirmAdultContent => Done(() => settings.Update(current => current.ConfirmAdultContent(time.GetUtcNow()))),

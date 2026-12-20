@@ -440,6 +440,53 @@ public sealed class GameTests
     }
 
     [AvaloniaFact]
+    public async Task A_package_for_another_build_asks_before_installing_anyway_without_a_new_download()
+    {
+        var game = Available("Ember Hollow", "4100", Ember) with
+        {
+            LastFailure = new FailureView(JobKind.Install, JobOrigin.User, TestStates.Now.AddMinutes(-1),
+                new JobFailureView(JobFailureReason.OtherVersionUnconfirmed)
+                {
+                    Unconfirmed = UnconfirmedVersion.OtherBuild,
+                    PackageBuildId = "18763554",
+                    GameBuildId = "19024811",
+                }),
+            NeedsAttention = true,
+        };
+        using var ui = Open(State(game), game);
+        var page = Page(ui);
+
+        page.Step!.Tone.Should().Be(Tone.Warning);
+        page.Step.Title.Should().Be("Paczka powstała dla innej kompilacji gry");
+        page.Step.Text.Should().Be("Pliki, które paczka zmienia, są takie jak w kompilacji, dla której ją przygotowano. Inne pliki gry "
+            + "mogły się zmienić, więc spolszczenie może nie działać w całości.");
+        page.Step.Note.Should().Be("Paczkę przygotowano dla kompilacji 18763554, a gra ma kompilację 19024811.");
+        page.Step.PrimaryCaption.Should().Be("Wersja 2 · bez ponownego pobierania");
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
+        ui.Render("unconfirmed-version");
+
+        ui.Click(ui.Find<Button>("PrimaryButton"));
+        ui.Agent.Requests.OfType<InstallProject>().Should().Equal(new InstallProject(game.Key, Ember.ProjectId) { AcceptOtherVersion = true });
+        ui.Click(ui.Find<Button>("SecondaryButton"));
+        ui.Agent.Requests.OfType<DismissFailure>().Should().Equal(new DismissFailure(game.Key, null));
+
+        var flagged = game with
+        {
+            LastFailure = game.LastFailure with
+            {
+                Failure = new JobFailureView(JobFailureReason.OtherVersionUnconfirmed) { Unconfirmed = UnconfirmedVersion.NotConfirmedOnSite },
+            },
+        };
+        ui.Push(State(flagged) with { Version = 7 });
+        page.Step!.Title.Should().Be("Grupa nie potwierdziła działania z tą wersją gry");
+        page.Step.Text.Should().Be("Pliki, które paczka zmienia, pasują do gry. Grupa jeszcze nie sprawdziła spolszczenia z najnowszą "
+            + "wersją gry ze sklepu Steam.");
+        page.Step.Note.Should().BeEmpty();
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
+        ui.Render("unconfirmed-on-site");
+    }
+
+    [AvaloniaFact]
     public async Task An_uninstall_whose_folder_was_gone_says_it_put_no_files_back_whether_its_end_or_the_state_comes_first()
     {
         const string forgotten = "Folderu tej instalacji już nie ma, więc nie przywrócono żadnych plików – usunięto tylko zapis instalacji "

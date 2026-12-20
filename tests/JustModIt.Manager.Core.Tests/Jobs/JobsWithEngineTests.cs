@@ -3,6 +3,7 @@ using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
 using JustModIt.Manager.Core.Packages;
+using JustModIt.Manager.Core.Settings;
 using JustModIt.Manager.Core.Tests.Installation;
 using JustModIt.Manager.Core.Tests.TestSupport;
 using static JustModIt.Manager.Core.Tests.TestSupport.TestProjects;
@@ -84,6 +85,60 @@ public sealed class JobsWithEngineTests
         test.Failure!.Reason.Should().Be(JobFailureReason.OtherGame);
         game.ReadGameFile("readme.txt").Should().Be("Release one");
         (await game.Engine.LoadRecordsAsync(Token)).Should().BeEquivalentTo([installed]);
+    }
+
+    [Fact]
+    public async Task A_package_for_another_build_waits_for_the_player_once_per_release_and_build_and_never_for_the_automation()
+    {
+        await using var game = new InstallHarness();
+        await using var jobs = await JobsAsync(game);
+        var original = game.Snapshot();
+        new TestPackage().Copy("readme.txt", "Release one").Targets(new PackageTarget(StoreId.Steam, "1000", "41"))
+            .WriteManifestPackage(jobs.Downloader.PathOf(FileOne, PackageFormat.Manifest));
+        jobs.Downloader.Cached[FileOne] = true;
+        jobs.Catalogue.Add(Page(release: Release(ReleaseOne, 1, File(FileOne, requiresManager: true))));
+
+        var asked = await jobs.RunAsync(new InstallJobRequest(Game, "Example Game", Locator()));
+        var untouched = game.Snapshot();
+        var confirmed = await jobs.RunAsync(new InstallJobRequest(Game, "Example Game", Locator()) { AcceptsOtherVersion = true });
+        var repaired = await jobs.RunAsync(new RepairJobRequest(confirmed.Installed!));
+        UpdateGame(game, jobs);
+        var afterGameUpdate = await jobs.RunAsync(new RepairJobRequest(repaired.Installed!));
+        var automatic = await jobs.RunAsync(new RepairJobRequest(repaired.Installed!, JobOrigin.Automatic));
+
+        asked.Failure.Should().BeEquivalentTo(new JobFailure(JobFailureReason.OtherVersionUnconfirmed)
+        {
+            Unconfirmed = UnconfirmedVersion.OtherBuild,
+            PackageBuildId = "41",
+            GameBuildId = "42",
+        });
+        untouched.Should().BeEquivalentTo(original);
+        confirmed.Outcome.Should().Be(JobOutcome.Succeeded);
+        repaired.Outcome.Should().Be(JobOutcome.Succeeded);
+        afterGameUpdate.Failure!.Unconfirmed.Should().Be(UnconfirmedVersion.OtherBuild);
+        afterGameUpdate.RemovedPrevious.Should().BeFalse();
+        automatic.Outcome.Should().Be(JobOutcome.Succeeded);
+        automatic.Warnings.Should().ContainSingle().Which.Should().Be(new OtherGameBuildWarning("41", "43"));
+        jobs.Settings.Current.GetGame(Game).AcceptedVersion.Should().Be(new AcceptedVersion(ReleaseOne, "42"));
+        jobs.Downloader.Downloads.Should().BeEmpty();
+        game.ReadGameFile("readme.txt").Should().Be("Release one");
+    }
+
+    [Fact]
+    public async Task A_package_the_site_marks_as_not_confirmed_for_the_game_waits_for_the_player()
+    {
+        await using var game = new InstallHarness();
+        await using var jobs = await JobsAsync(game);
+        new TestPackage().Copy("readme.txt", "Release one").WriteManifestPackage(jobs.Downloader.PathOf(FileOne, PackageFormat.Manifest));
+        jobs.Downloader.Cached[FileOne] = true;
+        var page = Page(release: Release(ReleaseOne, 1, File(FileOne, requiresManager: true)));
+        jobs.Catalogue.Add(page with { StorefrontLinks = [.. page.StorefrontLinks.Select(link => link with { IsOutdated = true })] });
+
+        var asked = await jobs.RunAsync(new InstallJobRequest(Game, "Example Game", Locator()));
+        var confirmed = await jobs.RunAsync(new InstallJobRequest(Game, "Example Game", Locator()) { AcceptsOtherVersion = true });
+
+        asked.Failure!.Unconfirmed.Should().Be(UnconfirmedVersion.NotConfirmedOnSite);
+        confirmed.Outcome.Should().Be(JobOutcome.Succeeded);
     }
 
     [Fact]

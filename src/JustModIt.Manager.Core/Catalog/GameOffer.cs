@@ -20,8 +20,17 @@ public sealed record ProjectOffer(IndexEntry Project, ReleaseSelection Selection
     /// Whether the game's store version has a build the team has not confirmed the project with, judged for the whole
     /// project when the backend does not say it per link.
     /// </summary>
-    public bool IsOutdated =>
-        Project.StorefrontLinks.Any(link => link.IsOutdated is not null) ? OutdatedLink is not null : Project.IsOutdated;
+    public bool IsOutdated => IsUnconfirmed(Project.StorefrontLinks, Selection.Links, Project.IsOutdated);
+
+    /// <summary>
+    /// Whether the team has not confirmed the project with the newest build of the game's store version, judged for the whole
+    /// project when the backend does not say it per link.
+    /// </summary>
+    /// <param name="projectLinks">Every storefront link of the project.</param>
+    /// <param name="gameLinks">The links to the game's own store version.</param>
+    /// <param name="projectWide">What the site says for the whole project.</param>
+    public static bool IsUnconfirmed(IReadOnlyList<StorefrontLink> projectLinks, IReadOnlyList<StorefrontLink> gameLinks, bool projectWide) =>
+        projectLinks.Any(link => link.IsOutdated is not null) ? gameLinks.Any(link => link.IsOutdated == true) : projectWide;
 }
 
 /// <summary>What the catalogue offers one detected game.</summary>

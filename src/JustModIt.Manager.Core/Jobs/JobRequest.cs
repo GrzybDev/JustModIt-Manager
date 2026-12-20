@@ -11,6 +11,12 @@ namespace JustModIt.Manager.Core.Jobs;
 public abstract record JobRequest(GameKey Game, string GameName, JobOrigin Origin)
 {
     public abstract JobKind Kind { get; }
+
+    /// <summary>
+    /// The player confirmed installing a package that fits the files it changes on another version of the game than it was
+    /// made for, which is remembered for the release and the game's build.
+    /// </summary>
+    public bool AcceptsOtherVersion { get; init; }
 }
 
 /// <summary>

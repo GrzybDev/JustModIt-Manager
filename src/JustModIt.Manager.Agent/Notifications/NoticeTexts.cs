@@ -20,7 +20,7 @@ public static class NoticeTexts
             : Title(pattern);
         string Versioned(string pattern, string latest) =>
             Formats.Version(notice.ReleaseLabel ?? "") is { Length: > 0 } version ? Text.Format(pattern, ("version", version)) : latest;
-        return notice.Kind switch
+        var (title, message) = notice.Kind switch
         {
             NoticeKind.Available => (Title(Strings.NoticeAvailableTitle),
                 notice.OffersTargetLanguage ? Strings.NoticeAvailableOfficial
@@ -48,6 +48,7 @@ public static class NoticeTexts
             _ => (InstallTitle(Strings.NoticeFailedTitle, Strings.NoticeFailedProjectTitle),
                 notice.Failure?.Reason == JobFailureReason.ReleaseUnavailable ? Strings.NoticeReleaseUnavailable : Strings.NoticeFailed),
         };
+        return (title, NoticeSummary.WithVersion(message, notice.Unconfirmed?.ToString()));
     }
 
     // A notification needs a message, so one game whose texts show at once says where they can be turned off.

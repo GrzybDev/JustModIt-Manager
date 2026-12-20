@@ -57,8 +57,13 @@ public sealed class SettingsFormatTests : IDisposable
                 ProjectId = Project,
                 IsHidden = true,
                 AchievementTexts = false,
+                AcceptedVersion = new AcceptedVersion(Guid.Parse("1d3f5b7a-9c2e-4f61-8a03-b5c7d9e1f204"), "1300"),
             }).WithFeatures(Project, new Dictionary<string, bool> { ["voice-over"] = false, ["signs"] = true }))
-            .WithGame(SteamGame, preferences => (preferences with { AchievementTexts = true }).WithFeatures(
+            .WithGame(SteamGame, preferences => (preferences with
+            {
+                AchievementTexts = true,
+                AcceptedVersion = new AcceptedVersion(Guid.Parse("2e4a6c8b-0d1f-4372-9b14-c6d8e0f2a315"), null),
+            }).WithFeatures(
                 Guid.Parse("0b2c4d6e-8f10-4a12-b314-c516d718e921"), new Dictionary<string, bool> { ["Text only"] = true }))
             .WithLibraryFolder(new LibraryFolder(StoreId.Steam, TestPaths.Rooted('E', "SteamLibrary")))
             .WithLibraryFolder(new LibraryFolder(StoreId.Gog, TestPaths.Rooted('E', "GOG Games")));

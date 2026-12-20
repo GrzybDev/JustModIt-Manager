@@ -88,6 +88,9 @@ public sealed record NextStep(StepKind Kind, Tone Tone, Geometry Icon, string Ti
     /// <summary>The outlined button leads back to the player's games.</summary>
     public bool SecondaryGoesBack { get; init; }
 
+    /// <summary>The second button closes the step as its dismiss button does.</summary>
+    public bool SecondaryDismisses { get; init; }
+
     /// <summary>The store's check of the game's files, which a button starts, where the step advises it; null for none.</summary>
     public Uri? CheckFiles { get; init; }
 

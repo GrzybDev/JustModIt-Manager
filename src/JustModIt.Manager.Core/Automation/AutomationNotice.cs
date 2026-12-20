@@ -88,6 +88,12 @@ public sealed record AutomationNotice(NoticeKind Kind)
     /// <summary>The store already offers the game in the app's target language, which is why the project was not installed.</summary>
     public bool OffersTargetLanguage { get; init; }
 
+    /// <summary>
+    /// The automatic job installed a package made for another version of the game, which a player is asked about first, since
+    /// files it does not touch may have changed; null when the package was made for this one.
+    /// </summary>
+    public UnconfirmedVersion? Unconfirmed { get; init; }
+
     /// <summary>The originals a forgotten install kept outside the game folder stay, listed among the leftover backups.</summary>
     public bool KeptBackups { get; init; }
 

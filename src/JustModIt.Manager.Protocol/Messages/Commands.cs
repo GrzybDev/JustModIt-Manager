@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
+using JustModIt.Manager.Core.Jobs;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Protocol.Views;
 
@@ -19,15 +20,39 @@ namespace JustModIt.Manager.Protocol.Messages;
 /// Add-ons the player turned in the window and not yet remembered, by key, as <see cref="ChooseFeatures"/> takes them;
 /// remembered with the install. Null for none.
 /// </param>
-public sealed record InstallProject(GameKey Game, Guid ProjectId, IReadOnlyDictionary<string, bool?>? Choices = null) : Message;
+public sealed record InstallProject(GameKey Game, Guid ProjectId, IReadOnlyDictionary<string, bool?>? Choices = null) : Message
+{
+    /// <summary>
+    /// The player confirmed installing a package made for another version of the game, as the failure
+    /// <see cref="JobFailureReason.OtherVersionUnconfirmed"/> asked; written only when true.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AcceptOtherVersion { get; init; }
+}
 
 /// <summary>Installs the project's newer release in place of an install.</summary>
 /// <param name="Install">The install's record id.</param>
-public sealed record UpdateProject(Guid Install) : Message;
+public sealed record UpdateProject(Guid Install) : Message
+{
+    /// <summary>
+    /// The player confirmed installing a package made for another version of the game, as the failure
+    /// <see cref="JobFailureReason.OtherVersionUnconfirmed"/> asked; written only when true.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AcceptOtherVersion { get; init; }
+}
 
 /// <summary>Installs the project's current release again in place of an install whose files changed.</summary>
 /// <param name="Install">The install's record id.</param>
-public sealed record RepairProject(Guid Install) : Message;
+public sealed record RepairProject(Guid Install) : Message
+{
+    /// <summary>
+    /// The player confirmed installing a package made for another version of the game, as the failure
+    /// <see cref="JobFailureReason.OtherVersionUnconfirmed"/> asked; written only when true.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AcceptOtherVersion { get; init; }
+}
 
 /// <summary>
 /// Sets the launch options an install's project needs in Steam again, after the player took one out, which the app otherwise
@@ -154,7 +179,15 @@ public sealed record ChooseFeatures(GameKey Game, Guid ProjectId, IReadOnlyDicti
 /// </summary>
 /// <param name="Install">The install's record id.</param>
 /// <param name="Choices">Whether each add-on is on, by key; null forgets the choice.</param>
-public sealed record ApplyFeatures(Guid Install, IReadOnlyDictionary<string, bool?> Choices) : Message;
+public sealed record ApplyFeatures(Guid Install, IReadOnlyDictionary<string, bool?> Choices) : Message
+{
+    /// <summary>
+    /// The player confirmed installing a package made for another version of the game, as the failure
+    /// <see cref="JobFailureReason.OtherVersionUnconfirmed"/> asked; written only when true.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AcceptOtherVersion { get; init; }
+}
 
 /// <summary>Hides a game from the player's list, or shows it again.</summary>
 /// <param name="Game">The game to hide or show.</param>

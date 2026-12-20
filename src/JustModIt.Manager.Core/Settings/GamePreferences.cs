@@ -41,6 +41,12 @@ public sealed record GamePreferences
     /// </summary>
     public bool? AchievementTexts { get; init; }
 
+    /// <summary>
+    /// The release and game build on which the player last chose to install a package made for another version of the game,
+    /// so a repair there does not ask again; a new release or build does.
+    /// </summary>
+    public AcceptedVersion? AcceptedVersion { get; init; }
+
     /// <summary>The player's add-on choices for one project.</summary>
     /// <param name="project">The project's id.</param>
     public IReadOnlyDictionary<string, bool> FeaturesOf(Guid project) =>
@@ -59,3 +65,8 @@ public sealed record GamePreferences
         };
     }
 }
+
+/// <summary>A release the player chose to install on a game build its package was not made for.</summary>
+/// <param name="Release">The release's id on the site.</param>
+/// <param name="Build">The game's build; null when its store names none.</param>
+public sealed record AcceptedVersion(Guid Release, string? Build = null);

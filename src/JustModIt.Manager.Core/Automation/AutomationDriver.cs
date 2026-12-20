@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Jobs;
 using JustModIt.Manager.Core.Settings;
@@ -218,6 +219,7 @@ internal sealed class AutomationDriver : IAsyncDisposable
                     TeamName = source?.TeamName,
                     ReleaseLabel = source?.ReleaseLabel,
                     ReleaseVersion = source?.ReleaseVersion,
+                    Unconfirmed = UnconfirmedVersionIssue.Of(result.Warnings, notConfirmedOnSite: false)?.Reason,
                 });
                 break;
             case JobOutcome.Cancelled when result.CancelledByPlayer:

@@ -76,6 +76,9 @@ public sealed record JobFailureView(JobFailureReason Reason)
     /// <summary>The game's build next to <see cref="PackageBuildId"/>; null when its store names none.</summary>
     public string? GameBuildId { get; init; }
 
+    /// <inheritdoc cref="JobFailure.Unconfirmed"/>
+    public UnconfirmedVersion? Unconfirmed { get; init; }
+
     public IReadOnlyList<string> Processes { get; init; } = [];
 
     public GameInstallState? GameState { get; init; }
@@ -104,6 +107,7 @@ public sealed record JobFailureView(JobFailureReason Reason)
             Mismatches = [.. failure.Mismatches],
             PackageBuildId = failure.PackageBuildId,
             GameBuildId = failure.GameBuildId,
+            Unconfirmed = failure.Unconfirmed,
             Processes = [.. failure.Processes],
             GameState = failure.GameState,
             StateReason = failure.StateReason,

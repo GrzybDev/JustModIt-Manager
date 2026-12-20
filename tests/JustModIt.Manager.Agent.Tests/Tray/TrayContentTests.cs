@@ -98,6 +98,16 @@ public sealed class TrayContentTests
     public void Notices_are_told_in_the_apps_words(NoticeKind kind, string title, string message) =>
         NoticeTexts.For(new AutomationNotice(kind) { Game = Game, GameName = "Example Game" }).Should().Be((title, message));
 
+    [Fact]
+    public void An_automatic_install_of_a_package_made_for_another_build_says_so_after_the_fact() =>
+        NoticeTexts.For(new AutomationNotice(NoticeKind.Repaired)
+        {
+            Game = Game,
+            GameName = "Example Game",
+            Unconfirmed = UnconfirmedVersion.OtherBuild,
+        }).Message.Should().Be("The store changed the game's files, so the project was installed again.\n"
+            + "The package was made for another build of the game.");
+
     [Theory]
     [InlineData(NoticeKind.UpdateAvailable, null, "Update for Example Project (Example Game)", "A new release is ready to install.")]
     [InlineData(NoticeKind.Repaired, null, "Installed Example Project again (Example Game)",

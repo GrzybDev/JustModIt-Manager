@@ -70,6 +70,7 @@ public static class NoticeToasts
                     ? GameWording.FailureReason(notice.Failure, game.Store, notice.GameName ?? "", volumes)
                     : "")), true),
         };
+        message = NoticeSummary.WithVersion(message, notice.Unconfirmed?.ToString());
 
         if (notice.Kind == NoticeKind.StoreCheckAdvised)
         {

@@ -169,6 +169,11 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
                 throw new InstallBlockedException(report.Issues) { Warnings = report.Warnings };
             }
 
+            if (request.AsksAboutOtherVersion && UnconfirmedVersionIssue.Of(report.Warnings, request.NotConfirmedOnSite) is { } unconfirmed)
+            {
+                throw new InstallBlockedException([unconfirmed]) { Warnings = report.Warnings };
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             var record = await RunInstallAsync(request, parts, report.LeftOut, game, id, backup, plan, progress, cancellationToken)
                 .ConfigureAwait(false);

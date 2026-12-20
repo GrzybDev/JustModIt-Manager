@@ -6,6 +6,12 @@ namespace JustModIt.Manager.Localization;
 /// </summary>
 public static class NoticeSummary
 {
+    /// <summary>A notice's message, then the line that the package was made for another version of the game, if it was.</summary>
+    /// <param name="message">The notice's message.</param>
+    /// <param name="unconfirmed">Why the version was not confirmed, by name; null when the package was made for this one.</param>
+    public static string WithVersion(string message, string? unconfirmed) =>
+        unconfirmed is null ? message : message + "\n" + Text.Format(Strings.GamePage_InstallWarning, ("reason", unconfirmed));
+
     /// <summary>Words a summary; a game with an update or a repair is counted there and not among those to install.</summary>
     /// <param name="games">Every game the summary is about.</param>
     /// <param name="updates">Those of <paramref name="games"/> with an update.</param>

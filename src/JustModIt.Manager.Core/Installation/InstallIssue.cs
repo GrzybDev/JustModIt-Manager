@@ -137,6 +137,40 @@ public sealed record BackupFolderUnavailableIssue(string Directory) : InstallIss
 /// <param name="Paths">The files, game-relative.</param>
 public sealed record OriginalsMissingIssue(ValueList<string> Paths) : InstallIssue;
 
+/// <summary>Why the player has to confirm a package that fits the game's files.</summary>
+public enum UnconfirmedVersion
+{
+    /// <summary>The package was made with another build of the game.</summary>
+    OtherBuild,
+
+    /// <summary>The package was made with another store's version of the game.</summary>
+    OtherStore,
+
+    /// <summary>The site says the team has not confirmed the project with the newest build of the game's store version.</summary>
+    NotConfirmedOnSite,
+}
+
+/// <summary>
+/// The package fits every file it changes but was made for another version of the game, which only the player may accept,
+/// since files it does not touch may have changed.
+/// </summary>
+/// <param name="Reason">Why the version is not confirmed.</param>
+/// <param name="PackageBuildId">The build the package was made with, for <see cref="UnconfirmedVersion.OtherBuild"/>.</param>
+/// <param name="GameBuildId">The game's build next to it; null when its store names none.</param>
+public sealed record UnconfirmedVersionIssue(UnconfirmedVersion Reason, string? PackageBuildId = null, string? GameBuildId = null)
+    : InstallIssue
+{
+    /// <summary>The doubt a check's warnings and the site's flag raise about the version, if any.</summary>
+    /// <param name="warnings">What the check warned of.</param>
+    /// <param name="notConfirmedOnSite">The site marks the game's store version as not confirmed.</param>
+    public static UnconfirmedVersionIssue? Of(IReadOnlyList<InstallWarning> warnings, bool notConfirmedOnSite) =>
+        warnings.OfType<OtherGameBuildWarning>().FirstOrDefault() is { } build
+            ? new UnconfirmedVersionIssue(UnconfirmedVersion.OtherBuild, build.PackageBuildId, build.GameBuildId)
+            : warnings.OfType<OtherStoreWarning>().Any() ? new UnconfirmedVersionIssue(UnconfirmedVersion.OtherStore)
+            : notConfirmedOnSite ? new UnconfirmedVersionIssue(UnconfirmedVersion.NotConfirmedOnSite)
+            : null;
+}
+
 /// <summary>Something to tell the player about an operation that can go ahead.</summary>
 public abstract record InstallWarning;
 
