@@ -16,165 +16,186 @@ function achievement(internalName, name, description) {
   };
 }
 
-function notificationClass() {
-  return class Notification {
-    static deserializeBinary(bytes) {
-      return Object.assign(new Notification(), JSON.parse(bytes));
-    }
+class Notification {
+  constructor(fields) {
+    Object.assign(this, fields);
+  }
 
-    getClassName() {
-      return 'CClientNotificationAchievement';
-    }
+  getClassName() {
+    return 'CClientNotificationAchievement';
+  }
 
-    appid() {
-      return this.app;
-    }
+  appid() {
+    return this.app;
+  }
 
-    achievement_id() {
-      return this.id;
-    }
+  achievement_id() {
+    return this.id;
+  }
 
-    name() {
-      return this.title;
-    }
+  name() {
+    return this.title;
+  }
 
-    description() {
-      return this.text;
-    }
+  description() {
+    return this.text;
+  }
 
-    set_name(value) {
-      this.title = value;
-    }
+  set_name(value) {
+    this.title = value;
+  }
 
-    set_description(value) {
-      this.text = value;
-    }
-  };
+  set_description(value) {
+    this.text = value;
+  }
 }
 
-// A Steam-like interface: webpack chunks whose factory sources mention what the hook looks for, a consumer module that
-// mentions the service without exporting it, and an unrelated module that fails to load.
+class WebUITransport {
+  constructor(respond) {
+    this.respond = respond;
+  }
+
+  SendMsg(method, request) {
+    return Promise.resolve(this.respond(method, request));
+  }
+}
+
+const request = (body) => ({ Body: () => body });
+
+// A Steam-like interface: the connection manager's transport for the servers' services, the client's WebUI transport
+// held by the text filter, and a notification store whose step before the toast is bound, as Steam's are.
 function steam(language = 'polish') {
-  const Notification = notificationClass();
-  const service = {
-    list: null,
-    async GetGameAchievements(transport, request) {
-      const list = this.list ?? [achievement('FIRST', 'First steps', 'Finish the tutorial'), achievement('SECRET', 'Secret', 'Find it')];
-      return { GetEResult: () => 1, Body: () => ({ achievements: () => list }), request };
-    },
+  const list = { current: null };
+  const respond = () => {
+    const achievements = list.current ?? [achievement('FIRST', 'First steps', 'Finish the tutorial'), achievement('SECRET', 'Secret', 'Find it')];
+    return { GetEResult: () => 1, Body: () => ({ achievements: () => achievements }) };
   };
-  const modules = {
-    10: { Service: service },
-    11: { useAchievements: () => 'GetGameAchievements' },
-    20: { Message: Notification },
+  const cm = { SendMsg: (method) => Promise.resolve(respond(method)) };
+  const client = new WebUITransport(respond);
+  const store = {
+    BShowToast: (type) => type.showToast,
   };
-  const require = (id) => {
-    if (id === '30') throw new Error('not loaded');
-    return modules[id];
-  };
-  const chunks = [
-    [
-      [1],
-      {
-        10: function () { /* defines Player.GetGameAchievements */ },
-        11: function () { /* calls GetGameAchievements */ },
-        20: function () { /* getClassName(){return"CClientNotificationAchievement"} */ },
-        30: function () { /* GetGameAchievements, CClientNotificationAchievement in a lazy module */ },
-      },
-    ],
-  ];
-  chunks.push = (chunk) => chunk[2]?.(require);
+  Object.defineProperty(store, 'OnNotification', {
+    value: function (data) {
+      const notification = { eType: 5, data };
+      return this.BShowToast({ showToast: true }, notification) ? notification : null;
+    }.bind(store),
+  });
   const context = vm.createContext({
     setTimeout,
     clearTimeout,
     URLSearchParams,
     location: { search: `?LOCAL_HOSTNAME=pc&LANGUAGE=${language}` },
+    cm: { GetServiceTransport: () => cm },
+    SteamUIStore: { m_textFilterStore: { m_WebUIServiceTransport: client } },
+    NotificationStore: store,
   });
   context.window = context;
-  context.window.webpackChunksteamui = chunks;
-  return { context, service, Notification, run: () => vm.runInContext(hook, context) };
+  return {
+    context,
+    list,
+    cm,
+    client,
+    store,
+    library: (appid, inLanguage) => cm.SendMsg('Player.GetGameAchievements#1', request({ appid: () => appid, language: () => inLanguage })),
+    local: (appid) => client.SendMsg('Achievements.GetGameAchievements#1', request({ gameid: () => String(appid) })),
+    toast: (app, id) => store.OnNotification(new Notification({ app, id, title: 'First steps', text: 'Finish the tutorial' })).data,
+    run: () => vm.runInContext(hook, context),
+  };
 }
 
 const texts = { 400: { FIRST: ['Pierwsze kroki', 'Ukończ samouczek'], SECRET: ['Sekret', null] } };
+const shown = (response) => response.Body().achievements().map((a) => [a.localized_name(), a.localized_desc()]);
 
-test('replaces texts in achievement views and unlock toasts, and only for the translation language and app', async () => {
-  const { context, service, Notification, run } = steam();
+test('replaces texts in both achievement services and unlock toasts, and only for the translation language and app', async () => {
+  const { context, library, local, toast, run } = steam();
   assert.deepEqual({ ...run() }, { achievements: true, notifications: true });
   context.__achievementTexts.setTexts(texts, 'polish');
 
-  const view = await service.GetGameAchievements({}, { appid: 400, language: 'polish' });
-  const shown = view.Body().achievements().map((a) => [a.localized_name(), a.localized_desc()]);
-  assert.deepEqual(shown, [['Pierwsze kroki', 'Ukończ samouczek'], ['Sekret', 'Find it']]);
+  const translated = [['Pierwsze kroki', 'Ukończ samouczek'], ['Sekret', 'Find it']];
+  assert.deepEqual(shown(await local(400)), translated);
+  assert.deepEqual(shown(await library(400, 'polish')), translated);
+  assert.equal(shown(await library(400, 'german'))[0][0], 'First steps');
+  assert.equal(shown(await local(401))[0][0], 'First steps');
 
-  const otherLanguage = await service.GetGameAchievements({}, { appid: 400, language: 'german' });
-  assert.equal(otherLanguage.Body().achievements()[0].localized_name(), 'First steps');
-  const otherApp = await service.GetGameAchievements({}, { appid: 401, language: 'polish' });
-  assert.equal(otherApp.Body().achievements()[0].localized_name(), 'First steps');
-
-  const toast = Notification.deserializeBinary(JSON.stringify({ app: 400, id: 'FIRST', title: 'First steps', text: 'Finish the tutorial' }));
-  assert.deepEqual([toast.name(), toast.description()], ['Pierwsze kroki', 'Ukończ samouczek']);
+  const unlocked = toast(400, 'FIRST');
+  assert.deepEqual([unlocked.name(), unlocked.description()], ['Pierwsze kroki', 'Ukończ samouczek']);
+  assert.equal(toast(401, 'FIRST').name(), 'First steps');
 });
 
-test('leaves toasts alone when Steam shows another language', () => {
-  const { context, Notification, run } = steam('english');
+test('leaves the client\'s own service and toasts alone when Steam shows another language', async () => {
+  const { context, local, toast, run } = steam('english');
   run();
   context.__achievementTexts.setTexts(texts, 'polish');
-  const toast = Notification.deserializeBinary(JSON.stringify({ app: 400, id: 'FIRST', title: 'First steps', text: 'Finish the tutorial' }));
-  assert.equal(toast.name(), 'First steps');
+  assert.equal(shown(await local(400))[0][0], 'First steps');
+  assert.equal(toast(400, 'FIRST').name(), 'First steps');
+});
+
+test('passes every other request through as Steam sent it', () => {
+  const { cm, client, run } = steam();
+  const sent = Promise.resolve('owned games');
+  cm.SendMsg = () => sent;
+  client.respond = () => 'friends';
+  run();
+  assert.equal(cm.SendMsg('Player.GetOwnedGames#1', request({})), sent);
+  return client.SendMsg('FriendsList.GetFriendsList#1', request({})).then((answer) => assert.equal(answer, 'friends'));
 });
 
 test('pulls the newest texts before a view when a source is set', async () => {
-  const { context, service, run } = steam();
+  const { context, library, run } = steam();
   run();
   context.__achievementTexts.refresh = async () => context.__achievementTexts.setTexts(texts, 'polish');
-  const view = await service.GetGameAchievements({}, { appid: 400, language: 'polish' });
-  assert.equal(view.Body().achievements()[0].localized_name(), 'Pierwsze kroki');
+  assert.equal(shown(await library(400, 'polish'))[0][0], 'Pierwsze kroki');
 });
 
 test('a refresh that never settles holds a view back only briefly', { timeout: 1000 }, async () => {
-  const { context, service, run } = steam();
+  const { context, local, run } = steam();
   context.setTimeout = (resolve) => resolve();
   run();
   context.__achievementTexts.setTexts(texts, 'polish');
   context.__achievementTexts.refresh = () => new Promise(() => {});
-  const view = await service.GetGameAchievements({}, { appid: 400, language: 'polish' });
-  assert.equal(view.Body().achievements()[0].localized_name(), 'Pierwsze kroki');
+  assert.equal(shown(await local(400))[0][0], 'Pierwsze kroki');
 });
 
 test('leaves what Steam changed as it came and says the hooks are blocked', async () => {
-  const { context, service, Notification, run } = steam();
+  const { context, list, local, toast, run } = steam();
   run();
   context.__achievementTexts.setTexts(texts, 'polish');
   const renamed = { ...achievement('FIRST', 'First steps', 'Finish the tutorial'), internal_name: undefined };
-  service.list = [achievement('SECRET', 'Secret', 'Find it'), renamed];
+  list.current = [achievement('SECRET', 'Secret', 'Find it'), renamed];
+  const appid = Notification.prototype.appid;
   Notification.prototype.appid = undefined;
-
-  const view = await service.GetGameAchievements({}, { appid: 400, language: 'polish' });
-  const toast = Notification.deserializeBinary(JSON.stringify({ app: 400, id: 'FIRST', title: 'First steps', text: 'Finish the tutorial' }));
-
-  assert.deepEqual(view.Body().achievements().map((a) => a.localized_name()), ['Secret', 'First steps']);
-  assert.equal(toast.name(), 'First steps');
+  try {
+    assert.deepEqual(shown(await local(400)).map(([name]) => name), ['Secret', 'First steps']);
+    assert.equal(toast(400, 'FIRST').name(), 'First steps');
+  } finally {
+    Notification.prototype.appid = appid;
+  }
   assert.deepEqual({ ...context.__achievementTexts.install() }, { achievements: false, notifications: false });
 });
 
-test('running again keeps one hook, and uninstalling puts Steam back', async () => {
-  const { context, service, run } = steam();
-  const original = service.GetGameAchievements;
+test('running again keeps one hook, and uninstalling puts Steam back', () => {
+  const { context, cm, client, store, run } = steam();
+  const originals = [cm.SendMsg, client.SendMsg, store.BShowToast];
   run();
-  const wrapped = service.GetGameAchievements;
+  const wrapped = [cm.SendMsg, client.SendMsg, store.BShowToast];
   run();
-  assert.equal(service.GetGameAchievements, wrapped);
+  assert.deepEqual([cm.SendMsg, client.SendMsg, store.BShowToast], wrapped);
 
   context.__achievementTexts.uninstall();
-  assert.equal(service.GetGameAchievements, original);
+  assert.deepEqual([cm.SendMsg, client.SendMsg, store.BShowToast], originals);
   assert.equal(context.__achievementTexts, undefined);
 });
 
-test('changes nothing when Steam has neither the service nor the toast', () => {
-  const context = vm.createContext({ URLSearchParams, location: { search: '?LANGUAGE=polish' } });
-  context.window = context;
-  const chunks = [[[1], { 1: function () {} }]];
-  chunks.push = (chunk) => chunk[2]?.(() => ({}));
-  context.webpackChunksteamui = chunks;
-  assert.deepEqual({ ...vm.runInContext(hook, context) }, { achievements: false, notifications: false });
+test('changes nothing until Steam has both transports and the notification store', () => {
+  const { context, cm, run } = steam();
+  const { SteamUIStore, NotificationStore } = context;
+  delete context.SteamUIStore;
+  delete context.NotificationStore;
+  const original = cm.SendMsg;
+  assert.deepEqual({ ...run() }, { achievements: false, notifications: false });
+  assert.equal(cm.SendMsg, original);
+
+  Object.assign(context, { SteamUIStore, NotificationStore });
+  assert.deepEqual({ ...context.__achievementTexts.install() }, { achievements: true, notifications: true });
 });

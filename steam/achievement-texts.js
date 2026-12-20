@@ -9,6 +9,15 @@
   const originals = [];
   // A hook whose rewriting failed once leaves Steam's texts alone for the rest of the session.
   const failed = { achievements: false, notifications: false };
+  // The client's own achievement service and a toast name no language: both are in the interface's, which the context's
+  // address names.
+  const interfaceLanguage = new URLSearchParams(window.location.search).get('LANGUAGE');
+  // The app and language of an achievement view's request, by method: since Steam's update of 16 December 2026 the
+  // library asks the client's own service first and the servers' Player service only when that has nothing.
+  const achievementRequests = new Map([
+    ['Achievements.GetGameAchievements#1', (body) => [body.gameid(), interfaceLanguage]],
+    ['Player.GetGameAchievements#1', (body) => [body.appid(), body.language()]],
+  ]);
   const state = {
     texts: {},
     language: '',
@@ -27,11 +36,8 @@
 
     /** Places the hooks that are not in place yet and returns which are. */
     install() {
-      const require = webpackRequire();
-      if (require) {
-        state.hooks.achievements ||= !failed.achievements && hookAchievementViews(require);
-        state.hooks.notifications ||= !failed.notifications && hookUnlockNotifications(require);
-      }
+      state.hooks.achievements ||= !failed.achievements && hookAchievementViews();
+      state.hooks.notifications ||= !failed.notifications && hookUnlockToasts();
       return { ...state.hooks };
     },
 
@@ -43,29 +49,6 @@
       delete window.__achievementTexts;
     },
   };
-
-  function webpackRequire() {
-    let require;
-    window.webpackChunksteamui?.push([[Symbol('achievement-texts')], {}, (r) => (require = r)]);
-    return require;
-  }
-
-  // Module ids change with every Steam build, so a module is found by what its source mentions.
-  function exportsMentioning(require, needle) {
-    const found = [];
-    for (const chunk of window.webpackChunksteamui ?? []) {
-      for (const [id, factory] of Object.entries(chunk[1] ?? {})) {
-        if (String(factory).includes(needle)) {
-          try {
-            found.push(require(id));
-          } catch {
-            // A module that cannot load here is not one of Steam's loaded services.
-          }
-        }
-      }
-    }
-    return found;
-  }
 
   function wrap(owner, name, makeReplacement) {
     const original = owner[name];
@@ -96,56 +79,55 @@
     clearTimeout(timer);
   }
 
-  function hookAchievementViews(require) {
-    for (const exports of exportsMentioning(require, 'GetGameAchievements')) {
-      const service = Object.values(exports ?? {}).find((value) => typeof value?.GetGameAchievements === 'function');
-      if (!service) continue;
-      wrap(service, 'GetGameAchievements', (original) => async function (transport, request) {
-        await refreshed();
-        const response = await original.call(this, transport, request);
-        rewrite('achievements', () => {
-          const texts = textsOf(request?.appid, request?.language);
-          if (!texts || response.GetEResult() !== 1) return;
-          // Every text is found before any is set, so a message Steam changed is left as it came.
-          const found = response.Body().achievements().map((achievement) => [achievement, texts[achievement.internal_name()] ?? []]);
-          for (const [achievement, [name, description]] of found) {
-            if (name) achievement.set_localized_name(name);
-            if (description) achievement.set_localized_desc(description);
-          }
-        });
-        return response;
+  async function sendTranslated(send, requestedOf, request) {
+    await refreshed();
+    const response = await send();
+    rewrite('achievements', () => {
+      const texts = textsOf(...requestedOf(request.Body()));
+      if (!texts || response.GetEResult() !== 1) return;
+      // Every text is found before any is set, so a message Steam changed is left as it came.
+      const found = response.Body().achievements().map((achievement) => [achievement, texts[achievement.internal_name()] ?? []]);
+      for (const [achievement, [name, description]] of found) {
+        if (name) achievement.set_localized_name(name);
+        if (description) achievement.set_localized_desc(description);
+      }
+    });
+    return response;
+  }
+
+  // Steam's interface is made of ES modules since its update of 16 December 2026, so its services cannot be reached from
+  // outside. The hook wraps the two transports they send through instead, which Steam keeps reachable from window: the
+  // connection manager's and the client's own WebUI transport, which the text filter holds. Other requests pass as sent.
+  function hookAchievementViews() {
+    const transports = [window.cm?.GetServiceTransport?.(), window.SteamUIStore?.m_textFilterStore?.m_WebUIServiceTransport];
+    if (!transports.every((transport) => typeof transport?.SendMsg === 'function')) return false;
+    for (const transport of transports) {
+      wrap(transport, 'SendMsg', (original) => function (...args) {
+        const requestedOf = achievementRequests.get(args[0]);
+        const send = () => original.apply(this, args);
+        return requestedOf ? sendTranslated(send, requestedOf, args[1]) : send();
       });
-      return true;
     }
-    return false;
+    return true;
   }
 
-  function classNameOf(value) {
-    try {
-      return typeof value === 'function' ? value.prototype?.getClassName?.() : undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
-  function hookUnlockNotifications(require) {
-    // A toast carries no language: it is shown in Steam's interface language, which the context's address names.
-    const interfaceLanguage = new URLSearchParams(window.location.search).get('LANGUAGE');
-    for (const exports of exportsMentioning(require, 'CClientNotificationAchievement')) {
-      const message = Object.values(exports ?? {}).find((value) => classNameOf(value) === 'CClientNotificationAchievement');
-      if (!message) continue;
-      wrap(message, 'deserializeBinary', (original) => function (bytes) {
-        const notification = original.call(this, bytes);
+  // Every unlock toast, on the desktop and in a game's overlay, passes the notification store's BShowToast with its message
+  // decoded; the store's steps before it are bound to the store, so an instance cannot replace them.
+  function hookUnlockToasts() {
+    const store = window.NotificationStore;
+    if (typeof store?.BShowToast !== 'function') return false;
+    wrap(store, 'BShowToast', (original) => function (...args) {
+      const message = args[1]?.data;
+      if (message?.getClassName?.() === 'CClientNotificationAchievement') {
         rewrite('notifications', () => {
-          const [name, description] = textsOf(notification.appid(), interfaceLanguage)?.[notification.achievement_id()] ?? [];
-          if (name) notification.set_name(name);
-          if (description) notification.set_description(description);
+          const [name, description] = textsOf(message.appid(), interfaceLanguage)?.[message.achievement_id()] ?? [];
+          if (name) message.set_name(name);
+          if (description) message.set_description(description);
         });
-        return notification;
-      });
-      return true;
-    }
-    return false;
+      }
+      return original.apply(this, args);
+    });
+    return true;
   }
 
   window.__achievementTexts = state;
