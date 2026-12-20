@@ -103,6 +103,25 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_plugin_of_an_earlier_version_of_the_app_asks_for_steam_s_restart_and_is_replaced_once_steam_exits()
+    {
+        Start(SteamUiDemand.From([Texts], []));
+        await Eventually.HoldsAsync(() => _service.Status.PluginVersion == "1.4.0");
+        var frontend = Path.Combine(PluginFolder, ".millennium", "Dist", "index.js");
+        await File.WriteAllTextAsync(frontend, "// the plugin as an earlier version wrote it", TestContext.Current.CancellationToken);
+
+        _steam.Start(7);
+
+        await Eventually.HoldsAsync(() => _service.Status.RestartNeeded);
+        (await File.ReadAllTextAsync(frontend, TestContext.Current.CancellationToken)).Should()
+            .Be("// the plugin as an earlier version wrote it", "Millennium runs the plugin it loaded until Steam exits");
+
+        _steam.Exit(7);
+
+        await Eventually.HoldsAsync(() => !_service.Status.RestartNeeded && File.ReadAllText(frontend) == SteamScripts.PluginFrontend(Slug));
+    }
+
+    [Fact]
     public async Task Restarting_steam_waits_for_a_game_even_one_started_unreported_answers_before_steam_exits_and_puts_the_plugin_in_first()
     {
         _steam.Start(7);

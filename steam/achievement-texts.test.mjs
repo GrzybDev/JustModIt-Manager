@@ -187,6 +187,27 @@ test('running again keeps one hook, and uninstalling puts Steam back', () => {
   assert.equal(context.__achievementTexts, undefined);
 });
 
+test('a hook left by another version of the script goes, so an update of the app works without restarting Steam', async () => {
+  const { context, cm, library, run } = steam();
+  const original = cm.SendMsg;
+  let uninstalled = 0;
+  context.__achievementTexts = {
+    install: () => ({ achievements: false, notifications: false }),
+    uninstall() {
+      uninstalled++;
+      delete context.__achievementTexts;
+    },
+  };
+
+  assert.deepEqual({ ...run() }, { achievements: true, notifications: true });
+  assert.equal(uninstalled, 1);
+  context.__achievementTexts.setTexts(texts, 'polish');
+  assert.equal(shown(await library(400, 'polish'))[0][0], 'Pierwsze kroki');
+
+  context.__achievementTexts.uninstall();
+  assert.equal(cm.SendMsg, original);
+});
+
 test('changes nothing until Steam has both transports and the notification store', () => {
   const { context, cm, run } = steam();
   const { SteamUIStore, NotificationStore } = context;

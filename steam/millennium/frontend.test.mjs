@@ -4,11 +4,20 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
+const hook = read('../achievement-texts.js');
 // Filled in as the app fills it in when it installs the plugin.
 const frontend = read('./frontend.js')
   .replace('__PLUGIN_NAME__', 'example-app')
-  .replace('__HOOK__', () => read('../achievement-texts.js'))
+  .replace('__HOOK__', () => hook)
   .replace('__LAUNCH_OPTIONS__', () => read('../launch-options.js'));
+
+// The hook keeps an object of its own version only, so the stand-in below carries the source the hook marks its own with.
+function hookSource() {
+  const context = vm.createContext({ URLSearchParams, location: { search: '' } });
+  context.window = context;
+  vm.runInContext(hook, context);
+  return context.__achievementTexts.source;
+}
 
 function texts(changes) {
   return {
@@ -74,6 +83,7 @@ function millennium(written, lastReport) {
   });
   context.window = context;
   context.__achievementTexts = {
+    source: hookSource(),
     hooks: { achievements: true, notifications: true },
     install() {
       return { ...this.hooks };

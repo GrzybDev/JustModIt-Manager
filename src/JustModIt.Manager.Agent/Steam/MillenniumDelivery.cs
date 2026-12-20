@@ -81,7 +81,8 @@ internal sealed partial class MillenniumDelivery(IFolderWatcher folders, AgentOp
         {
             Delivery = SteamUiDelivery.Millennium,
             Reachable = reported,
-            RestartNeeded = run is not null && needed && installed is null,
+            // A plugin of an earlier version of the app runs until Steam restarts, since its files change only while Steam is closed.
+            RestartNeeded = run is not null && needed && (installed is null || !plugin.IsCurrent(PluginFiles)),
             PluginDisabled = installed is not null && !enabled,
             Hooks = reported ? _report.Hooks : loaded is not null && HasWaitedTooLong(loaded) ? new SteamUiHooks(false, false) : null,
             LaunchOptions = LaunchOptionsOf(demand?.LaunchOptionsGames ?? []),

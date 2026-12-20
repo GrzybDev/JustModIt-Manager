@@ -1,10 +1,13 @@
 // Replaces achievement names and descriptions inside Steam's own interface (its SharedJSContext) with the texts it is
 // given, matched by the achievement's API name. The app's Millennium plugin loads it, and the classic mode evaluates it
-// over Steam's debug port; evaluating it again keeps the hooks already in place. Its value is which hooks are in place.
-(() => {
-  if (window.__achievementTexts) {
+// over Steam's debug port; evaluating it again keeps the hooks already in place, while the hooks of another version of it
+// go, so an update of the app needs no restart of Steam. Its value is which hooks are in place.
+(function achievementTexts() {
+  const source = String(achievementTexts);
+  if (window.__achievementTexts?.source === source) {
     return window.__achievementTexts.install();
   }
+  window.__achievementTexts?.uninstall?.();
 
   const originals = [];
   // A hook whose rewriting failed once leaves Steam's texts alone for the rest of the session.
@@ -19,6 +22,7 @@
     ['Player.GetGameAchievements#1', (body) => [body.appid(), body.language()]],
   ]);
   const state = {
+    source,
     texts: {},
     language: '',
     refresh: null,
