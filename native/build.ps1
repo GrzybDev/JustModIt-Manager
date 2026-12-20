@@ -21,13 +21,14 @@ if (-not $vs) { throw 'Visual Studio with the C++ x64 toolset was not found' }
 
 $arch = if ($Rid -eq 'win-arm64') { 'arm64' } else { 'x64' }
 $cmakeDir = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake'
-# A batch file sidesteps PowerShell 5.1 mangling nested quotes when passing a command line to cmd.exe.
+# A batch file sidesteps PowerShell 5.1 mangling nested quotes when passing a command line to cmd.exe. The configuration
+# starts fresh, since a Visual Studio update replaces the compiler's folder that an earlier configuration names.
 $batch = Join-Path ([IO.Path]::GetTempPath()) "xd3shim-build-$PID.cmd"
 @(
     '@echo off',
     "call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" $arch >nul || exit /b 1",
     "set `"PATH=$cmakeDir\CMake\bin;$cmakeDir\Ninja;%PATH%`"",
-    "cmake -S `"$root\xd3shim`" -B `"$build`" -G Ninja -DCMAKE_BUILD_TYPE=$Configuration || exit /b 1",
+    "cmake --fresh -S `"$root\xd3shim`" -B `"$build`" -G Ninja -DCMAKE_BUILD_TYPE=$Configuration || exit /b 1",
     "cmake --build `"$build`" || exit /b 1"
 ) | Set-Content -Path $batch -Encoding Ascii
 
