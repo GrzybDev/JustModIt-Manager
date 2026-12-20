@@ -491,23 +491,30 @@ public sealed class PackageReaderTests : IDisposable
     }
 
     [Fact]
-    public async Task A_manifest_that_declares_runtime_folders_this_app_cannot_undo_asks_for_a_newer_app()
+    public async Task Declared_folders_need_their_capability_and_valid_distinct_paths()
     {
-        new TestPackage().RawManifest($$"""
-            { "formatVersion": 1, "id": "{{TestPackage.Id}}", "title": "T", "version": "1", "requires": [ "op:delete", "runtime:folders@1" ],
-              "runtimeFolders": [ { "path": "tool/cache" } ], "operations": [ { "type": "delete", "path": "old.txt" } ] }
-            """).WriteManifestPackage(ManifestPackage);
-        var withoutCapability = _temp.Combine("folders.examplemod");
-        new TestPackage().RawManifest($$"""
-            { "formatVersion": 1, "id": "{{TestPackage.Id}}", "title": "T", "version": "1",
-              "runtimeFolders": [ { "path": "tool/cache" } ], "operations": [ { "type": "delete", "path": "old.txt" } ] }
-            """).WriteManifestPackage(withoutCapability);
+        string Package(string name, string requires, string folders)
+        {
+            var path = _temp.Combine(name + ".examplemod");
+            new TestPackage().RawManifest($$"""
+                { "formatVersion": 1, "id": "{{TestPackage.Id}}", "title": "T", "version": "1", {{requires}}
+                  "runtimeFolders": [ {{folders}} ], "operations": [ { "type": "delete", "path": "old.txt" } ] }
+                """).WriteManifestPackage(path);
+            return path;
+        }
 
-        var exception = await OpenFailureAsync(ManifestPackage);
+        const string Requires = """ "requires": [ "op:delete", "runtime:folders@1" ], """;
+        await using var opened = await new PackageReader().OpenAsync(Package("folders", Requires, """{ "path": "tool/logs" }"""),
+            TestContext.Current.CancellationToken);
 
-        exception.Error.Should().Be(PackageError.UnsupportedCapability);
-        exception.Detail.Should().Be("runtime:folders@1");
-        (await OpenFailureAsync(withoutCapability)).Detail.Should().Be("requires");
+        opened.RuntimeFolders.Should().Equal("tool/logs");
+        (await OpenFailureAsync(Package("without", "", """{ "path": "tool/logs" }"""))).Detail.Should()
+            .Be("requires", "an app that ignored the list would leave what the software filled");
+        (await OpenFailureAsync(Package("outside", Requires, """{ "path": "../logs" }"""))).Error.Should().Be(PackageError.InvalidPath);
+        (await OpenFailureAsync(Package("twice", Requires, """{ "path": "tool/logs" }, { "path": "TOOL/Logs" }"""))).Detail.Should()
+            .Be("TOOL/Logs");
+        (await OpenFailureAsync(Package("many", Requires, string.Join(", ", Enumerable.Range(0, RuntimeFolder.MaxPerPackage + 1)
+            .Select(index => $$"""{ "path": "logs{{index}}" }"""))))).Detail.Should().Be("runtimeFolders");
     }
 
     [Theory]

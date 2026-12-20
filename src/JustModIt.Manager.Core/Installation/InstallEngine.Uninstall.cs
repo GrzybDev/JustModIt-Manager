@@ -236,6 +236,7 @@ public sealed partial class InstallEngine
         {
             var (record, files) = await LoadAsync(recordId, cancellationToken).ConfigureAwait(false);
             var game = OpenGame(record.InstallDirectory);
+            files = RuntimeFolders.Expand(files, game);
             var records = await _store.LoadAllAsync(cancellationToken).ConfigureAwait(false);
             var id = Guid.NewGuid();
             IReadOnlyList<string> missing = [];
@@ -306,6 +307,7 @@ public sealed partial class InstallEngine
         // The files the package's software changes are read only once nothing runs from the game's folder.
         var probe = await _games.ProbeAsync(record.Game, cancellationToken).ConfigureAwait(false);
         ThrowIfAny([.. ReadinessIssues(probe, forUninstall: true)]);
+        files = RuntimeFolders.Expand(files, game);
         plan = plan.With(await RuntimeUndo.PlanAsync(record, files, game, handedOver, probe.Game, progress, cancellationToken)
             .ConfigureAwait(false));
         var changed = plan.Steps.Select(step => step.Path).Where(File.Exists);

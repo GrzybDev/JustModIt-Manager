@@ -39,7 +39,7 @@ internal static class ManifestReader
             // The serializer checks the nullability of properties but not of list items.
             return manifest.ThirdPartyNotices is not { } notices
                 || (notices.Count <= ThirdPartyNotice.MaxPerPackage && notices.All(notice => notice?.IsValid() == true))
-                    ? WithCheckedRuntimeFiles(manifest)
+                    ? WithCheckedRuntimeFolders(WithCheckedRuntimeFiles(manifest))
                     : throw Invalid(ThirdPartyNoticesProperty);
         }
         catch (JsonException exception)
@@ -165,6 +165,18 @@ internal static class ManifestReader
             ? manifest with { RuntimeFiles = [.. files.Select(Checked)] }
             : throw Invalid(RuntimeFilesProperty);
     }
+
+    private static PackageManifest WithCheckedRuntimeFolders(PackageManifest manifest) =>
+        manifest.RuntimeFolders is not { } folders
+            ? manifest
+            : folders.Count <= RuntimeFolder.MaxPerPackage && folders.All(folder => folder is not null)
+                ? manifest with { RuntimeFolders = [.. folders.Select(Checked)] }
+                : throw Invalid(RuntimeFoldersProperty);
+
+    private static RuntimeFolder Checked(RuntimeFolder folder) =>
+        PackagePath.IsValid(folder.Path) && !PackagePath.HasShortName(folder.Path)
+            ? folder
+            : throw new InvalidPackageException(PackageError.InvalidPath, folder.Path);
 
     private static RuntimeFile Checked(RuntimeFile file)
     {

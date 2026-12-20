@@ -56,10 +56,10 @@ public sealed class PackageManifestTests
     {
         PackageOperation[] operations = [new RenameOperation("tool/list.dat", "tool/list_old.dat"), new DeleteOperation("a")];
 
-        PackageCapabilities.Of(operations, declaresFiles: true).Should().Equal("op:delete", "op:rename", "runtime:files@1");
+        PackageCapabilities.Of(operations, declaresFiles: true, declaresFolders: true).Should()
+            .Equal("op:delete", "op:rename", "runtime:files@1", "runtime:folders@1");
         PackageCapabilities.Of(operations).Should().Equal("op:delete", "op:rename");
-        PackageCapabilities.Supported.Should().Contain(PackageCapabilities.RuntimeFiles)
-            .And.NotContain(PackageCapabilities.RuntimeFolders, "this version cannot undo folders the software fills");
+        PackageCapabilities.Supported.Should().Contain([PackageCapabilities.RuntimeFiles, PackageCapabilities.RuntimeFolders]);
     }
 
     private static void RoundTrips(string fixture)

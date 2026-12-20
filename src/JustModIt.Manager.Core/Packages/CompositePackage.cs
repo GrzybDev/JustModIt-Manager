@@ -43,6 +43,7 @@ public sealed class CompositePackage : IPackage
         Parts = parts;
         Steps = [.. parts.SelectMany(part => part.Steps)];
         RuntimeFiles = [.. parts.SelectMany(part => part.Package?.RuntimeFiles ?? [])];
+        RuntimeFolders = [.. parts.SelectMany(part => part.Package?.RuntimeFolders ?? []).Distinct(PackagePath.Comparer)];
     }
 
     /// <summary>The packages it installs, in order.</summary>
@@ -61,6 +62,8 @@ public sealed class CompositePackage : IPackage
     public IReadOnlyList<PackageStep> Steps { get; }
 
     public IReadOnlyList<RuntimeFile> RuntimeFiles { get; }
+
+    public IReadOnlyList<string> RuntimeFolders { get; }
 
     /// <summary>Opens every package in order, each validated in full.</summary>
     /// <param name="reader">Opens and validates one package.</param>

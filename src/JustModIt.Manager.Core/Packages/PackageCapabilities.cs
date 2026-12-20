@@ -17,7 +17,7 @@ public static class PackageCapabilities
     /// <summary>The package declares game files its software changes while the game runs (<see cref="PackageManifest.RuntimeFiles"/>).</summary>
     public const string RuntimeFiles = "runtime:files@1";
 
-    /// <summary>The package declares folders its software fills while the game runs, which this version cannot undo yet.</summary>
+    /// <summary>The package declares folders its software fills while the game runs (<see cref="PackageManifest.RuntimeFolders"/>).</summary>
     public const string RuntimeFolders = "runtime:folders@1";
 
     /// <summary>The package's targets name where its folders lie on each game (<see cref="PackageTarget.Folders"/>).</summary>
@@ -33,7 +33,8 @@ public static class PackageCapabilities
 
     /// <summary>Everything this version of the app can install.</summary>
     public static FrozenSet<string> Supported { get; } = FrozenSet.Create(StringComparer.Ordinal,
-        [.. new[] { Copy, Patch, Rename, Delete }.Select(ForOperation), RuntimeFiles, TargetFolders, TargetsOnly, PatchAlternatives]);
+        [.. new[] { Copy, Patch, Rename, Delete }.Select(ForOperation), RuntimeFiles, RuntimeFolders, TargetFolders, TargetsOnly,
+            PatchAlternatives]);
 
     /// <summary>The capability an operation needs.</summary>
     /// <param name="type">The operation's type as the manifest names it, e.g. <c>patch</c>.</param>
@@ -42,7 +43,8 @@ public static class PackageCapabilities
     /// <summary>The capabilities a package with these operations needs, in a stable order, for its manifest.</summary>
     /// <param name="operations">The package's operations.</param>
     /// <param name="declaresFiles">The package declares files its software changes while the game runs.</param>
-    public static IReadOnlyList<string> Of(IEnumerable<PackageOperation> operations, bool declaresFiles = false)
+    /// <param name="declaresFolders">The package declares folders its software fills while the game runs.</param>
+    public static IReadOnlyList<string> Of(IEnumerable<PackageOperation> operations, bool declaresFiles = false, bool declaresFolders = false)
     {
         return
         [
@@ -56,6 +58,7 @@ public static class PackageCapabilities
                     _ => throw new ArgumentException($"Unknown operation {operation.GetType().Name}.", nameof(operations)),
                 }))
                 .Concat(declaresFiles ? [RuntimeFiles] : [])
+                .Concat(declaresFolders ? [RuntimeFolders] : [])
                 .Distinct(StringComparer.Ordinal)
                 .Order(StringComparer.Ordinal),
         ];

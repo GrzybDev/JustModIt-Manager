@@ -15,6 +15,7 @@ internal sealed partial class TestPackage
     private readonly List<(string Name, byte[] Content, int Attributes)> _entries = [];
     private readonly List<PackageOperation> _operations = [];
     private readonly List<RuntimeFile> _runtimeFiles = [];
+    private readonly List<RuntimeFolder> _runtimeFolders = [];
     private string? _manifest;
     private int _formatVersion = PackageManifest.CurrentFormatVersion;
     private IReadOnlyList<string>? _requires;
@@ -51,6 +52,14 @@ internal sealed partial class TestPackage
         _runtimeFiles.Add(new RuntimeFile(path, originals.Length > 0
             ? [.. originals.Select(original => Encoding.UTF8.GetBytes(original)).Select(bytes => new FileContent(bytes.Length, Sha256(bytes)))]
             : null));
+        return this;
+    }
+
+    /// <summary>Declares a folder the package's software fills while the game runs.</summary>
+    /// <param name="path">The game-relative folder.</param>
+    public TestPackage DeclareFolder(string path)
+    {
+        _runtimeFolders.Add(new RuntimeFolder(path));
         return this;
     }
 
@@ -117,6 +126,7 @@ internal sealed partial class TestPackage
         Requires = _requires ?? Capabilities(),
         ThirdPartyNotices = _notices,
         RuntimeFiles = _runtimeFiles.Count > 0 ? [.. _runtimeFiles] : null,
+        RuntimeFolders = _runtimeFolders.Count > 0 ? [.. _runtimeFolders] : null,
         Operations = [.. _operations],
     };
 
@@ -139,8 +149,8 @@ internal sealed partial class TestPackage
             (PackageCapabilities.TargetsOnly, _operations.Exists(operation => operation.Only is not null)),
             (PackageCapabilities.PatchAlternatives, _operations.Exists(operation => operation is PatchOperation { Alternatives: not null })),
         }.Where(field => field.Item2).Select(field => field.Item1).ToList();
-        return _runtimeFiles.Count > 0 || fields.Count > 0
-            ? [.. PackageCapabilities.Of(_operations, declaresFiles: _runtimeFiles.Count > 0), .. fields]
+        return _runtimeFiles.Count > 0 || _runtimeFolders.Count > 0 || fields.Count > 0
+            ? [.. PackageCapabilities.Of(_operations, declaresFiles: _runtimeFiles.Count > 0, declaresFolders: _runtimeFolders.Count > 0), .. fields]
             : null;
     }
 

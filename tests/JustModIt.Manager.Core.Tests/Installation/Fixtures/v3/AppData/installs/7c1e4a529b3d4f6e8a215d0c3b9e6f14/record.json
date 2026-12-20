@@ -1,0 +1,22 @@
+{
+  "formatVersion": 1,
+  "id": "7c1e4a52-9b3d-4f6e-8a21-5d0c3b9e6f14",
+  "game": "steam:1000",
+  "gameName": "Example Game",
+  "installDirectory": "{root}\\Game",
+  "gameVolume": "VOLUME-GAMES",
+  "gameBuildId": "42",
+  "installedAt": "2026-12-20T12:00:00+00:00",
+  "package": {
+    "kind": "Manifest",
+    "fileName": "3a7d2c91e6b84f0aa5c1d9e8f2b74c60.examplemod",
+    "manifestId": "4b2e9d17-6c3a-4f81-9e5d-0a7c2b8f1d36",
+    "title": "Example package",
+    "version": "1.0"
+  },
+  "backup": {
+    "location": "AppData",
+    "directory": "{root}\\AppData\\backups\\steam-1000\\7c1e4a529b3d4f6e8a215d0c3b9e6f14"
+  },
+  "fileCount": 1
+}

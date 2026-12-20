@@ -21,10 +21,19 @@ internal sealed record InstallPlan(
     long BytesTotal,
     RuntimePlan Runtime);
 
+/// <summary>What other installs on the game own, by full path.</summary>
+/// <param name="Files">The files their lists name.</param>
+/// <param name="Folders">The folders their packages' software fills, which their uninstalls remove with what they hold.</param>
+internal sealed record InstallOwners(IReadOnlyDictionary<string, Guid> Files, IReadOnlyDictionary<string, Guid> Folders);
+
 /// <summary>The files the packages' software changes while the game runs, as the check placed them.</summary>
 /// <param name="Files">The declared files, one per file.</param>
 /// <param name="Inherited">Entries of kept-files records the install takes over, by full path.</param>
-internal sealed record RuntimePlan(IReadOnlyList<DeclaredFile> Files, IReadOnlyDictionary<string, InheritedFile> Inherited);
+internal sealed record RuntimePlan(IReadOnlyList<DeclaredFile> Files, IReadOnlyDictionary<string, InheritedFile> Inherited)
+{
+    /// <summary>The declared folders the game lacks before the install, game-relative.</summary>
+    public IReadOnlyList<string> Folders { get; init; } = [];
+}
 
 /// <summary>Everything an install needs to know before its first change, gathered so every problem is reported at once.</summary>
 /// <param name="locks">Tells which files are in use, and by whom.</param>
@@ -52,7 +61,7 @@ internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, lo
     /// <param name="cancellationToken">Stops the check.</param>
     /// <returns>Every problem and warning, and the plan the install follows when it can go ahead.</returns>
     public async Task<(PreflightReport Report, InstallPlan Plan)> CheckAsync(CompositePackage package, GameFolder game,
-        InstalledGame installation, BackupFolder backup, IReadOnlyDictionary<string, Guid> owners,
+        InstalledGame installation, BackupFolder backup, InstallOwners owners,
         IReadOnlyList<KeptFilesRecord> keptRecords, IEnumerable<InstallIssue> knownIssues, Func<string, SimulatedFile?>? baseline,
         IReadOnlyDictionary<string, DiskHash>? knownHashes, IProgress<InstallProgress>? progress, CancellationToken cancellationToken)
     {
@@ -81,12 +90,14 @@ internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, lo
         {
             simulation.Part = part.IsOptional ? part.Index : null;
             simulation.Declare(part.Package!.RuntimeFiles, IsTargetBuild(part.Package.Manifest, installation));
+            simulation.DeclareFolders(part.Package.RuntimeFolders);
         }
 
         simulation.Part = null;
         var kept = await KeptFiles.CheckAsync(keptRecords, game, simulation, cancellationToken).ConfigureAwait(false);
         issues.AddRange(simulation.Issues);
-        issues.AddRange(OwnerIssues(simulation, owners));
+        issues.AddRange(OwnerIssues(simulation, owners.Files));
+        issues.AddRange(FolderOwnerIssues(simulation, owners, game));
         issues.AddRange(kept.Issues);
         // A file is replaced by a rename into its folder, and its original moved out of it.
         issues.AddRange(AccessIssues(locks.Probe([.. simulation.Originals.Keys, .. simulation.RuntimeOriginals.Keys], cancellationToken),
@@ -115,9 +126,30 @@ internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, lo
         var bytesTotal = newBytes + 2 * runtimeBytes + (movesOriginals
             ? originalBytes - hashed + simulation.RenamedOriginalBytes
             : 2 * originalBytes);
-        var runtime = new RuntimePlan(simulation.Declared, kept.Inherited);
+        var runtime = new RuntimePlan(simulation.Declared, kept.Inherited) { Folders = [.. simulation.AbsentFolders.Values] };
         return (new PreflightReport([.. issues], [.. warnings.Distinct()]),
             new InstallPlan(simulation.Planned, simulation.Paths, simulation.Hashes, movesOriginals, bytesTotal, runtime));
+    }
+
+    // An uninstall removes a declared folder with what it holds, so another install may own nothing inside the package's,
+    // and the package may write nothing inside another install's.
+    private static IEnumerable<InstallIssue> FolderOwnerIssues(InstallSimulation simulation, InstallOwners owners, GameFolder game)
+    {
+        foreach (var (folder, relative) in simulation.AbsentFolders)
+        {
+            foreach (var (owned, owner) in owners.Files.Concat(owners.Folders).Where(owned => PathComparison.Overlaps(folder, owned.Key)))
+            {
+                yield return new FileOwnedByOtherInstallIssue(PathComparison.IsWithin(folder, owned) ? game.RelativePathOf(owned) : relative, owner);
+            }
+        }
+
+        foreach (var (folder, owner) in owners.Folders)
+        {
+            foreach (var (relative, _) in simulation.Touched.Where(touched => PathComparison.IsWithin(folder, touched.Value)))
+            {
+                yield return new FileOwnedByOtherInstallIssue(relative, owner);
+            }
+        }
     }
 
     // A file another install owns is the issue of each optional part that touches it, unless a part the install needs does.

@@ -27,4 +27,21 @@ internal static class RuntimeDeclarations
 
         return files;
     }
+
+    /// <summary>The folders a manifest declares as they lie on a game, each once.</summary>
+    /// <param name="manifest">The manifest as read.</param>
+    /// <param name="game">The game it opens for; null for the manifest as written.</param>
+    /// <exception cref="InvalidPackageException">A folder is declared twice.</exception>
+    public static IReadOnlyList<string> FoldersFrom(PackageManifest manifest, GameKey? game)
+    {
+        var rules = manifest.FoldersOn(game);
+        List<string> folders = [.. (manifest.RuntimeFolders ?? []).Select(folder => FolderRename.Map(rules, folder.Path))];
+        var declared = new HashSet<string>(PackagePath.Comparer);
+        foreach (var folder in folders.Where(folder => !declared.Add(folder)))
+        {
+            throw new InvalidPackageException(PackageError.InvalidManifest, folder);
+        }
+
+        return folders;
+    }
 }

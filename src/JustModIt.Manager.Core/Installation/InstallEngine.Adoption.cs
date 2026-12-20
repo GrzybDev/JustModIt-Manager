@@ -34,7 +34,9 @@ public sealed partial class InstallEngine
         var unreadable = new List<InstallIssue>();
         var owners = await OwnersAsync(await _store.LoadAllAsync(cancellationToken).ConfigureAwait(false), target.Root, recordId,
             unreadable, cancellationToken).ConfigureAwait(false);
-        if (unreadable.Count > 0 || files.Files.Any(file => owners.ContainsKey(PackagePath.ToFullPath(target.Root, file.Path))))
+        var folders = (files.RuntimeDirectories ?? []).Select(folder => PackagePath.ToFullPath(target.Root, folder)).ToList();
+        if (unreadable.Count > 0 || files.Files.Any(file => owners.Files.ContainsKey(PackagePath.ToFullPath(target.Root, file.Path)))
+            || owners.Files.Keys.Concat(owners.Folders.Keys).Any(owned => folders.Exists(folder => PathComparison.Overlaps(folder, owned))))
         {
             return null;
         }

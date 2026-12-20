@@ -35,6 +35,32 @@ public sealed class RecoveryTests
     }
 
     [Fact]
+    public async Task Undoes_an_install_whose_software_filled_a_declared_folder_written_by_the_previous_version()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The saved files hold Windows paths.");
+        await using var harness = new InstallHarness();
+        var saved = Path.Join(AppContext.BaseDirectory, "Installation", "Fixtures", "v3");
+        TreeCopy.Copy(Path.Join(saved, "Before"), harness.GameRoot);
+        var before = harness.Snapshot();
+        TreeCopy.Copy(Path.Join(saved, "Game"), harness.GameRoot);
+        TreeCopy.Copy(Path.Join(saved, "AppData"), harness.AppData);
+        var root = JsonEncodedText.Encode(Path.GetDirectoryName(harness.GameRoot)!).ToString();
+        foreach (var file in Directory.EnumerateFiles(harness.InstallsDirectory, "*", SearchOption.AllDirectories))
+        {
+            await File.WriteAllTextAsync(file, (await File.ReadAllTextAsync(file, InstallHarness.Token)).Replace("{root}", root,
+                StringComparison.Ordinal), InstallHarness.Token);
+        }
+
+        var engine = harness.CreateEngine();
+        var record = (await engine.LoadRecordsAsync(InstallHarness.Token)).Should().ContainSingle().Which;
+        var uninstalled = await engine.UninstallAsync(record.Id, null, null, InstallHarness.Token);
+
+        uninstalled.KeptFiles.Should().BeEmpty();
+        harness.Snapshot().Should().BeEquivalentTo(before);
+        harness.AppFiles().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Undoes_an_install_of_several_packages_and_an_unfinished_one_written_by_the_previous_version()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "The saved files hold Windows paths.");
@@ -135,7 +161,8 @@ public sealed class RecoveryTests
         var result = await harness.InstallAsync(harness.ManifestPackage(new TestPackage().Copy("readme.txt", "Changed")));
         var list = Path.Join(harness.InstallsDirectory, result.Record.Id.ToString("N"), "files.json");
         await File.WriteAllTextAsync(list, (await File.ReadAllTextAsync(list, InstallHarness.Token))
-            .Replace("\"formatVersion\":1", "\"formatVersion\":3", StringComparison.Ordinal), InstallHarness.Token);
+            .Replace("\"formatVersion\":1", $"\"formatVersion\":{InstalledFiles.CurrentFormatVersion + 1}", StringComparison.Ordinal),
+            InstallHarness.Token);
 
         var uninstall = () => harness.UninstallAsync(result.Record.Id);
 

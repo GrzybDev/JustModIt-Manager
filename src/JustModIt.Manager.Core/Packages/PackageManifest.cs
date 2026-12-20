@@ -48,6 +48,12 @@ public sealed record PackageManifest
     /// </summary>
     public IReadOnlyList<RuntimeFile>? RuntimeFiles { get; init; }
 
+    /// <summary>
+    /// Game folders the package's software fills while the game runs, which an app that ignored them would leave, so a list
+    /// that is not empty needs <see cref="PackageCapabilities.RuntimeFolders"/>.
+    /// </summary>
+    public IReadOnlyList<RuntimeFolder>? RuntimeFolders { get; init; }
+
     public required IReadOnlyList<PackageOperation> Operations { get; init; }
 
     /// <summary>Where the package's folders lie on a game, as the first target with its store and id names them.</summary>

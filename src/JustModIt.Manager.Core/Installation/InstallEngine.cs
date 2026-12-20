@@ -413,10 +413,11 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
             .Select(folder => new RecoveryPendingIssue(folder.Id))];
 
     // By full path. An install on the game folder that cannot be read is an issue, since it may own any of the files.
-    private static async Task<Dictionary<string, Guid>> OwnersAsync(IReadOnlyList<RecordLoad> records, string gameRoot, Guid? except,
+    private static async Task<InstallOwners> OwnersAsync(IReadOnlyList<RecordLoad> records, string gameRoot, Guid? except,
         List<InstallIssue> issues, CancellationToken cancellationToken)
     {
         var owners = new Dictionary<string, Guid>(PathComparison.Comparer);
+        var folders = new Dictionary<string, Guid>(PathComparison.Comparer);
         foreach (var load in records.Where(load => load.Folder.Id != except))
         {
             if (load.Record is not { } record)
@@ -441,6 +442,11 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
                 {
                     owners[PackagePath.ToFullPath(record.InstallDirectory, file.Path)] = record.Id;
                 }
+
+                foreach (var folder in files.RuntimeDirectories ?? [])
+                {
+                    folders[PackagePath.ToFullPath(record.InstallDirectory, folder)] = record.Id;
+                }
             }
             catch (InvalidDataException)
             {
@@ -448,7 +454,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
             }
         }
 
-        return owners;
+        return new InstallOwners(owners, folders);
     }
 
     private static IEnumerable<InstallIssue> ReadinessIssues(GameProbe probe, bool forUninstall)

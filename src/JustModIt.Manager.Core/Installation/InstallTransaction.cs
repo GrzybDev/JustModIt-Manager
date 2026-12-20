@@ -158,7 +158,12 @@ internal sealed partial class InstallTransaction : IDisposable
 
         files.AddRange(declared.Values.Where(file => !_touched.ContainsKey(file.FullPath))
             .Select(file => Declared(new InstalledFile(file.RelativePath, FileChange.Unchanged), file)));
-        return new InstalledFiles { Files = files, CreatedDirectories = CreatedDirectories() };
+        return new InstalledFiles
+        {
+            Files = files,
+            CreatedDirectories = CreatedDirectories(),
+            RuntimeDirectories = _plan.Runtime.Folders.Count > 0 ? _plan.Runtime.Folders : null,
+        };
     }
 
     /// <summary>Saves the record, which commits the install.</summary>

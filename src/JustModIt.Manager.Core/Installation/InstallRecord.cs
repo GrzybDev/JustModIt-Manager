@@ -242,13 +242,16 @@ public sealed record InstallSource
 /// </summary>
 public sealed record InstalledFiles
 {
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     /// <summary>
     /// The format of a list without entries the package's software changes, still written for one, since a version that
     /// read only that format would half-undo a list with such entries; it refuses a newer one as unreadable instead.
     /// </summary>
     public const int FirstFormatVersion = 1;
+
+    /// <summary>The format of a list with entries the package's software changes and no folders it fills, for the same reason.</summary>
+    public const int RuntimeFormatVersion = 2;
 
     public int FormatVersion { get; init; } = CurrentFormatVersion;
 
@@ -257,13 +260,21 @@ public sealed record InstalledFiles
     /// <summary>Game-relative folders the install created, parents first.</summary>
     public required IReadOnlyList<string> CreatedDirectories { get; init; }
 
+    /// <summary>
+    /// Game-relative folders the package's software fills that the game lacked before the install, which the uninstall
+    /// removes with what they hold; null for none.
+    /// </summary>
+    public IReadOnlyList<string>? RuntimeDirectories { get; init; }
+
     /// <summary>Set on a kept-files record: when the uninstall left its paths.</summary>
     public DateTimeOffset? KeptAt { get; init; }
 
     /// <summary>The format the list needs: the first unless it holds what only the current format describes.</summary>
     [JsonIgnore]
     public int RequiredFormatVersion =>
-        KeptAt is not null || Files.Any(file => file.Runtime) ? CurrentFormatVersion : FirstFormatVersion;
+        RuntimeDirectories is { Count: > 0 } ? CurrentFormatVersion
+        : KeptAt is not null || Files.Any(file => file.Runtime) ? RuntimeFormatVersion
+        : FirstFormatVersion;
 }
 
 public enum FileChange

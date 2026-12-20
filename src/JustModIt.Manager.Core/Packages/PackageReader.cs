@@ -21,6 +21,9 @@ public interface IPackage : IAsyncDisposable
     /// <summary>Game files the package's software changes while the game runs; none for a plain .zip, which cannot declare any.</summary>
     IReadOnlyList<RuntimeFile> RuntimeFiles { get; }
 
+    /// <summary>The folders its software fills while the game runs, as they lie on the game it was opened for.</summary>
+    IReadOnlyList<string> RuntimeFolders => [];
+
     /// <summary>Streams exactly the declared size of an entry, or fails with <see cref="InvalidPackageException"/>.</summary>
     /// <param name="entry">The entry's normalised name, as a step names it.</param>
     /// <param name="cancellationToken">Cancels opening it.</param>
@@ -79,7 +82,8 @@ public sealed class PackageReader(PackageLimits? limits = null)
             var manifest = kind == PackageKind.Manifest ? await ReadManifestAsync(files, cancellationToken).ConfigureAwait(false) : null;
             var steps = manifest is null ? ZipSteps(files, folders) : ManifestSteps.From(manifest, files, game);
             var runtimeFiles = manifest is null ? [] : RuntimeDeclarations.From(manifest, game);
-            return new ZipPackage(kind, Path.GetFileName(path), archive, files, manifest, steps, runtimeFiles);
+            var runtimeFolders = manifest is null ? [] : RuntimeDeclarations.FoldersFrom(manifest, game);
+            return new ZipPackage(kind, Path.GetFileName(path), archive, files, manifest, steps, runtimeFiles, runtimeFolders);
         }
         catch
         {
@@ -204,7 +208,8 @@ public sealed class PackageReader(PackageLimits? limits = null)
         OrderedDictionary<string, ZipArchiveEntry> files,
         PackageManifest? manifest,
         IReadOnlyList<PackageStep> steps,
-        IReadOnlyList<RuntimeFile> runtimeFiles) : IPackage
+        IReadOnlyList<RuntimeFile> runtimeFiles,
+        IReadOnlyList<string> runtimeFolders) : IPackage
     {
         public PackageKind Kind => kind;
 
@@ -215,6 +220,8 @@ public sealed class PackageReader(PackageLimits? limits = null)
         public IReadOnlyList<PackageStep> Steps => steps;
 
         public IReadOnlyList<RuntimeFile> RuntimeFiles => runtimeFiles;
+
+        public IReadOnlyList<string> RuntimeFolders => runtimeFolders;
 
         public async Task<Stream> OpenEntryAsync(string entry, CancellationToken cancellationToken) =>
             files.TryGetValue(entry, out var found)

@@ -87,6 +87,9 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
     /// <summary>The files the package declares, one per file however many spellings reach it, in the order declared.</summary>
     public List<DeclaredFile> Declared { get; } = [];
 
+    /// <summary>Declared folders the game lacks before the install: game-relative, by full path.</summary>
+    public Dictionary<string, string> AbsentFolders { get; } = new(PathComparison.Comparer);
+
     /// <summary>The steps played so far as the install runs them, each patch the one that fits what its path holds by then.</summary>
     public List<PackageStep> Planned { get; } = [];
 
@@ -182,6 +185,31 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
             }
 
             Declared.Add(new DeclaredFile(file, path, game.RelativePathOf(path), byStep, isTargetBuild));
+        }
+    }
+
+    /// <summary>
+    /// Places the folders a package declares, collecting their problems in <see cref="Issues"/>; those the game lacks
+    /// before the install go to <see cref="AbsentFolders"/>.
+    /// </summary>
+    /// <param name="folders">The package's declared folders, game-relative.</param>
+    public void DeclareFolders(IReadOnlyList<string> folders)
+    {
+        foreach (var folder in folders)
+        {
+            if (Resolve(folder) is not { } path)
+            {
+                continue;
+            }
+
+            if (StateOf(path) is not null || AncestorIsFile(path))
+            {
+                Raise(new PathConflictIssue(folder));
+            }
+            else if (!Directory.Exists(path) && !AbsentFolders.ContainsKey(path))
+            {
+                AbsentFolders[path] = game.RelativePathOf(path);
+            }
         }
     }
 
