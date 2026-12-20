@@ -61,6 +61,19 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
 
     private string PluginFolder => Path.Combine(_root, "millennium", "plugins", Slug);
 
+    private static bool TryWrite(string path, string text)
+    {
+        try
+        {
+            File.WriteAllText(path, text);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     private string ConfigFile => Path.Combine(_root, "millennium", "config", "config.json");
 
     [Fact]
@@ -108,7 +121,8 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
         Start(SteamUiDemand.From([Texts], []));
         await Eventually.HoldsAsync(() => _service.Status.PluginVersion == "1.4.0");
         var frontend = Path.Combine(PluginFolder, ".millennium", "Dist", "index.js");
-        await File.WriteAllTextAsync(frontend, "// the plugin as an earlier version wrote it", TestContext.Current.CancellationToken);
+        // The service reads the plugin's files at each look, which may hold the file for a moment.
+        await Eventually.HoldsAsync(() => TryWrite(frontend, "// the plugin as an earlier version wrote it"));
 
         _steam.Start(7);
 
