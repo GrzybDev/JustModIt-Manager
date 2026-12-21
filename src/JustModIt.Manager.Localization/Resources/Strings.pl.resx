@@ -3441,6 +3441,42 @@
   <data name="Creator_RuntimeFromPreset" xml:space="preserve">
     <value>Z presetu {tool}</value>
   </data>
+  <data name="Creator_FileOfTool" xml:space="preserve">
+    <value>{file} należy do {tool}</value>
+  </data>
+  <data name="Creator_ChangeTool" xml:space="preserve">
+    <value>Zmień</value>
+  </data>
+  <data name="Creator_ChangeToolName" xml:space="preserve">
+    <value>Zmień, do czego należy {file}</value>
+  </data>
+  <data name="Creator_ChooseTool" xml:space="preserve">
+    <value>Należy do narzędzia?</value>
+  </data>
+  <data name="Creator_ToolChoiceTitle" xml:space="preserve">
+    <value>Do czego należy {file}?</value>
+  </data>
+  <data name="Creator_ToolChoiceText" xml:space="preserve">
+    <value>Wybór autora wygrywa z rozpoznaniem i zostaje w projekcie.</value>
+  </data>
+  <data name="Creator_ToolChoiceOwnText" xml:space="preserve">
+    <value>Własny kod paczki</value>
+  </data>
+  <data name="Creator_ToolChoiceOtherText" xml:space="preserve">
+    <value>Z licencją i kodem źródłowym</value>
+  </data>
+  <data name="Creator_LibraryGroupTitle" xml:space="preserve">
+    <value>{count, plural, one {# biblioteka} few {# biblioteki} many {# bibliotek} other {# biblioteki}} w {root, select, true {folderze gry} other {{folder}}}</value>
+  </data>
+  <data name="Creator_LibraryGroupHint" xml:space="preserve">
+    <value>Odpowiedź dotyczy wszystkich bibliotek tego folderu.</value>
+  </data>
+  <data name="Creator_LibraryOwnNote" xml:space="preserve">
+    <value>kod autorów</value>
+  </data>
+  <data name="Creator_AnswerEach" xml:space="preserve">
+    <value>Odpowiedz osobno dla każdej</value>
+  </data>
   <data name="Creator_LibraryHint" xml:space="preserve">
     <value>Nazwa, licencja i adres kodu źródłowego trafią do opisu paczki, żeby gracze wiedzieli, czym jest ta biblioteka i skąd pochodzi.</value>
   </data>

@@ -4,7 +4,7 @@
              xmlns:ui="using:JustModIt.Manager.Ui.Controls"
              x:Class="JustModIt.Manager.Ui.Overlays.ChoiceDialogView"
              x:DataType="overlays:ChoiceDialogViewModel">
-  <Border Classes="dialog" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Message}">
+  <Border Classes="dialog" Classes.wide="{Binding IsWide}" AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Message}">
     <StackPanel Spacing="18">
       <StackPanel Spacing="4">
         <TextBlock Classes="dialogTitle" Text="{Binding Title}" />
@@ -14,7 +14,7 @@
       <ItemsControl x:Name="Choices" ItemsSource="{Binding Choices}" Margin="-6">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <ui:PixelUniformGrid Rows="1" />
+            <ui:PixelUniformGrid Columns="{Binding Columns}" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>

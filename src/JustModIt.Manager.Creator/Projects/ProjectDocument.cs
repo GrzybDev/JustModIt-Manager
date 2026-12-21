@@ -55,6 +55,8 @@ internal sealed record ProjectDocument : PartDocument
 
     public List<LibraryNotice>? Libraries { get; init; }
 
+    public Dictionary<string, string>? Tools { get; init; }
+
     public List<string>? Acknowledged { get; init; }
 }
 

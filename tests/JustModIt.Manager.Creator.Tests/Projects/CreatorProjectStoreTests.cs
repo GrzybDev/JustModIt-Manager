@@ -22,6 +22,66 @@ public sealed class CreatorProjectStoreTests : IDisposable
     public static TheoryData<string, CreatorProject> ProjectFiles => new()
     {
         {
+            "v6/every-member.json", new CreatorProject
+            {
+                Id = Guid.Parse("4f1c6a1e-7f5d-4c7b-9a43-0d2e8b6c1a10"),
+                Name = "Lantern Isle (copy)",
+                CreatedAt = new DateTimeOffset(2026, 11, 7, 12, 30, 0, TimeSpan.Zero),
+                Versions =
+                [
+                    new ProjectVersion(new ProjectGame(OnSteam, "Lantern Isle")) { GameFolder = @"C:\Games\Lantern Isle" },
+                    new ProjectVersion(new ProjectGame(OnGog, "Lantern Isle"))
+                    {
+                        GameFolder = @"D:\GOG\Lantern Isle",
+                        Folders = [new FolderRename("LanternIsle_Data", "Lantern Isle_Data")],
+                    },
+                ],
+                Parts =
+                [
+                    new ProjectPart
+                    {
+                        AuthorFolder = Path.Join(Fixtures, "v6", "author"),
+                        VersionFolders = new(ImmutableDictionary<GameKey, string>.Empty.Add(OnGog, Path.Join(Fixtures, "v6", "author-gog"))),
+                        Choices = Choices(("data/fonts.bin", FileChoice.Copy), ("data/maps.bin", FileChoice.Patch), ("data/old.bin", FileChoice.Rename),
+                            ("movies/intro.bik", FileChoice.Delete), ("readme.txt", FileChoice.Skip), ("data/list.idx", FileChoice.Runtime),
+                            ("data/Zeta.bin", FileChoice.Skip)),
+                        ExtraSteps = [new RenameFileStep("bin/engine.dll", "bin/engine_o.dll") { Only = [OnSteam] }],
+                        RuntimeFiles =
+                        [
+                            new RuntimeFileChoice("data/list.idx", RuntimeFileKind.ChangesGameFile),
+                            new RuntimeFileChoice("data/list_original.idx", RuntimeFileKind.CreatesFile),
+                        ],
+                    },
+                    new ProjectPart
+                    {
+                        Name = "Voices",
+                        Mode = CreatorMode.Advanced,
+                        AuthorFolder = @"D:\Translations\Lantern Isle\Voices",
+                        Steps =
+                        [
+                            new CopyFileStep("text/naïve café.txt", "data/text.txt"),
+                            new PatchFileStep("strings.pak", "data/strings.pak") { Only = [OnGog] },
+                            new RenameFileStep("a.bin", "b.bin"),
+                            new DeleteFileStep("c.bin"),
+                        ],
+                    },
+                ],
+                Metadata = new PackageMetadata { Title = "Lantern Isle translation", Version = "2.0", Authors = ["Tidewater", "Ashfall"] },
+                OutputFolder = @"D:\Translations\Lantern Isle packages",
+                Site = new ProjectSite(Guid.Parse("9b0d2f64-1c3e-4a58-8f71-6e2a4c9d7b35"), "lantern-isle", "tidewater", "Tidewater",
+                    "https://storage.example.com/covers/lantern-isle.webp"),
+                DeclinedVersions = [new GameKey(StoreId.Epic, "lantern-namespace")],
+                ToolNotices = [new ToolNotice("example-loader", "LGPL-2.1", "https://code.example.com/loader")],
+                LibraryNotices =
+                [
+                    new LibraryNotice("bin/hook.dll", "MIT", ""),
+                    new LibraryNotice("bin/subtitles.dll", "MIT", "https://code.example.com/subtitles", "Lantern Subtitles", IsOwn: true),
+                ],
+                ToolChoices = new(ImmutableDictionary<string, string>.Empty.Add("bin/proxy.dll", "example-loader").Add("winhttp.dll", "")),
+                Acknowledged = ["whole-game-file:data/fonts.bin:1234"],
+            }
+        },
+        {
             "v5/every-member.json", new CreatorProject
             {
                 Id = Guid.Parse("4f1c6a1e-7f5d-4c7b-9a43-0d2e8b6c1a10"),
@@ -164,9 +224,9 @@ public sealed class CreatorProjectStoreTests : IDisposable
 
     // A dictionary of the project enumerates by a hash that differs per process, so each run of the suite tries another order.
     [Fact]
-    public async Task Writes_format_5_byte_for_byte_as_it_read_it()
+    public async Task Writes_format_6_byte_for_byte_as_it_read_it()
     {
-        var written = await File.ReadAllBytesAsync(Path.Join(Fixtures, "v5", "every-member.json"), TestContext.Current.CancellationToken);
+        var written = await File.ReadAllBytesAsync(Path.Join(Fixtures, "v6", "every-member.json"), TestContext.Current.CancellationToken);
         await File.WriteAllBytesAsync(ProjectPath, written, TestContext.Current.CancellationToken);
 
         var project = await CreatorProjectStore.LoadAsync(ProjectPath, TestContext.Current.CancellationToken);
@@ -246,7 +306,8 @@ public sealed class CreatorProjectStoreTests : IDisposable
     [Fact]
     public async Task Tells_a_project_from_a_newer_app_even_when_the_rest_is_unreadable()
     {
-        await File.WriteAllTextAsync(ProjectPath, """{ "formatVersion": 6, "steps": 5 }""", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(ProjectPath, $$"""{ "formatVersion": {{CreatorProjectStore.CurrentFormatVersion + 1}}, "steps": 5 }""",
+            TestContext.Current.CancellationToken);
 
         var load = () => CreatorProjectStore.LoadAsync(ProjectPath, TestContext.Current.CancellationToken);
 

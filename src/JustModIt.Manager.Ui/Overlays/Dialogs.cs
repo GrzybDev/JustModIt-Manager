@@ -131,6 +131,12 @@ public sealed partial class ChoiceDialogViewModel(string title, string message, 
 
     public IReadOnlyList<DialogChoice> Choices { get; } = choices;
 
+    /// <summary>The tiles in a row, at most three, so a longer choice takes a second row rather than squeezing its titles.</summary>
+    public int Columns => Math.Min(Choices.Count, 3);
+
+    /// <summary>A second row of tiles gets a wider dialog, so a tool's name fits its tile.</summary>
+    public bool IsWide => Choices.Count > 3;
+
     /// <summary>The switch's label; null hides the switch.</summary>
     public string? RememberText { get; init; }
 

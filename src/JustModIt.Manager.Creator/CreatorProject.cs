@@ -295,6 +295,12 @@ public sealed record CreatorProject
     /// </summary>
     public ValueList<LibraryNotice> LibraryNotices { get; init; }
 
+    /// <summary>
+    /// The tool each file the author attributed belongs to, by game path, over what the hosting rules tell; an empty id makes
+    /// the file no tool's.
+    /// </summary>
+    public ValueDictionary<string, string> ToolChoices { get; init; }
+
     /// <summary>Keys of warnings the author has read and accepted (<see cref="PlanFinding.AcknowledgementKey"/>).</summary>
     public ValueList<string> Acknowledged { get; init; }
 
@@ -329,6 +335,14 @@ public sealed record CreatorProject
     /// <summary>A copy of the project that takes an acknowledgement back, so its warning asks again.</summary>
     /// <param name="key">The warning's <see cref="PlanFinding.AcknowledgementKey"/>.</param>
     public CreatorProject Unacknowledge(string key) => this with { Acknowledged = Acknowledged.RemoveAll(each => each == key) };
+
+    /// <summary>A copy of the project with a file attributed to a tool, or to none.</summary>
+    /// <param name="path">The file's game path.</param>
+    /// <param name="toolId">The tool's id in the hosting rules; empty for none, null to leave the file to the rules again.</param>
+    public CreatorProject WithToolChoice(string path, string? toolId) => this with
+    {
+        ToolChoices = toolId is null ? ToolChoices.Remove(path) : ToolChoices.SetItem(path, toolId),
+    };
 
     /// <summary>A copy of the project with a tool's notice, replacing the notice of the same tool.</summary>
     /// <param name="notice">The licence and source the author gave.</param>

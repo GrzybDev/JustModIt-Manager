@@ -20,18 +20,19 @@ internal static partial class HostingRules
     /// <param name="comparison">The comparison the plan was made from.</param>
     /// <param name="operations">The resolved operations, in order.</param>
     /// <param name="rules">The rules to apply.</param>
+    /// <param name="choices">The tool each file the author attributed belongs to, by game path; an empty id for none.</param>
     public static IEnumerable<PlanFinding> Check(FolderComparison comparison, IReadOnlyList<PlannedOperation> operations,
-        HostingRuleSet rules)
+        HostingRuleSet rules, IReadOnlyDictionary<string, string> choices)
     {
         for (var i = 0; i < operations.Count; i++)
         {
-            foreach (var finding in CheckOperation(comparison, operations[i], rules))
+            foreach (var finding in CheckOperation(comparison, operations[i], rules, choices))
             {
                 yield return finding with { OperationIndex = i, StepIndex = operations[i].StepIndex };
             }
         }
 
-        foreach (var tool in ToolsOf(comparison, operations, rules))
+        foreach (var tool in ToolsOf(comparison, operations, rules, choices))
         {
             var index = operations.Index().First(found => found.Item.Kind == OperationKind.Copy
                 && PackagePath.Comparer.Equals(found.Item.Path, tool.Paths[0])).Index;
@@ -49,7 +50,9 @@ internal static partial class HostingRules
     /// <param name="comparison">The comparison the plan was made from, which reads the version resources of the author's files.</param>
     /// <param name="operations">The operations, resolved or as planned.</param>
     /// <param name="rules">Name the tools.</param>
-    public static List<PlannedTool> ToolsOf(FolderComparison comparison, IReadOnlyList<PlannedOperation> operations, HostingRuleSet rules)
+    /// <param name="choices">The tool each file the author attributed belongs to, by game path; an empty id for none.</param>
+    public static List<PlannedTool> ToolsOf(FolderComparison comparison, IReadOnlyList<PlannedOperation> operations, HostingRuleSet rules,
+        IReadOnlyDictionary<string, string> choices)
     {
         var copies = operations.Where(operation => operation.Kind == OperationKind.Copy).ToList();
         var carried = rules.ThirdPartyTools.Where(tool => copies.Any(copy => InFolderOf(tool, copy.Path)))
@@ -58,7 +61,7 @@ internal static partial class HostingRules
         foreach (var copy in copies)
         {
             var description = Describe(comparison, copy, rules);
-            if (ToolOf(copy.Path, rules, carried, description) is not { } tool)
+            if (ToolOf(copy.Path, rules, choices, carried, description) is not { } tool)
             {
                 continue;
             }
@@ -118,7 +121,7 @@ internal static partial class HostingRules
         targetSize >= rules.LargePatchMinimumBytes && patchSize > targetSize * rules.LargePatchRatio;
 
     private static IEnumerable<PlanFinding> CheckOperation(FolderComparison comparison, PlannedOperation operation,
-        HostingRuleSet rules)
+        HostingRuleSet rules, IReadOnlyDictionary<string, string> choices)
     {
         var description = operation.Kind == OperationKind.Copy ? Describe(comparison, operation, rules) : null;
         if (new[] { operation.From, operation.Path }.OfType<string>()
@@ -157,7 +160,7 @@ internal static partial class HostingRules
         {
             yield return WholeGameFile(isArchive: true, operation.Path, size);
         }
-        else if (IsUnknownLibrary(operation.Path, rules, description))
+        else if (IsUnknownLibrary(operation.Path, rules, choices, description))
         {
             yield return new PlanFinding(FindingKind.AddedLibrary, operation.Path);
         }
@@ -213,7 +216,7 @@ internal static partial class HostingRules
             : file is not null && comparison.IsElf(file.FullPath, file.Stamp);
 
     // A Linux library carries its version after its extension, as in libexample.so.1.2.
-    private static bool IsLibrary(string path, HostingRuleSet rules) =>
+    internal static bool IsLibrary(string path, HostingRuleSet rules) =>
         rules.LibraryExtensions.Contains(Path.GetExtension(VersionSuffix().Replace(path, "")), StringComparer.OrdinalIgnoreCase);
 
     private static PlanFinding WholeGameFile(bool isArchive, string path, long size)
@@ -230,9 +233,11 @@ internal static partial class HostingRules
         Matches(rules.CircumventionFiles, GameIndex.NameOf(path))
         || FoldersOf(path).Any(folder => Matches(rules.CircumventionFolders, folder));
 
-    private static bool IsUnknownLibrary(string path, HostingRuleSet rules, VersionDescription? description) =>
+    private static bool IsUnknownLibrary(string path, HostingRuleSet rules, IReadOnlyDictionary<string, string> choices,
+        VersionDescription? description) =>
         PackagePath.IsValid(path) && IsLibrary(path, rules)
-        && !Matches(rules.StoreLibraries, GameIndex.NameOf(path)) && !IsCircumvention(path, rules) && ToolOf(path, rules, description: description) is null;
+        && !Matches(rules.StoreLibraries, GameIndex.NameOf(path)) && !IsCircumvention(path, rules)
+        && ToolOf(path, rules, choices, description: description) is null;
 
     // Only a library's version resource is read, the author's file a copy takes.
     private static VersionDescription? Describe(FolderComparison comparison, PlannedOperation copy, HostingRuleSet rules) =>
@@ -245,12 +250,17 @@ internal static partial class HostingRules
     private static bool IsArchive(string path, long size, HostingRuleSet rules) =>
         size >= rules.LargeFileBytes || rules.ArchiveExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
-    // Loaders load through the same proxy libraries (winhttp.dll is BepInEx's and MelonLoader's), so a file several tools name
-    // belongs to the one its version resource names, else whose folder the package carries, else to one known by its files
-    // alone, such as the ASI loader.
-    private static ThirdPartyTool? ToolOf(string path, HostingRuleSet rules, HashSet<string>? carried = null,
-        VersionDescription? description = null)
+    // The author's word wins. Loaders load through the same proxy libraries (winhttp.dll is BepInEx's and MelonLoader's), so a
+    // file several tools name belongs to the one its version resource names, else whose folder the package carries, else to one
+    // known by its files alone, such as the ASI loader.
+    private static ThirdPartyTool? ToolOf(string path, HostingRuleSet rules, IReadOnlyDictionary<string, string> choices,
+        HashSet<string>? carried = null, VersionDescription? description = null)
     {
+        if (choices.TryGetValue(path, out var chosen) && (chosen.Length == 0 || rules.ThirdPartyTools.Any(tool => tool.Id == chosen)))
+        {
+            return rules.ThirdPartyTools.FirstOrDefault(tool => tool.Id == chosen);
+        }
+
         if (description is not null
             && rules.ThirdPartyTools.FirstOrDefault(tool => tool.Descriptions.Contains(description.Description, StringComparer.OrdinalIgnoreCase)) is { } described)
         {

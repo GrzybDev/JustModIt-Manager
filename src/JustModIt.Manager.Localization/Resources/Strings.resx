@@ -3458,6 +3458,42 @@
   <data name="Creator_RuntimeFromPreset" xml:space="preserve">
     <value>From the {tool} preset</value>
   </data>
+  <data name="Creator_FileOfTool" xml:space="preserve">
+    <value>{file} belongs to {tool}</value>
+  </data>
+  <data name="Creator_ChangeTool" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Creator_ChangeToolName" xml:space="preserve">
+    <value>Change what {file} belongs to</value>
+  </data>
+  <data name="Creator_ChooseTool" xml:space="preserve">
+    <value>Part of a tool?</value>
+  </data>
+  <data name="Creator_ToolChoiceTitle" xml:space="preserve">
+    <value>What does {file} belong to?</value>
+  </data>
+  <data name="Creator_ToolChoiceText" xml:space="preserve">
+    <value>The author's choice wins over the recognition and stays in the project.</value>
+  </data>
+  <data name="Creator_ToolChoiceOwnText" xml:space="preserve">
+    <value>The package's own code</value>
+  </data>
+  <data name="Creator_ToolChoiceOtherText" xml:space="preserve">
+    <value>With its licence and source code</value>
+  </data>
+  <data name="Creator_LibraryGroupTitle" xml:space="preserve">
+    <value>{count, plural, one {# library} other {# libraries}} in {root, select, true {the game's folder} other {{folder}}}</value>
+  </data>
+  <data name="Creator_LibraryGroupHint" xml:space="preserve">
+    <value>The answer holds for every library in this folder.</value>
+  </data>
+  <data name="Creator_LibraryOwnNote" xml:space="preserve">
+    <value>the authors' code</value>
+  </data>
+  <data name="Creator_AnswerEach" xml:space="preserve">
+    <value>Answer for each one</value>
+  </data>
   <data name="Creator_LibraryHint" xml:space="preserve">
     <value>The name, the licence and the address of the source code go into the package's description, so players know what the library is and where it comes from.</value>
   </data>

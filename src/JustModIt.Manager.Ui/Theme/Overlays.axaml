@@ -25,6 +25,11 @@
 
   <Style Selector="Border.dialog">
     <Setter Property="Width" Value="460" />
+  </Style>
+  <Style Selector="Border.dialog.wide">
+    <Setter Property="Width" Value="600" />
+  </Style>
+  <Style Selector="Border.dialog">
     <Setter Property="Margin" Value="24" />
     <Setter Property="Padding" Value="24" />
     <Setter Property="CornerRadius" Value="16" />

@@ -83,6 +83,10 @@ public sealed record HostingRuleSet
 
     public required IReadOnlyList<ThirdPartyTool> ThirdPartyTools { get; init; }
 
+    /// <summary>Whether a game path is a library of code by its extension.</summary>
+    /// <param name="path">The game-relative path.</param>
+    public bool IsLibrary(string path) => HostingRules.IsLibrary(path, this);
+
     private static HostingRuleSet Load()
     {
         using var stream = typeof(HostingRuleSet).Assembly.GetManifestResourceStream(ResourceName)!;

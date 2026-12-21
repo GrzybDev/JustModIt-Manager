@@ -313,6 +313,23 @@ public sealed class HostingRulesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_author_says_which_tool_a_file_belongs_to_or_that_it_is_none_s()
+    {
+        _workspace.Author("MelonLoader/net35/MelonLoader.dll", "loader");
+        _workspace.Author("winhttp.dll", "bootstrap");
+
+        var told = await PlanAsync(Project.WithToolChoice("winhttp.dll", "bepinex"));
+        var none = await PlanAsync(Project.WithToolChoice("winhttp.dll", ""));
+        var unknown = await PlanAsync(Project.WithToolChoice("winhttp.dll", "a-tool-the-rules-dropped"));
+
+        told.Tools.Select(tool => (tool.Id, string.Join(',', tool.Paths))).Should().Equal(
+            ("melonloader", "MelonLoader/net35/MelonLoader.dll"), ("bepinex", "winhttp.dll"));
+        none.Tools.Should().ContainSingle().Which.Paths.Should().Equal("MelonLoader/net35/MelonLoader.dll");
+        none.Findings.Should().ContainSingle(finding => finding.Kind == FindingKind.AddedLibrary).Which.Path.Should().Be("winhttp.dll");
+        unknown.Tools.Should().ContainSingle().Which.Paths.Should().HaveCount(2, "a tool the rules no longer name leaves the file to them");
+    }
+
+    [Fact]
     public async Task A_library_belongs_to_the_tool_its_version_resource_names_before_its_folder_or_its_name()
     {
         // A managed assembly carries a version resource on every system, which a native loader's library has only on Windows.

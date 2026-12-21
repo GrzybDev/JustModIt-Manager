@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
@@ -57,7 +58,28 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     public bool NeedsNotice => IsTool || (IsLibrary && HasNotice);
 
     /// <summary>The author's own library, which may carry a licence and source once the author adds them.</summary>
-    public bool OffersNotice => IsLibrary && !HasNotice;
+    public bool OffersNotice => IsLibrary && !HasNotice && !IsGroup;
+
+    /// <summary>The libraries of one folder that share the row's answer; empty for a row of one file.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(OffersNotice), nameof(IsSingleLibrary))]
+    public partial IReadOnlyList<string> Members { get; set; } = [];
+
+    /// <summary>What each of <see cref="Members"/> is.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<string> MemberNotes { get; set; } = [];
+
+    public bool IsGroup => Members.Count > 1;
+
+    /// <summary>A library of its own row, which the author may give to a tool.</summary>
+    public bool IsSingleLibrary => IsLibrary && !IsGroup;
+
+    /// <summary>The tool's files beside its own folders, which the author may give to another tool or to none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLooseFiles))]
+    public partial IReadOnlyList<ToolFile> LooseFiles { get; set; } = [];
+
+    public bool HasLooseFiles => LooseFiles.Count > 0;
 
     public bool CanRemoveNotice => IsLibrary && HasNotice && !IsThirdParty;
 
@@ -155,4 +177,13 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     partial void OnLicenseChanged(string value) => Edited?.Invoke(this);
 
     partial void OnSourceChanged(string value) => Edited?.Invoke(this);
+}
+
+/// <summary>A tool's file beside its folders, with the sentence that says whose it is.</summary>
+/// <param name="Path">The file's game path.</param>
+/// <param name="Text">E.g. "winhttp.dll belongs to MelonLoader".</param>
+public sealed record ToolFile(string Path, string Text)
+{
+    /// <summary>The screen-reader name of the button that changes whose the file is.</summary>
+    public string ChangeName => Localization.Text.Format(Strings.Creator_ChangeToolName, ("file", Path));
 }

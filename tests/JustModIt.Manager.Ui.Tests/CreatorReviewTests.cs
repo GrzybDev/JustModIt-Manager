@@ -179,6 +179,43 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_author_gives_a_loader_s_file_to_none_and_answers_for_a_folder_of_mods_at_once_or_one_by_one()
+    {
+        _work.Author("MelonLoader/net35/MelonLoader.dll", "the loader");
+        _work.Author("winhttp.dll", "the loader's bootstrap");
+        _work.Author("Mods/ExampleSubtitles.dll", "subtitles");
+        _work.Author("Mods/ExampleFonts.dll", "fonts");
+        _work.Author("Mods/ExampleMenus.dll", "menus");
+        using var ui = await OpenAsync();
+        var review = await ReviewAsync(ui);
+        var tool = Rules(review).Single(rule => rule.IsTool);
+        var mods = Rules(review).Single(rule => rule.IsGroup);
+
+        tool.LooseFiles.Should().Equal(new ToolFile("winhttp.dll", "winhttp.dll należy do MelonLoader"));
+        mods.Title.Should().Be("3 biblioteki w Mods");
+        mods.Members.Should().Equal("Mods/ExampleFonts.dll", "Mods/ExampleMenus.dll", "Mods/ExampleSubtitles.dll");
+        var change = Text.Format(Strings.Creator_ChangeToolName, ("file", "winhttp.dll"));
+        await ui.RenderBothAsync("creator-tool-files", () => ui.Button(change).BringIntoView());
+
+        ui.Click(ui.Button(change));
+        await UiHarness.WaitUntilAsync(() => ui.Shell.Dialogs.Current is ChoiceDialogViewModel);
+        var choice = (ChoiceDialogViewModel)ui.Shell.Dialogs.Current!;
+        choice.Choices.Select(tile => tile.Title).Should().Equal("BepInEx", "MelonLoader", "UE4SS", "Ultimate ASI Loader",
+            Strings.Creator_LibraryOwnCode, Strings.Creator_LibraryThirdParty);
+        await ui.RenderAsync("creator-tool-choice");
+        choice.ChooseCommand.Execute(choice.Choices[4]);
+
+        await UiHarness.WaitUntilAsync(() => Rules(review).Any(rule => rule.IsSingleLibrary && rule.Path == "winhttp.dll"));
+        ui.Page().Session!.Project.ToolChoices.Should().Equal(new Dictionary<string, string> { ["winhttp.dll"] = "" });
+        Rules(review).Single(rule => rule.IsTool).LooseFiles.Should().BeEmpty();
+
+        ui.Click(ui.Button(Strings.Creator_LibraryThirdParty, Rules(review).Single(rule => rule.IsGroup)));
+        await UiHarness.WaitUntilAsync(() => Rules(review).Count(rule => rule.IsSingleLibrary && rule.IsThirdParty) == 3);
+        ui.Page().Session!.Project.LibraryNotices.Select(notice => notice.Path).Should().BeEquivalentTo(mods.Members,
+            "one answer gives every library of the folder its notice, which each fills in on its own row");
+    }
+
+    [AvaloniaFact]
     public async Task A_tool_s_licence_from_another_project_is_offered_and_not_taken_unasked()
     {
         _work.Author("dinput8.dll", "an asi loader that the translation needs");

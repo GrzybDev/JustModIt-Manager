@@ -37,7 +37,7 @@ public sealed class ProjectLoadException : Exception
 /// </summary>
 public static class CreatorProjectStore
 {
-    public const int CurrentFormatVersion = 5;
+    public const int CurrentFormatVersion = 6;
 
     // Formats 3 and 4 hold one part at the top level, where format 5's document inherits a part's members, so all three read alike.
     private const int FirstDocumentVersion = 3;
@@ -140,6 +140,9 @@ public static class CreatorProjectStore
             DeclinedVersions = project.DeclinedVersions.Count > 0 ? [.. project.DeclinedVersions] : null,
             ThirdParty = project.ToolNotices.Count > 0 ? [.. project.ToolNotices] : null,
             Libraries = project.LibraryNotices.Count > 0 ? [.. project.LibraryNotices] : null,
+            Tools = project.ToolChoices.Count > 0
+                ? project.ToolChoices.OrderBy(choice => choice.Key, StringComparer.Ordinal).ToDictionary(choice => choice.Key, choice => choice.Value)
+                : null,
             Acknowledged = project.Acknowledged.Count > 0 ? [.. project.Acknowledged] : null,
         };
         using var buffer = new MemoryStream();
@@ -232,6 +235,7 @@ public static class CreatorProjectStore
         DeclinedVersions = [.. document.DeclinedVersions ?? []],
         ToolNotices = Items(document.ThirdParty),
         LibraryNotices = Items(document.Libraries),
+        ToolChoices = new ValueDictionary<string, string>((document.Tools ?? []).ToImmutableDictionary(PackagePath.Comparer)),
         Acknowledged = [.. Items(document.Acknowledged).Distinct(StringComparer.Ordinal)],
     };
 

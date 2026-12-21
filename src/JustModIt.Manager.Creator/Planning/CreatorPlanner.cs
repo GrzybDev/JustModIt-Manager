@@ -45,7 +45,7 @@ public static class CreatorPlanner
         var (entries, operations) = part.Mode == CreatorMode.Advanced
             ? ([], [.. Operations(part.Steps, version, OperationReason.Step, comparison.Game)])
             : Simple(comparison, part, version);
-        var carried = HostingRules.ToolsOf(comparison, operations, options.Rules);
+        var carried = HostingRules.ToolsOf(comparison, operations, options.Rules, project.ToolChoices);
         var (resolved, findings, runtime) = PlanReplay.Run(comparison, operations,
             Declarations(comparison, part, version, entries, carried, options.Rules), keptPaths, basePlan?.Operations);
         findings.AddRange(part.Mode == CreatorMode.Simple
@@ -59,7 +59,7 @@ public static class CreatorPlanner
                 .Select(files => new PlanFinding(FindingKind.AuthorFilesOnOnePath, files.First().AuthorPath) { RelatedPath = files.Last().AuthorPath }));
         }
 
-        findings.AddRange(HostingRules.Check(comparison, resolved, options.Rules));
+        findings.AddRange(HostingRules.Check(comparison, resolved, options.Rules, project.ToolChoices));
         findings.AddRange(HostingRules.CheckRuntime(comparison, runtime, resolved, options.Rules));
         var tools = findings.Where(finding => finding.Kind == FindingKind.ThirdPartyTool).Select(finding => finding.ToolId!).ToList();
         var libraries = findings.Where(finding => finding.Kind == FindingKind.AddedLibrary)

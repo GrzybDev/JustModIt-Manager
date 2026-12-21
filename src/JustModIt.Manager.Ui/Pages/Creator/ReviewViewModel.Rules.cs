@@ -7,13 +7,20 @@ using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Rules;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
+using JustModIt.Manager.Ui.Overlays;
 using JustModIt.Manager.Ui.Theme;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
 public sealed partial class ReviewViewModel
 {
+    private const string OwnCode = "own";
+    private const string OtherTool = "other";
+
     private readonly Dictionary<string, RuleRow> _ruleRows = new(StringComparer.Ordinal);
+
+    // The folders whose libraries the author answers for one by one.
+    private readonly HashSet<string> _separateFolders = new(PackagePath.Comparer);
 
     /// <summary>
     /// The rules that wait for the author: those to fix or to answer, and every added library, which counts as the authors'
@@ -70,23 +77,72 @@ public sealed partial class ReviewViewModel
 
     private static List<string> KeysOf(RuleRow rule) => [.. rule.Findings.Select(finding => finding.AcknowledgementKey).OfType<string>()];
 
-    // Whose code a library is changes only the answer: a name, licence and source typed for it stay.
+    // Whose code a library is changes only the answer: a name, licence and source typed for it stay. A folder's row answers
+    // for each of its libraries.
     [RelayCommand]
-    private void MarkOwnCode(RuleRow rule) => _session.Change(project => project.LibraryNoticeOf(rule.Path) switch
-    {
-        null or { IsOwn: true } => project,
-        { License.Length: 0, SourceUrl.Length: 0 } notice when notice.Name.Length == 0 || notice.Name == rule.FileName
-            => project.WithoutLibraryNotice(rule.Path),
-        var notice => project.WithLibraryNotice(notice with { IsOwn = true }),
-    });
+    private void MarkOwnCode(RuleRow rule) => _session.Change(project => PathsOf(rule).Aggregate(project, (changed, path) =>
+        changed.LibraryNoticeOf(path) switch
+        {
+            null or { IsOwn: true } => changed,
+            { License.Length: 0, SourceUrl.Length: 0 } notice when notice.Name.Length == 0 || notice.Name == LibraryNotice.NameAfterFile(path)
+                => changed.WithoutLibraryNotice(path),
+            var notice => changed.WithLibraryNotice(notice with { IsOwn = true }),
+        }));
 
     [RelayCommand]
-    private void MarkThirdParty(RuleRow rule) => _session.Change(project => project.LibraryNoticeOf(rule.Path) switch
+    private void MarkThirdParty(RuleRow rule) => _session.Change(project => PathsOf(rule).Aggregate(project, (changed, path) =>
+        changed.LibraryNoticeOf(path) switch
+        {
+            { IsOwn: false } => changed,
+            null => changed.WithLibraryNotice(new LibraryNotice(path, "", "", LibraryNotice.NameAfterFile(path))),
+            var notice => changed.WithLibraryNotice(notice with { IsOwn = false }),
+        }));
+
+    private static IReadOnlyList<string> PathsOf(RuleRow rule) => rule.IsGroup ? rule.Members : [rule.Path];
+
+    [RelayCommand]
+    private void AnswerEach(RuleRow rule)
     {
-        { IsOwn: false } => project,
-        null => project.WithLibraryNotice(new LibraryNotice(rule.Path, "", "", rule.FileName)),
-        var notice => project.WithLibraryNotice(notice with { IsOwn = false }),
-    });
+        _separateFolders.Add(CreatorWording.FolderOf(rule.Members[0]));
+        if (_session.Review is { } review)
+        {
+            ShowRules(review.Plan);
+        }
+    }
+
+    // The author's word over the rules: a known tool, the package's own code, or another author's tool, which a library alone can be.
+    [RelayCommand]
+    private async Task ChangeToolAsync(string path)
+    {
+        var rules = _page.Creator.Options.Rules;
+        List<DialogChoice> choices =
+        [
+            .. rules.ThirdPartyTools.Select(tool => new DialogChoice(tool.Id, Icons.Package, tool.Name, "")),
+            new(OwnCode, Icons.FileCode, Strings.Creator_LibraryOwnCode, Strings.Creator_ToolChoiceOwnText),
+        ];
+        if (rules.IsLibrary(path))
+        {
+            choices.Add(new DialogChoice(OtherTool, Icons.Users, Strings.Creator_LibraryThirdParty, Strings.Creator_ToolChoiceOtherText));
+        }
+
+        var answer = await _page.Services.Dialogs.ShowAsync(new ChoiceDialogViewModel(
+            Text.Format(Strings.Creator_ToolChoiceTitle, ("file", path)), Strings.Creator_ToolChoiceText, choices)).ConfigureAwait(true);
+        switch (answer.Key)
+        {
+            case null:
+                return;
+            case OwnCode:
+                _session.Change(project => project.WithToolChoice(path, "").WithoutLibraryNotice(path));
+                break;
+            case OtherTool:
+                _session.Change(project => project.WithToolChoice(path, "")
+                    .WithLibraryNotice(new LibraryNotice(path, "", "", LibraryNotice.NameAfterFile(path))));
+                break;
+            case var tool:
+                _session.Change(project => project.WithToolChoice(path, tool).WithoutLibraryNotice(path));
+                break;
+        }
+    }
 
     [RelayCommand]
     private void AddLibraryNotice(RuleRow rule) =>
@@ -103,7 +159,7 @@ public sealed partial class ReviewViewModel
     internal static (int Errors, int Questions, int Open, int Accepted) Tally(PackagePlan plan)
     {
         int errors = 0, questions = 0, open = 0, all = 0;
-        foreach (var group in RuleGroups(plan))
+        foreach (var group in RuleGroups(plan, separate: null))
         {
             var first = group.First();
             var isError = first.Severity == FindingSeverity.Error && first.Kind is not (FindingKind.ThirdPartyTool or FindingKind.AddedLibrary);
@@ -117,21 +173,29 @@ public sealed partial class ReviewViewModel
 
     // The author decides about a file, not about each operation the rules find it in, e.g. a store library renamed away
     // and replaced. Only a build finds a large patch, so one the author accepted is known by its key alone, which stands among
-    // the rules, with the way to take it back, while the plan still patches its path.
-    private static IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan)
+    // the rules, with the way to take it back, while the plan still patches its path. The libraries of one folder without a
+    // licence share one row, such as a loader's mods, unless the author answers for each.
+    private static IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan, HashSet<string>? separate)
     {
         var patched = plan.Operations.Where(operation => operation.Kind == OperationKind.Patch).Select(operation => operation.Path)
+            .ToHashSet(PackagePath.Comparer);
+        var shared = plan.Findings.Where(IsPlainLibrary).GroupBy(finding => CreatorWording.FolderOf(finding.Path!), PackagePath.Comparer)
+            .Where(folder => folder.Skip(1).Any() && separate?.Contains(folder.Key) != true).Select(folder => folder.Key)
             .ToHashSet(PackagePath.Comparer);
         return plan.Findings.Where(finding => IsHosting(finding.Kind))
             .Concat(plan.Acknowledged.Select(key => (Key: key, Path: AcknowledgementKeys.LargePatchPath(key)))
                 .Where(accepted => accepted.Path is not null && patched.Contains(accepted.Path))
                 .Select(accepted => new PlanFinding(FindingKind.LargePatch, accepted.Path) { AcknowledgementKey = accepted.Key, IsAcknowledged = true }))
-            .GroupBy(finding => $"{finding.Kind}:{finding.ToolId ?? finding.Path}", StringComparer.Ordinal);
+            .GroupBy(finding => IsPlainLibrary(finding) && shared.Contains(CreatorWording.FolderOf(finding.Path!))
+                ? $"{finding.Kind}:{CreatorWording.FolderOf(finding.Path!)}"
+                : $"{finding.Kind}:{finding.ToolId ?? finding.Path}", StringComparer.Ordinal);
     }
+
+    private static bool IsPlainLibrary(PlanFinding finding) => finding is { Kind: FindingKind.AddedLibrary, AcknowledgementKey: null };
 
     private void ShowRules(PackagePlan plan)
     {
-        List<RuleRow> rows = [.. RuleGroups(plan).Select(found => RuleOf(found.Key, [.. found], plan))];
+        List<RuleRow> rows = [.. RuleGroups(plan, _separateFolders).Select(found => RuleOf(found.Key, [.. found], plan))];
         ReviewRows.Remember(_ruleRows, rows);
         Controls.CardGrid.Sync(OpenRules, [.. rows.Where(row => !row.IsAccepted || row.IsLibrary)]);
         Controls.CardGrid.Sync(AcceptedRules, [.. rows.Where(row => row.IsAccepted && !row.IsLibrary)]);
@@ -177,6 +241,18 @@ public sealed partial class ReviewViewModel
         row.WritesTitle = writes.Count > 0 ? Text.Format(Strings.Creator_ToolWrites, ("tool", tool!.Name)) : "";
         row.Writes = [.. writes.Select(write => write.Path)];
         row.WriteNotes = [.. writes.Select(write => Text.Format(Strings.Creator_ToolWrite, ("kind", write.IsFolder ? "folder" : "file")))];
+        row.LooseFiles = tool is null || carried is null ? []
+            : [.. carried.Paths.Where(path => !CreatorWording.IsInFolderOf(tool, carried, path))
+                .Select(path => new ToolFile(path, Text.Format(Strings.Creator_FileOfTool, ("file", path), ("tool", tool.Name))))];
+        var members = kind == RuleKind.Library && findings.Count > 1 ? findings.Select(found => found.Path!).ToList() : [];
+        row.Members = members;
+        row.MemberNotes = [.. members.Select(_ => Strings.Creator_LibraryOwnNote)];
+        if (members.Count > 1)
+        {
+            var folder = CreatorWording.FolderOf(members[0]).TrimEnd(PackagePath.Separator);
+            row.Title = Text.Format(Strings.Creator_LibraryGroupTitle, ("count", members.Count), ("folder", folder),
+                ("root", folder.Length == 0 ? "true" : "false"));
+        }
         row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()));
         row.Tone = kind == RuleKind.Error ? Tone.Danger
             : blocks ? Tone.Warning

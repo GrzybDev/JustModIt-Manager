@@ -84,11 +84,9 @@ internal static class CreatorWording
         var prefix = carried.Folder.Length == 0 ? "" : carried.Folder + PackagePath.Separator;
         List<string> parts =
         [
-            .. carried.Paths.Select(path => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? path[prefix.Length..] : path)
-                .Select(path => path.Split(PackagePath.Separator) is { Length: > 1 } segments
-                    && tool.Folders.Contains(segments[0], StringComparer.OrdinalIgnoreCase)
-                        ? Text.Format(Strings.Creator_ToolFolder, ("name", segments[0]))
-                        : path)
+            .. carried.Paths.Select(path => IsInFolderOf(tool, carried, path)
+                    ? Text.Format(Strings.Creator_ToolFolder, ("name", path[prefix.Length..].Split(PackagePath.Separator)[0]))
+                    : path)
                 .Distinct(StringComparer.Ordinal),
         ];
         // More than a few loose files say more as a count alone than as a list cut short.
@@ -100,6 +98,18 @@ internal static class CreatorWording
         return carried.Recognized is { } recognized
             ? GameWording.Join([files, Text.Format(Strings.Creator_ToolRecognized, ("description", recognized.Description))])
             : files;
+    }
+
+    /// <summary>Whether a tool's file lies in one of the tool's own folders, which only the tool's files fill.</summary>
+    /// <param name="tool">The tool as the hosting rules name it.</param>
+    /// <param name="carried">The tool as the plan found it.</param>
+    /// <param name="path">One of the tool's files.</param>
+    public static bool IsInFolderOf(ThirdPartyTool tool, PlannedTool carried, string path)
+    {
+        var prefix = carried.Folder.Length == 0 ? "" : carried.Folder + PackagePath.Separator;
+        return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && path[prefix.Length..].Split(PackagePath.Separator) is { Length: > 1 } segments
+            && tool.Folders.Contains(segments[0], StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The counts of a list of operations or steps, e.g. "8 operations · 1 rename · 6 copies".</summary>
