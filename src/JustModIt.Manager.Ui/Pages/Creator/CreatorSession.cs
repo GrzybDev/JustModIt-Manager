@@ -38,6 +38,7 @@ public sealed partial class CreatorSession : ObservableObject, IAsyncDisposable
     private ImmutableDictionary<CellKey, FolderComparison> _comparisons = ImmutableDictionary<CellKey, FolderComparison>.Empty;
     private ImmutableDictionary<CellKey, CreatorReview> _reviews = ImmutableDictionary<CellKey, CreatorReview>.Empty;
     private ImmutableDictionary<GameKey, IReadOnlySet<string>> _kept = ImmutableDictionary<GameKey, IReadOnlySet<string>>.Empty;
+    private ImmutableDictionary<GameKey, DateTimeOffset> _storeUpdates = ImmutableDictionary<GameKey, DateTimeOffset>.Empty;
 
     /// <summary>Opens a project in the creator.</summary>
     /// <param name="options">The app's limits, rules and extensions.</param>
@@ -187,6 +188,21 @@ public sealed partial class CreatorSession : ObservableObject, IAsyncDisposable
         return _planning = PlanAsync();
     }
 
+    /// <summary>Takes when the store last installed or updated a version's game, planning again when that changed.</summary>
+    /// <param name="version">The version's game.</param>
+    /// <param name="updatedAt">The store's time; null when it says none.</param>
+    /// <returns>Completes once the plan over it is there.</returns>
+    public Task UseStoreUpdateAsync(GameKey version, DateTimeOffset? updatedAt)
+    {
+        if (_storeUpdates.TryGetValue(version, out var known) ? known == updatedAt : updatedAt is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        _storeUpdates = updatedAt is { } at ? _storeUpdates.SetItem(version, at) : _storeUpdates.Remove(version);
+        return _planning = PlanAsync();
+    }
+
     /// <summary>Waits until the reviews cover the project as it is now.</summary>
     public async Task SettledAsync()
     {
@@ -242,10 +258,10 @@ public sealed partial class CreatorSession : ObservableObject, IAsyncDisposable
         var plan = ++_plans;
         var cells = Cells;
         _comparisons = _comparisons.RemoveRange(_comparisons.Keys.Where(cell => !cells.Contains(cell)));
-        var (project, comparisons, kept) = (Project, _comparisons, _kept);
+        var (project, comparisons, kept, updates) = (Project, _comparisons, _kept, _storeUpdates);
         IsPlanning = !comparisons.IsEmpty;
         var reviews = comparisons.IsEmpty ? ImmutableDictionary<CellKey, CreatorReview>.Empty
-            : await Task.Run(() => PlanAll(project, cells, comparisons, kept, plan)).ConfigureAwait(true);
+            : await Task.Run(() => PlanAll(project, cells, comparisons, kept, updates, plan)).ConfigureAwait(true);
         if (plan == _plans && reviews is not null)
         {
             (_reviews, IsPlanning) = (reviews, false);
@@ -257,7 +273,8 @@ public sealed partial class CreatorSession : ObservableObject, IAsyncDisposable
     // again, base before add-ons, each add-on over its base's plan, since the base installs first; a pass stops between cells
     // once a newer one began.
     private ImmutableDictionary<CellKey, CreatorReview>? PlanAll(CreatorProject project, IReadOnlyList<CellKey> cells,
-        ImmutableDictionary<CellKey, FolderComparison> comparisons, ImmutableDictionary<GameKey, IReadOnlySet<string>> kept, int plan)
+        ImmutableDictionary<CellKey, FolderComparison> comparisons, ImmutableDictionary<GameKey, IReadOnlySet<string>> kept,
+        ImmutableDictionary<GameKey, DateTimeOffset> updates, int plan)
     {
         var reviews = ImmutableDictionary.CreateBuilder<CellKey, CreatorReview>();
         foreach (var cell in cells)
@@ -275,7 +292,8 @@ public sealed partial class CreatorSession : ObservableObject, IAsyncDisposable
                         Metadata = project.Metadata with { Title = Text.Format(Strings.Creator_PartPackageName, ("name", project.Metadata.Title.Trim()), ("part", cell.Part)) },
                     },
                     project.Parts.First(part => part.Name == cell.Part), project.Versions.First(version => version.Game.Key == cell.Version), _options,
-                    kept.GetValueOrDefault(cell.Version) ?? NoPaths, basePlan);
+                    kept.GetValueOrDefault(cell.Version) ?? NoPaths, basePlan,
+                    updates.TryGetValue(cell.Version, out var updated) ? updated : null);
             }
         }
 

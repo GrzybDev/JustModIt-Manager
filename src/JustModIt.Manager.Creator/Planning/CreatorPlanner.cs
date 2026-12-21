@@ -1,3 +1,4 @@
+using System.Globalization;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -39,8 +40,9 @@ public static class CreatorPlanner
     /// The game's paths that an undone test left as the package's software wrote them, by the app's records; null for none.
     /// </param>
     /// <param name="basePlan">The plan of the base on the same version, whose package installs before an add-on's; null for the base.</param>
+    /// <param name="storeUpdatedAt">When the store last installed or updated the version's game; null when unknown.</param>
     public static CreatorReview Plan(FolderComparison comparison, CreatorProject project, ProjectPart part, ProjectVersion version,
-        CreatorOptions options, IReadOnlySet<string>? keptPaths = null, PackagePlan? basePlan = null)
+        CreatorOptions options, IReadOnlySet<string>? keptPaths = null, PackagePlan? basePlan = null, DateTimeOffset? storeUpdatedAt = null)
     {
         var (entries, operations) = part.Mode == CreatorMode.Advanced
             ? ([], [.. Operations(part.Steps, version, OperationReason.Step, comparison.Game)])
@@ -59,6 +61,7 @@ public static class CreatorPlanner
                 .Select(files => new PlanFinding(FindingKind.AuthorFilesOnOnePath, files.First().AuthorPath) { RelatedPath = files.Last().AuthorPath }));
         }
 
+        findings.AddRange(ChangedAfterStoreInstall(comparison, resolved, storeUpdatedAt));
         findings.AddRange(HostingRules.Check(comparison, resolved, options.Rules, project.ToolChoices));
         findings.AddRange(HostingRules.CheckRuntime(comparison, runtime, resolved, options.Rules));
         var tools = findings.Where(finding => finding.Kind == FindingKind.ThirdPartyTool).Select(finding => finding.ToolId!).ToList();
@@ -147,6 +150,40 @@ public static class CreatorPlanner
                 && !runtime.Any(file => PackagePath.Comparer.Equals(file.Path, folder)))
             .Distinct(PackagePath.Comparer),
     ];
+
+    // A store writes a game's files before it records the install, so only a file written well after that is someone else's,
+    // such as a loader's configuration from an earlier run of the game, which a fresh copy does not hold.
+    private static readonly TimeSpan StoreWriteSlack = TimeSpan.FromHours(1);
+
+    private static IEnumerable<PlanFinding> ChangedAfterStoreInstall(FolderComparison comparison, List<PlannedOperation> operations,
+        DateTimeOffset? storeUpdatedAt)
+    {
+        if (storeUpdatedAt is not { } updated)
+        {
+            yield break;
+        }
+
+        for (var i = 0; i < operations.Count; i++)
+        {
+            var operation = operations[i];
+            var path = operation.Kind switch
+            {
+                OperationKind.Patch or OperationKind.Delete => operation.Path,
+                OperationKind.Rename => operation.From,
+                _ => null,
+            };
+            if (path is not null && comparison.Game.TryGetFile(path, out var file) && file.Stamp.LastWriteTime > updated + StoreWriteSlack)
+            {
+                yield return new PlanFinding(FindingKind.ChangedAfterStoreInstall, file.Path)
+                {
+                    OperationIndex = i,
+                    StepIndex = operation.StepIndex,
+                    AcknowledgementKey = AcknowledgementKeys.For(FindingKind.ChangedAfterStoreInstall, file.Path,
+                        file.Stamp.LastWriteTime.UtcTicks.ToString(CultureInfo.InvariantCulture)),
+                };
+            }
+        }
+    }
 
     private static ThirdPartyTool RuleOf(PlannedTool tool, HostingRuleSet rules) => rules.ThirdPartyTools.First(rule => rule.Id == tool.Id);
 

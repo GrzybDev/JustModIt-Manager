@@ -333,6 +333,8 @@ public sealed partial class ProjectPageViewModel : PageViewModel
             {
                 session.ChangeVersion(entry.Key, changed => changed with { Game = new ProjectGame(entry.Key, entry.Name), GameFolder = entry.Game.InstallDirectory });
             }
+
+            _ = session.UseStoreUpdateAsync(version.Game.Key, GameOf(version.Game.Key)?.Game.StoreUpdatedAt);
         }
     }
 

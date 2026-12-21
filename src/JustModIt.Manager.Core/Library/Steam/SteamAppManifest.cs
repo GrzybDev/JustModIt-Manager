@@ -32,6 +32,9 @@ internal sealed record SteamAppManifest
 
     public DateTimeOffset? ScheduledAutoUpdate { get; init; }
 
+    /// <summary>When Steam last installed or updated the game's files; null when absent.</summary>
+    public DateTimeOffset? LastUpdated { get; init; }
+
     /// <summary>The game language chosen in Steam (an API language code such as <c>polish</c>).</summary>
     public string? Language { get; init; }
 
@@ -70,6 +73,7 @@ internal sealed record SteamAppManifest
                 : null,
             BytesDownloaded = ParseUInt64(state.GetString("BytesDownloaded")),
             ScheduledAutoUpdate = ParseUnixTime(state.GetString("ScheduledAutoUpdate")),
+            LastUpdated = ParseUnixTime(state.GetString("LastUpdated")),
             Language = LauncherJson.NullIfBlank(state["UserConfig"]?.GetString("language"))
                 ?? LauncherJson.NullIfBlank(state["MountedConfig"]?.GetString("language")),
             InstalledDepots = InstalledDepotsOf(state["InstalledDepots"]),

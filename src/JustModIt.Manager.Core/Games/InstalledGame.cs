@@ -26,6 +26,12 @@ public sealed record InstalledGame
     /// <summary>When the store last wrote its records of the game, after which changing files waits for a quiet period.</summary>
     public DateTimeOffset? StoreActivityAt { get; init; }
 
+    /// <summary>
+    /// When the store last installed or updated the game's files, which a later file was written after; null when its records
+    /// do not say, which leaves <see cref="StoreActivityAt"/>.
+    /// </summary>
+    public DateTimeOffset? StoreUpdatedAt { get; init; }
+
     /// <summary>The operating system the installed build is made for.</summary>
     public OperatingSystemKind Platform { get; init; }
 

@@ -271,6 +271,8 @@ public sealed partial class ReviewViewModel
         {
             row.Findings = lines;
         }
+
+        row.OffersStoreCheck = findings.Any(finding => finding.Kind == FindingKind.ChangedAfterStoreInstall);
     }
 
     // New pills would take the keyboard focus from the one just pressed.

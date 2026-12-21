@@ -216,6 +216,27 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_game_file_changed_after_the_store_installed_the_game_warns_with_the_store_s_check()
+    {
+        using var ui = await OpenAsync();
+        ui.Agent.Answer = request => request is GetDetectedGames
+            ? new DetectedGames([.. _work.Detected.Select(entry => entry.Key == CreatorWorkspace.Lantern
+                ? entry with { Game = entry.Game with { StoreUpdatedAt = DateTimeOffset.UtcNow.AddDays(-7) } }
+                : entry)])
+            : null;
+        var review = await ReviewAsync(ui);
+
+        await UiHarness.WaitUntilAsync(() => Row(review, "config.xml").OffersStoreCheck);
+        Row(review, "config.xml").Findings.Should().ContainSingle(line => line.CanAcknowledge)
+            .Which.Text.Should().StartWith("„data/config.xml” zmienił się po instalacji lub aktualizacji gry przez sklep");
+        ui.Page().HasBlockedText.Should().BeTrue();
+        await ui.RenderBothAsync("creator-changed-after-store", () => ui.Button(review.CheckFilesLabel).BringIntoView());
+
+        ui.Click(ui.Button(review.CheckFilesLabel));
+        ui.Links.Opened.Should().Equal(new Uri("steam://validate/" + CreatorWorkspace.Lantern.StoreGameId));
+    }
+
+    [AvaloniaFact]
     public async Task A_tool_s_licence_from_another_project_is_offered_and_not_taken_unasked()
     {
         _work.Author("dinput8.dll", "an asi loader that the translation needs");

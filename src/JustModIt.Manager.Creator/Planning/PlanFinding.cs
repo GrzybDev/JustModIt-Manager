@@ -148,6 +148,12 @@ public enum FindingKind
 
     /// <summary>A save of the game would come back as it was, losing the player's progress.</summary>
     RuntimeSave,
+
+    /// <summary>
+    /// A game file the package patches, renames or deletes changed after the store last installed or updated the game, so a
+    /// fresh copy of the game most likely holds another file there.
+    /// </summary>
+    ChangedAfterStoreInstall,
 }
 
 public enum FindingSeverity
@@ -164,7 +170,7 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
     public FindingSeverity Severity => Kind is FindingKind.RenameOverwritesFile or FindingKind.RenamedFileNotReplaced
         or FindingKind.WholeGameFile or FindingKind.WholeGameArchive or FindingKind.LargePatch or FindingKind.ThirdPartyTool
         or FindingKind.AddedLibrary or FindingKind.LargerThanSiteTakes or FindingKind.FormatNotOnSite or FindingKind.RuntimeWithoutCode
-        or FindingKind.RuntimeCode or FindingKind.RuntimeSettings
+        or FindingKind.RuntimeCode or FindingKind.RuntimeSettings or FindingKind.ChangedAfterStoreInstall
         ? FindingSeverity.Warning
         : FindingSeverity.Error;
 

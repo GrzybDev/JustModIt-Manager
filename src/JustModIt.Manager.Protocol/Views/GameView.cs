@@ -156,6 +156,12 @@ public sealed record DetectedGameView
     /// <summary>Kept from an earlier scan because the store's records could not be read this time.</summary>
     public bool IsStale { get; init; }
 
+    /// <summary>
+    /// When the store last installed or updated the game's files, or else last wrote its records of the game; null when it
+    /// says neither.
+    /// </summary>
+    public DateTimeOffset? StoreUpdatedAt { get; init; }
+
     public bool CanLaunch { get; init; }
 
     /// <summary>Maps a game as its store reports it.</summary>
@@ -171,6 +177,7 @@ public sealed record DetectedGameView
             Reason = game.Reason,
             Platform = game.Platform,
             IsStale = game.IsStale,
+            StoreUpdatedAt = game.StoreUpdatedAt ?? game.StoreActivityAt,
             CanLaunch = game.Launch is not null,
         };
     }

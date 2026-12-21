@@ -313,6 +313,31 @@ public sealed class HostingRulesTests : IDisposable
     }
 
     [Fact]
+    public async Task Warns_of_a_game_file_the_package_needs_that_changed_well_after_the_store_installed_the_game()
+    {
+        var installed = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        File.SetLastWriteTimeUtc(_workspace.Game("UserData/Loader.cfg", "rewritten by an earlier run of a loader"), installed.AddDays(3).UtcDateTime);
+        File.SetLastWriteTimeUtc(_workspace.Game("data/strings.bin", "as the store installed it"), installed.AddMinutes(30).UtcDateTime);
+        _workspace.Author("UserData/Loader.cfg", "the translation's settings");
+        _workspace.Author("data/strings.bin", "translated strings");
+        var comparison = await _workspace.CompareAsync();
+        PackagePlan Plan(CreatorProject project, DateTimeOffset? updated) =>
+            CreatorPlanner.Plan(comparison, project, project.Parts[0], Workspace.Version, Workspace.Options, storeUpdatedAt: updated).Plan;
+
+        var warned = Plan(Project, installed);
+        var finding = warned.Findings.Should().ContainSingle(found => found.Kind == FindingKind.ChangedAfterStoreInstall).Subject;
+        var accepted = Plan(Project.Acknowledge(finding.AcknowledgementKey!), installed);
+
+        warned.Operations.Select(operation => (operation.Kind, operation.Path)).Should().Contain(
+            [(OperationKind.Patch, "UserData/Loader.cfg"), (OperationKind.Patch, "data/strings.bin")]);
+        finding.Should().Match<PlanFinding>(found => found.Path == "UserData/Loader.cfg" && found.BlocksBuild,
+            "a file written within the hour of the install is the store's own");
+        accepted.Findings.Should().NotContain(found => found.BlocksBuild);
+        Plan(Project, updated: null).Findings.Should().NotContain(found => found.Kind == FindingKind.ChangedAfterStoreInstall,
+            "a store that names no time warns of nothing");
+    }
+
+    [Fact]
     public async Task The_author_says_which_tool_a_file_belongs_to_or_that_it_is_none_s()
     {
         _workspace.Author("MelonLoader/net35/MelonLoader.dll", "loader");

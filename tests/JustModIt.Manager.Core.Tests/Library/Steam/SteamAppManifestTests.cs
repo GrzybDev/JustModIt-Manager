@@ -57,6 +57,7 @@ public sealed class SteamAppManifestTests
             UpdateResult = SteamUpdateResult.NoError,
             BytesDownloaded = 12000000000,
             ScheduledAutoUpdate = null,
+            LastUpdated = DateTimeOffset.FromUnixTimeSeconds(1790000000),
             Language = "polish",
             InstalledDepots = ["1001@1234567890123456789"],
         });

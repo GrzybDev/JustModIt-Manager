@@ -122,6 +122,10 @@ public sealed partial class OperationRow(string key) : ObservableObject, IReview
     public partial IReadOnlyList<FindingLine> Findings { get; set; } = [];
 
     public bool HasFindings => Findings.Count > 0;
+
+    /// <summary>A game file the operation needs changed after the store's install, which the store's check of the files puts back.</summary>
+    [ObservableProperty]
+    public partial bool OffersStoreCheck { get; set; }
 }
 
 /// <summary>The head of new files in one folder, which folds them into one row.</summary>

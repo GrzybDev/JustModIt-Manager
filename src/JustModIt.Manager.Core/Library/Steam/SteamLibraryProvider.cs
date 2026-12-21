@@ -420,6 +420,7 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
             State = resolved.State,
             Reason = resolved.Reason,
             StoreActivityAt = lastWriteTime,
+            StoreUpdatedAt = manifest.LastUpdated,
             Platform = environment.Platform.AsOperatingSystem(),
             Languages = LanguageNames.FromName(manifest.Language) is { } language ? [language] : [],
             Content = manifest.InstalledDepots,
