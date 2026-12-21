@@ -70,7 +70,9 @@ The app checks the whole archive before it looks at the game. It refuses:
   name;
 - an `only` list that is empty, or `only` lists that leave no operation for the store of the game the package opens for;
 - a patch with `alternatives` that also has its own patch fields, with fewer than 2 or more than 8 alternatives, or
-  with two for the same original, and a patch without `alternatives` that lacks any of those fields.
+  with two for the same original, and a patch without `alternatives` that lacks any of those fields;
+- a copy's `originals` that are empty, hold more than 8 entries, a negative size or a hash that is not 64 hex digits;
+- a declared folder whose path the rules above refuse, a null entry, more than 16 folders or one declared twice.
 
 Paths inside the game are resolved once more at install time: a path that a junction or symbolic link inside the game
 folder would lead outside it, or into the app's own hidden folder at the game root, is refused before any change.
@@ -119,11 +121,12 @@ operation's `type` may appear anywhere in its object.
 | `title`, `version` | yes | Shown only when the site does not know the package. |
 | `authors` | no | Strings. |
 | `createdAt`, `generator` | no | When and with what the package was built. |
-| `targets` | no | The games the package was made for: `store` (a store id such as `steam` or `gog`), `id` (the store's game id, always a string, since GOG ids exceed 2^53) and optionally `buildId`, the build the package was tested with, and `folders`, where the package's folders lie on that game ([several versions of a game](#several-versions-of-a-game)). A package that names games in the game's own store, but not this game's id, is refused, since it was made for another game. A package that names the game only in other stores, or names another build of it, installs after a warning: it was made with another version of the game, and patches check every file they change. A package without targets installs on any game. |
+| `targets` | no | The games the package was made for: `store` (a store id such as `steam` or `gog`), `id` (the store's game id, always a string, since GOG ids exceed 2^53) and optionally `buildId`, the build the package was tested with, and `folders`, where the package's folders lie on that game ([several versions of a game](#several-versions-of-a-game)). A package that names games in the game's own store, but not this game's id, is refused, since it was made for another game. A package that names the game only in other stores, or names another build of it, was made with another version of the game: patches and copies with `originals` check every file they change, and when those fit, an install, update or repair the player started asks before it changes anything, while an automatic one goes ahead and says so afterwards. A package without targets installs on any game. |
 | `requires` | no | Capabilities the package needs, see below. |
 | `thirdPartyNotices` | no | Third-party components the package carries, see below. |
 | `runtimeFiles` | no; needs `runtime:files@1` when not empty | Game files that software the package carries rewrites or creates while the game runs, at most 64, see below. Each has a `path` and optionally `originals`. |
 | `runtimeFiles[].originals` | no | 1 to 8 entries of `{size, sha256}`: the content the store ships at the path, in any build or store version the package supports. The creator writes those of the versions the package serves. |
+| `runtimeFolders` | no; needs `runtime:folders@1` when not empty | Game folders that software the package carries fills with files of names it chooses itself, such as logs, at most 16, each a `path`. See below. |
 | `operations` | yes | Run in order; each one sees the result of the ones before it. |
 
 All paths are relative to the game's root folder and use `/`. Letter case does not matter: on Linux the app finds each
@@ -146,12 +149,10 @@ damaged package.
 | Capability | Field | What an app that ignored it would do |
 |---|---|---|
 | `runtime:files@1` | `runtimeFiles` | never undo what the package's software changes |
+| `runtime:folders@1` | `runtimeFolders` | leave what the package's software wrote in those folders |
 | `targets:folders@1` | `targets[].folders` | install into folders the game does not have |
 | `targets:only@1` | an operation's `only` | run another store's operations |
 | `patch:alternatives@1` | a patch's `alternatives` | call the patch damaged, since its fields are missing |
-
-`runtime:folders@1` is reserved for `runtimeFolders`, folders the software fills with files whose names cannot be known
-in advance; no version of the app supports it yet, so a package that needs it asks for a newer app.
 
 ### Third-party notices
 
@@ -159,9 +160,9 @@ in advance; no version of the app supports it yet, so a package that needs it as
 entry has the component's `name`, its `license` (a name or an SPDX expression), `sourceUrl` (an http or https address
 of its source code) and optionally `paths`, the game paths of its files. The app keeps the notices with the install.
 They need no capability: an app that does not know the property ignores it and installs the package as usual. The
-creator writes a notice for every tool its hosting rules found, with the licence and source the author gave and without
-paths, since a tool's folder also holds the author's own plugins, and one with its path for every library the package
-adds that has a licence and a source.
+creator writes a notice for every tool its hosting rules found, with the licence and source the author gave, else those
+its rules know for a known loader, and without paths, since a tool's folder also holds the author's own plugins, and one
+with its path for every library the package adds that has a licence and a source.
 
 ### Files the package's software changes
 
@@ -195,11 +196,19 @@ those files in `runtimeFiles`. A declared file may also be the path of a `copy`,
   refused, until the store's check of the files or the removal of the kept copies resolves it; content that matches
   the package's `originals` resolves it as well.
 
+Software may also write files under names it chooses itself, such as a log per run. `runtimeFolders` names such folders:
+a folder where the game has a file, or that overlaps another install's files or folders, refuses the install. The
+install records which of them the game lacked; an uninstall removes what those hold, whatever it is, with the same
+journaled steps as any declared file, and then the folders once empty, while a folder the game had stays with what it
+holds. Links inside are never followed. A replacement hands no folder over: the old uninstall empties it and the new
+install records it again. The package creator declares the files and folders of a known loader it carries, such as
+MelonLoader's settings and logs.
+
 ### Operations
 
 | `type` | Fields | What it does |
 |---|---|---|
-| `copy` | `path`, `source`, `size`, `sha256` | Writes the payload to `path`, creating folders. An existing file is replaced. The written bytes must hash to `sha256`. |
+| `copy` | `path`, `source`, `size`, `sha256`, optionally `originals` | Writes the payload to `path`, creating folders. An existing file is replaced. The written bytes must hash to `sha256`. `originals`, 1 to 8 entries of `{size, sha256}`, names what the path holds before the copy, in any version the package serves: a file that is none of them, or a missing one, refuses the install like a patch's source, since the copy was made for another version of that file. The creator writes them for every copy that replaces a game file. Older apps ignore the field. |
 | `patch` | `path` and either `patch`, `sourceSize`, `sourceSha256`, `targetSize`, `targetSha256` or `alternatives` | Applies an xdelta3 patch to the file at `path`, which may be the result of an earlier operation. The file must be exactly (`sourceSize`, `sourceSha256`), or the install is refused before any change, noting when the file already has the target content. The result must be exactly (`targetSize`, `targetSha256`). |
 | `rename` | `from`, `to` | Moves the file `from` to `to`, replacing `to` and creating its folders. A rename that only changes letter case does nothing. Only files can be renamed. |
 | `delete` | `path` | Deletes the file if it exists. A folder at `path` stops the install. |

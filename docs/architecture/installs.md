@@ -37,9 +37,12 @@ flowchart LR
 
 One state coordinator owns the agent's state in a single loop, so nothing needs locks and nothing waits on disk or
 network inside it. Every change to a game runs as a job, one per game at a time. Jobs wait for the game to close and
-the store to finish its work before they write.
+the store to finish its work before they write. A package made for another build or store version of the game, or for a version the site
+marks as not confirmed, that fits every file it changes stops a job the player started before anything changes and asks;
+the package stays downloaded, and the answer holds for that release and build.
 
-The automation can install new translations, apply updates and repair installs that a game update broke. It never
+The automation can install new translations, apply updates and repair installs that a game update broke. It goes ahead
+with a package made for another build, since every game update changes the build, and says so in its notice. It never
 switches a player's choice, never installs into a game that officially offers the target language, and turns itself
 off for a game the player changed by hand.
 

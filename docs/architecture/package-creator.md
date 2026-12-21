@@ -29,12 +29,18 @@ as versions, and the site's project for the game names the add-ons and suggests 
    delete. An add-on is planned on top of its base's plan on the same version. Planning reads no file and runs after
    every change.
 3. **Check.** The plan is replayed the way the installer would replay it, and checked against the site's hosting
-   rules: no store or DRM libraries, no cracks, no whole game files without a reason.
+   rules: no store or DRM libraries, no cracks, no whole game files without a reason. A known loader is told by the
+   description in its library's version resource, then by its folder, then by its files' names, and its preset gives
+   its licence and source and declares what it writes while the game runs; the author can give any file to another
+   tool or to none, and the libraries of one folder share one answer. A game file the package patches, renames or
+   deletes that changed well after the store installed the game asks to be accepted, since a fresh copy of the game
+   most likely holds another file there.
 4. **Build.** `ProjectBuilder` builds every part and version, one package at a time. Versions of a part share a package
    when `PackageGroups` proves that their operations and the originals of their patches are the same; such a package
    names each of them as a target, at most 8 when its software changes game files. Only copies give a plain `.zip`;
    anything else gives a manifest package. Patches are encoded with xdelta3. A stopped run keeps the packages it
-   finished.
+   finished. A copy that replaces a game file names that file's content (`originals`), so it never lands over another
+   version of the file.
 
 When the site keeps a part's versions as one package, the built packages show about how much it will store
 (`SiteStorage`). A test install of the result runs in the agent like any install, so it can be undone the same way; it
