@@ -87,17 +87,7 @@
                               CommandParameter="{Binding}" />
                     </Grid>
                     <WrapPanel ItemSpacing="8" LineSpacing="8" Margin="22,0,0,0" IsVisible="{Binding OffersFixes}">
-                      <Button Classes="outline fixAction" AutomationProperties.Name="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).CheckFilesLabel}"
-                              IsVisible="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).CanCheckFiles}"
-                              Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).CheckFilesCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                          <ui:StoreIcon Store="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).CheckStore}" Width="16" Height="16"
-                                        VerticalAlignment="Center" />
-                          <TextBlock Text="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).CheckFilesLabel}" VerticalAlignment="Center" />
-                          <ui:Icon Data="{x:Static theme:Icons.ArrowUpRight}" Width="14" Height="14" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextSecondaryBrush}" />
-                        </StackPanel>
-                      </Button>
+                      <creator:StoreCheckButton DataContext="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext)}" />
                       <Button Classes="outline fixAction" Content="{x:Static loc:Strings.Creator_Reveal}" ui:ButtonAssist.Icon="{x:Static theme:Icons.FolderOpen}"
                               Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).ShowRuntimeFileCommand}"
                               CommandParameter="{Binding}" />

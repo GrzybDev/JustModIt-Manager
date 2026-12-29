@@ -25,8 +25,8 @@ public sealed record ReviewEntry(ComparedFile File, FileChoice Choice, ValueList
 public sealed record CreatorReview(ValueList<ReviewEntry> Entries, PackagePlan Plan);
 
 /// <summary>
-/// Turns a comparison and the author's project into a checked plan without reading a file, so it runs again after
-/// every edit.
+/// Turns a comparison and the author's project into a checked plan. It runs again after every edit, so it reads only what the
+/// comparison could not tell, once for all passes over it: a file's header or version, and a game's file set against the store's list.
 /// </summary>
 public static class CreatorPlanner
 {
@@ -62,6 +62,7 @@ public static class CreatorPlanner
         }
 
         findings.AddRange(ChangedAfterStoreInstall(comparison, resolved, storeUpdatedAt));
+        findings.AddRange(ChangedStoreFiles(comparison, resolved, options.Rules));
         findings.AddRange(HostingRules.Check(comparison, resolved, options.Rules, project.ToolChoices));
         findings.AddRange(HostingRules.CheckRuntime(comparison, runtime, resolved, options.Rules));
         findings.AddRange(NotFromStore(comparison, entries, resolved));
@@ -174,7 +175,8 @@ public static class CreatorPlanner
                 OperationKind.Rename => operation.From,
                 _ => null,
             };
-            if (path is not null && comparison.Game.TryGetFile(path, out var file) && file.Stamp.LastWriteTime > updated + StoreWriteSlack)
+            if (path is not null && comparison.Game.TryGetFile(path, out var file) && comparison.Game.CounterpartAt(file.Path).Shipped.Count == 0
+                && file.Stamp.LastWriteTime > updated + StoreWriteSlack)
             {
                 yield return new PlanFinding(FindingKind.ChangedAfterStoreInstall, file.Path)
                 {
@@ -182,6 +184,26 @@ public static class CreatorPlanner
                     StepIndex = operation.StepIndex,
                     AcknowledgementKey = AcknowledgementKeys.For(FindingKind.ChangedAfterStoreInstall, file.Path,
                         file.Stamp.LastWriteTime.UtcTicks.ToString(CultureInfo.InvariantCulture)),
+                };
+            }
+        }
+    }
+
+    // Told by the file the patch is made from, which an earlier step may have renamed.
+    private static IEnumerable<PlanFinding> ChangedStoreFiles(FolderComparison comparison, List<PlannedOperation> operations, HostingRuleSet rules)
+    {
+        foreach (var (index, operation) in operations.Index())
+        {
+            if (operation is { Kind: OperationKind.Patch, Original: { } original } && PathComparison.IsWithin(comparison.GameDirectory, original.FullPath)
+                && comparison.Game.TryGetFile(comparison.Game.Layout.ToPackage(PackagePath.FromFullPath(comparison.GameDirectory, original.FullPath)), out var file)
+                && comparison.ContentOf(file) == GameContent.Altered)
+            {
+                yield return new PlanFinding(FindingKind.ChangedStoreFile, file.Path)
+                {
+                    Size = file.Stamp.Size,
+                    IsProgram = HostingRules.IsProgram(comparison, file, rules),
+                    OperationIndex = index,
+                    StepIndex = operation.StepIndex,
                 };
             }
         }
@@ -203,9 +225,13 @@ public static class CreatorPlanner
             }
         }
 
-        foreach (var entry in entries.Where(entry => entry.File.RepeatsUnlisted && entry.Choice == FileChoice.Skip))
+        foreach (var file in entries.Where(entry => entry.Choice == FileChoice.Skip).Select(entry => entry.File)
+            .Where(file => file.RepeatsUnlisted || file.RepeatsOtherVersion))
         {
-            yield return new PlanFinding(FindingKind.LeftOutNotFromStore, entry.File.Path) { Size = entry.File.Author?.Size };
+            yield return new PlanFinding(file.RepeatsUnlisted ? FindingKind.LeftOutNotFromStore : FindingKind.LeftOutLikeOtherVersion, file.Path)
+            {
+                Size = file.Author?.Size,
+            };
         }
     }
 
@@ -315,11 +341,16 @@ public static class CreatorPlanner
         return (ordered, operations);
     }
 
-    // renamed: the package renames the game's file at this path away.
+    // renamed: the package renames the game's file at this path away. A file that another version has too stays out until the author
+    // chooses anything for it, and then goes in as the choices that are left allow.
     private static ReviewEntry Entry(ComparedFile file, ProjectPart part, bool renamed, params ReadOnlySpan<FileChoice> choices)
     {
-        var choice = part.Choices.TryGetValue(file.Path, out var chosen) && choices.Contains(chosen) ? chosen : choices[0];
-        return new ReviewEntry(file, choice, [.. choices], ReasonFor(file.Difference, choice, renamed));
+        var isChosen = part.Choices.TryGetValue(file.Path, out var chosen);
+        var choice = isChosen && choices.Contains(chosen) ? chosen
+            : file.RepeatsOtherVersion && !isChosen ? FileChoice.Skip
+            : choices[0];
+        ValueList<FileChoice> offered = file.RepeatsOtherVersion ? [FileChoice.Skip, .. choices.ToArray().Where(other => other != FileChoice.Skip)] : [.. choices];
+        return new ReviewEntry(file, choice, offered, ReasonFor(file.Difference, choice, renamed));
     }
 
     private static OperationReason? ReasonFor(FileDifference difference, FileChoice choice, bool renamed) => (difference, choice) switch

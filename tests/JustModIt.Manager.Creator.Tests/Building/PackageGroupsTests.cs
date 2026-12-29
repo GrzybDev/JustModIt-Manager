@@ -116,6 +116,51 @@ public sealed class PackageGroupsTests : IDisposable
             new FileContent(second.Length, Convert.ToHexStringLower(SHA256.HashData(second))));
     }
 
+    [Theory]
+    [InlineData("originals", 2)]
+    [InlineData("no list", 0)]
+    [InlineData("altered", 0)]
+    [InlineData("missing", 0)]
+    public async Task A_copy_names_what_it_overwrites_only_when_every_versions_store_confirms_the_file(string second, int named)
+    {
+        foreach (var (workspace, credits) in new[] { (_first, "credits of one store"), (_second, "credits of the other store") })
+        {
+            workspace.Shipped("LanternIsle.exe", "exe");
+            workspace.Shipped("credits.txt", credits);
+        }
+
+        switch (second)
+        {
+            case "no list":
+                File.Delete(_second.FileLists[0]);
+                break;
+            case "altered":
+                _second.Game("credits.txt", "credits changed by a mod");
+                break;
+            case "missing":
+                File.Delete(_second.GamePath("credits.txt"));
+                break;
+        }
+
+        File.Delete(_first.AuthorFile("data/strings.bin"));
+        _first.Author("credits.txt", "the author's credits");
+        _first.Author("LanternIsle_o.exe", "exe");
+        var part = new ProjectPart { Mode = CreatorMode.Advanced, Steps = [new CopyFileStep("credits.txt", "credits.txt"), new RenameFileStep("LanternIsle.exe", "LanternIsle_o.exe")] };
+        var project = Workspace.Project(part);
+        foreach (var workspace in new[] { _first, _second })
+        {
+            var asked = (await workspace.VersionAsync(project, Workspace.Steam, authorDirectory: _first.AuthorDirectory)).Plan;
+            project = asked.Findings.Aggregate(project, (accepted, finding) => accepted.Acknowledge(finding.AcknowledgementKey!));
+        }
+
+        var one = (await GroupAsync(_ => { }, await _first.VersionAsync(project, Workspace.Steam), await _second.VersionAsync(project, Workspace.Gog, authorDirectory: _first.AuthorDirectory)))
+            .Should().ContainSingle().Subject;
+        var built = await new PackageBuilder(new XDelta3Patcher(), Workspace.Options).BuildAsync(one[0].Plan,
+            new BuildRequest { OutputPath = _first.Output("example.examplemod"), Game = one[0].Game, AlsoFor = one[1..] }, progress: null, Token);
+
+        (built.Operations.OfType<CopyOperation>().Should().ContainSingle().Subject.Originals?.Count ?? 0).Should().Be(named);
+    }
+
     [Fact]
     public async Task Shared_counts_what_a_version_has_in_common_without_reading_a_file()
     {

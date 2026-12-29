@@ -288,6 +288,178 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Patches_from_changed_game_files_hold_the_build_until_the_store_puts_the_originals_back_or_the_files_go_in_whole()
+    {
+        _work.ListFiles();
+        // The author tried the files out in the game by hand.
+        _work.Game("data/strings.bin", "strings changed by the author, a little longer");
+        _work.Game("data/config.xml", "<config language=\"pl\" quality=\"high\" />");
+        using var ui = await OpenAsync();
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Session!.Review is not null);
+        page.Description.Version = "1.0";
+        await UiHarness.WaitUntilAsync(() => page.HasBlockedText);
+        var review = page.Review;
+
+        var changed = review.OpenRules.Single(rule => rule.IsError);
+        (changed.Title, changed.Tone, changed.CanExclude).Should().Be(("2 pliki gry różnią się od plików ze sklepu Steam", Tone.Danger, false));
+        changed.Files!.Paths.Should().Equal("data/config.xml", "data/strings.bin");
+        page.Cell!.Brief.Label.Should().Be(Text.Format(Strings.Creator_CellState, ("state", "Decisions"), ("count", 2)), "the changed files and the added library");
+        review.LacksStoreList.Should().BeFalse();
+        review.Operations.OfType<OperationRow>().Should().NotContain(row => row.BreaksRules, "no rule of the site speaks of the game on this computer");
+        changed.Files.AreShown = true;
+        await ui.RenderBothAsync("creator-rule-changed-store-files", () => ui.Button(Strings.Creator_IncludeWhole, changed).BringIntoView());
+        ui.Unnamed().Should().BeEmpty();
+
+        Tap(ui, ui.Button(Strings.Creator_AnswerEachFile, changed));
+        await UiHarness.WaitUntilAsync(() => review.OpenRules.Count(rule => rule.IsError) == 2);
+        var config = review.OpenRules.Single(rule => rule.Path == "data/config.xml");
+        config.Title.Should().Be("data/config.xml różni się od pliku ze sklepu Steam");
+        await ui.RenderBothAsync("creator-rule-changed-store-file", () => ui.Button(Strings.Creator_IncludeWhole, config).BringIntoView());
+        Tap(ui, ui.Button(Strings.Creator_IncludeWhole, config));
+        await UiHarness.WaitUntilAsync(() => review.OpenRules.Any(rule => rule.IsAccept) && review.OpenRules.Count(rule => rule.IsError) == 1);
+        Tap(ui, ui.Button(Strings.Creator_Accept, review.OpenRules.Single(rule => rule.IsAccept)));
+
+        Tap(ui, ui.Button(review.CheckFilesLabel));
+        ui.Links.Opened.Should().Equal(new Uri("steam://validate/5100"));
+        var compared = page.Session!.Comparison;
+        ui.Window.Activate();
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        page.Session.Comparison.Should().BeSameAs(compared, "the store has changed nothing yet");
+        _work.Game("data/strings.bin", "strings of the original game");
+        ui.Window.Activate();
+
+        await UiHarness.WaitUntilAsync(() => page.Session.Comparison != compared && page.CanBuild, () => page.BlockedText);
+        review.OpenRules.Should().NotContain(rule => rule.IsError);
+        page.Session.Review!.Plan.Operations.Select(operation => (operation.Kind, operation.Path)).Should().Contain(
+            [(OperationKind.Copy, "data/config.xml"), (OperationKind.Patch, "data/strings.bin")]);
+    }
+
+    [AvaloniaFact]
+    public async Task A_changed_program_of_the_game_only_waits_for_the_store_when_the_files_beside_it_go_in_whole()
+    {
+        var gog = _work.CopyOfLantern(new GameKey(StoreId.Gog, "1205100"));
+        CreatorWorkspace.ListFiles(gog);
+        File.WriteAllText(Path.Combine(gog.Game.InstallDirectory, "bin", "lantern.exe"), "lantern executable of some tool");
+        File.WriteAllText(Path.Combine(gog.Game.InstallDirectory, "data", "config.xml"), "<config changed=\"by hand\" />");
+        Directory.Delete(_work.GameFolder, recursive: true);
+        _work.Author("bin/lantern.exe", "lantern executable with the author's letters");
+        using var ui = await OpenAsync();
+        ui.Agent.Answer = request => request is GetDetectedGames ? new DetectedGames([gog]) : null;
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Session!.Review is not null);
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+
+        var changed = page.Review.OpenRules.Single(rule => rule.IsError);
+        (changed.Title, changed.Text).Should().Be(("2 pliki gry różnią się od plików ze sklepu GOG",
+            "Łatka zrobiona z takiego pliku nie zadziała u graczy. Ponowna instalacja gry przywróci oryginały, a Kreator porówna pliki ponownie."),
+            "GOG has no check of the files to send the author to");
+        ui.Button(Strings.Creator_IncludeWhole, changed).Focus(NavigationMethod.Tab);
+        ui.Press(Key.Enter);
+        await UiHarness.WaitUntilAsync(() => Focused(ui) == Strings.Creator_Accept, () => $"the focus is on {Focused(ui)}");
+
+        FocusedRow(ui)!.Path.Should().Be("data/config.xml", "the author now answers for the whole file");
+        page.Review.OpenRules.Single(rule => rule.IsError).Should().Match<RuleRow>(rule => rule.Path == "bin/lantern.exe" && !rule.CanInclude && !rule.HasActions
+            && rule.Title == "bin/lantern.exe różni się od pliku ze sklepu GOG");
+        page.Session!.Part.Choices.Should().BeEquivalentTo([KeyValuePair.Create("data/config.xml", FileChoice.Copy)]);
+        await ui.RenderBothAsync("creator-rule-changed-program", () => ui.Button(Strings.Creator_Accept).BringIntoView());
+    }
+
+    [AvaloniaFact]
+    public async Task Files_tried_out_in_a_version_without_a_list_are_told_to_the_other_which_compares_again_once_the_store_puts_the_originals_back()
+    {
+        const string Changed = "strings changed by the author, a little longer";
+        var gog = _work.CopyOfLantern(new GameKey(StoreId.Gog, "1205100"));
+        CreatorWorkspace.ListFiles(gog);
+        _work.Game("data/strings.bin", Changed);
+        _work.Game("data/extra/credits.txt", "credits of the author's work");
+        using var ui = await OpenAsync();
+        ui.Agent.Answer = request => request is GetDetectedGames ? new DetectedGames([.. _work.Detected, gog]) : null;
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.Folder("Short", ("data/strings.bin", Changed), ("data/extra/credits.txt", "credits of the author's work")), "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.HasNothingToPackage && page.HasOffer);
+        page.Description.Version = "1.0";
+        page.AddOfferCommand.Execute(null);
+        await UiHarness.WaitUntilAsync(() => page.IsTable && page.Cells[1] is { IsCompared: true, Review: not null });
+        ui.Click(ui.Button(page.Cells[1].Name));
+        await UiHarness.WaitUntilAsync(() => page.Review.OpenRules is [{ CanInclude: true }]);
+
+        var left = page.Review.OpenRules[0];
+        (left.Kind, left.Title).Should().Be((RuleKind.Information, "2 pliki są takie same jak w innej wersji gry na tym komputerze"));
+        await ui.RenderBothAsync("creator-panel-like-other-version", () => ui.Button(Strings.Creator_IncludeAll, left).BringIntoView());
+        ui.Unnamed().Should().BeEmpty();
+        Tap(ui, ui.Button(Strings.Creator_IncludeAll, left));
+        await UiHarness.WaitUntilAsync(() => page.Cells[1].Review!.Plan.Operations.Count == 2);
+        page.Cells[1].Review!.Plan.Operations.Select(operation => (operation.Kind, operation.Path)).Should().Equal(
+            (OperationKind.Copy, "data/extra/credits.txt"), (OperationKind.Patch, "data/strings.bin"));
+        page.Session!.ChangePart(part => part with { Choices = default });
+        await UiHarness.WaitUntilAsync(() => page.Review.OpenRules is [{ CanInclude: true }]);
+
+        _work.Game("data/strings.bin", "strings of the original game");
+        File.Delete(Path.Combine(_work.GameFolder, "data", "extra", "credits.txt"));
+        _work.ListFiles();
+        ui.Window.Activate();
+
+        await UiHarness.WaitUntilAsync(() => page.CanBuild, () => page.BlockedText);
+        page.Review.OpenRules.Should().BeEmpty();
+        page.Cells.Should().OnlyContain(cell => cell.Review!.Plan.Operations.Count == 2);
+    }
+
+    [AvaloniaFact]
+    public async Task An_advanced_step_that_patches_a_changed_game_file_only_waits_for_the_store()
+    {
+        _work.ListFiles();
+        _work.Game("data/config.xml", "<config changed=\"by hand\" />");
+        _work.Author("texts/config.xml", "<config language=\"pl\" />");
+        using var ui = await OpenAsync();
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Session!.Review is not null);
+
+        page.Session!.ChangePart(part => part with { Mode = CreatorMode.Advanced, Steps = [new PatchFileStep("texts/config.xml", "data/config.xml")] });
+        await UiHarness.WaitUntilAsync(() => page.Review.IsAdvanced && page.Review.OpenRules.Count == 1);
+        page.Review.OpenRules[0].Should().Match<RuleRow>(rule => rule.IsError && rule.OffersStoreCheck && !rule.CanInclude && !rule.CanExclude && !rule.CanAnswerEach);
+
+        _work.Game("data/config.xml", "<config language=\"en\" quality=\"high\" />");
+        ui.Window.Activate();
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Review.OpenRules.Count == 0);
+    }
+
+    [AvaloniaFact]
+    public async Task A_version_without_the_store_s_list_says_so_beside_one_with_it_until_the_list_comes()
+    {
+        var gog = _work.CopyOfLantern(new GameKey(StoreId.Gog, "1205100"));
+        using var ui = await OpenAsync();
+        ui.Agent.Answer = request => request is GetDetectedGames ? new DetectedGames([.. _work.Detected, gog]) : null;
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.HasOffer);
+        page.Description.Version = "1.0";
+        await UiHarness.WaitUntilAsync(() => page.CanBuild, () => page.BlockedText);
+        page.Review.NoStoreList.Should().Be("Na tym komputerze nie ma listy plików tej gry ze sklepu Steam, więc Kreator nie sprawdzi, czy łatki powstają z oryginałów. "
+            + "Sprawdzenie spójności plików powinno ją pobrać.");
+        await ui.RenderBothAsync("creator-no-store-list", () => ui.Find<Callout>().Single(callout => callout is { Name: "NoStoreList", IsEffectivelyVisible: true }).BringIntoView());
+        Tap(ui, ui.Button(page.Review.CheckFilesLabel));
+        ui.Links.Opened.Should().Equal(new Uri("steam://validate/5100"));
+
+        page.AddOfferCommand.Execute(null);
+        await UiHarness.WaitUntilAsync(() => page.IsTable && page.CanBuild, () => page.BlockedText);
+        _work.ListFiles();
+        _work.Game("data/strings.bin", "strings changed by the author, a little longer");
+        ui.Window.Activate();
+        await UiHarness.WaitUntilAsync(() => page.HasBlockedText && page.Cells.All(cell => cell.IsCompared));
+        ui.Click(ui.Button(page.Cells[0].Name));
+        await UiHarness.WaitUntilAsync(() => page.Review.OpenRules.Any(rule => rule.IsError));
+        page.Review.LacksStoreList.Should().BeFalse();
+        await ui.RenderBothAsync("creator-panel-changed-store-file", () => ui.Button(page.Review.CheckFilesLabel).BringIntoView());
+
+        ui.Click(ui.Button(page.Cells[1].Name));
+        await UiHarness.WaitUntilAsync(() => page.Review.LacksStoreList);
+        page.Review.NoStoreList.Should().EndWith("czy łatki powstają z oryginałów.", "only Steam's check downloads a list");
+        page.Review.OpenRules.Should().NotContain(rule => rule.IsError);
+        page.Review.CanCheckFiles.Should().BeFalse();
+        await ui.RenderBothAsync("creator-panel-no-store-list", () => ui.Find<Callout>().Single(callout => callout is { Name: "NoStoreList", IsEffectivelyVisible: true }).BringIntoView());
+        ui.Unnamed().Should().BeEmpty();
+    }
+
+    [AvaloniaFact]
     public async Task Copies_of_game_files_leave_the_package_at_once()
     {
         _work.Game("movies/intro.bin", Movies);
@@ -961,6 +1133,27 @@ public sealed class CreatorReviewTests : IDisposable
         leftovers.Clear();
         await ui.Page().Cell!.CompareAsync();
         await UiHarness.WaitUntilAsync(() => ui.Page() is { Review.HasRuntimeProblems: false, HasBlockedText: false });
+    }
+
+    [AvaloniaFact]
+    public async Task A_declared_file_that_is_not_the_store_s_waits_for_the_store_s_check()
+    {
+        _work.Game("data/movies.idx", Movies);
+        _work.ListFiles();
+        _work.Game("data/movies.idx", new string('x', Movies.Length));
+        using var ui = await OpenAsync();
+        var review = await ReviewAsync(ui);
+        await RuntimeTabAsync(ui);
+        ui.Page().Session!.ChangePart(part => part.WithRuntimeFile(new RuntimeFileChoice("data/movies.idx", RuntimeFileKind.ChangesGameFile)));
+        await UiHarness.WaitUntilAsync(() => review.HasRuntimeProblems);
+
+        review.RuntimeRows.Single().Findings.Single().Text.Should().Contain("„data/movies.idx” różni się teraz od pliku ze sklepu");
+        await ui.RenderBothAsync("creator-runtime-changed-store-file", () => ui.Button(review.CheckFilesLabel).BringIntoView());
+        ui.Unnamed().Should().BeEmpty();
+        _work.Game("data/movies.idx", Movies);
+        ui.Window.Activate();
+
+        await UiHarness.WaitUntilAsync(() => !review.HasRuntimeProblems);
     }
 
     [AvaloniaFact]

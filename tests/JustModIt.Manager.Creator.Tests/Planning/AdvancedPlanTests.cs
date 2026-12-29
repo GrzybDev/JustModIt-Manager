@@ -206,6 +206,35 @@ public sealed class AdvancedPlanTests : IDisposable
         (await PlanAsync(otherVersion, rename, write)).CanBuild.Should().BeTrue("the rename now sets the game's original aside");
     }
 
-    private async Task<PackagePlan> PlanAsync(params ProjectStep[] steps) =>
-        (await _workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan;
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_patch_from_a_changed_store_file_is_refused_under_its_new_name_too_and_where_no_file_was_compared(bool isFromGog)
+    {
+        using var workspace = new Workspace { IsFromGog = isFromGog };
+        workspace.Shipped("Data/Strings.pak", "the strings the store ships");
+        workspace.Game("Data/Strings.pak", "the strings of some old mod");
+        workspace.Shipped("Data/fonts/main.ttf", "the font the store ships");
+        workspace.Shipped("bin/engine.dll", "engine");
+        workspace.Game("bin/engine.dll", "altered engine");
+        workspace.Author("strings.pak", "customized strings");
+        workspace.Author("bin/engine.dll", "customized engine");
+
+        var plan = await PlanAsync(workspace,
+            new PatchFileStep("strings.pak", "data/strings.pak"),
+            new RenameFileStep("bin/engine.dll", "bin/engine_o.dll"),
+            new PatchFileStep("bin/engine.dll", "bin/engine_o.dll"),
+            new CopyFileStep("strings.pak", "docs/readme.txt"),
+            new PatchFileStep("bin/engine.dll", "docs/readme.txt"),
+            new PatchFileStep("strings.pak", "data/fonts/main.ttf"));
+
+        plan.Findings.Select(finding => (finding.Kind, finding.Path, finding.StepIndex)).Should().Equal(
+            (FindingKind.ChangedStoreFile, "Data/Strings.pak", 0),
+            (FindingKind.ChangedStoreFile, "bin/engine.dll", 2));
+    }
+
+    private Task<PackagePlan> PlanAsync(params ProjectStep[] steps) => PlanAsync(_workspace, steps);
+
+    private static async Task<PackagePlan> PlanAsync(Workspace workspace, params ProjectStep[] steps) =>
+        (await workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan;
 }

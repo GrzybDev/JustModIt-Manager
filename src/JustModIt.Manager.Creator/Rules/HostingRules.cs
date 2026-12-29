@@ -142,7 +142,7 @@ internal static partial class HostingRules
 
         var game = comparison.Game.TryGetFile(operation.Path, out var found) ? found : null;
         var size = operation.SourceFile?.Stamp.Size ?? operation.Replaces?.Stamp.Size ?? 0;
-        if (game is not null && IsProgram(comparison, game.Path, new FileReference(game.FullPath, game.Stamp), rules))
+        if (game is not null && IsProgram(comparison, game, rules))
         {
             yield return new PlanFinding(FindingKind.WholeGameExecutable, operation.Path);
         }
@@ -208,6 +208,13 @@ internal static partial class HostingRules
     private static bool IsCode(FolderComparison comparison, string path, FileReference? file, HostingRuleSet rules) =>
         Path.GetExtension(path).Equals(LoaderPluginExtension, StringComparison.OrdinalIgnoreCase) || IsLibrary(path, rules)
         || IsProgram(comparison, path, file, rules);
+
+    /// <summary>Whether a game's file is a program, which a package may only patch.</summary>
+    /// <param name="comparison">The comparison the plan was made from, which tells a program without an extension.</param>
+    /// <param name="game">The game's file.</param>
+    /// <param name="rules">Name the extensions of programs.</param>
+    public static bool IsProgram(FolderComparison comparison, GameFile game, HostingRuleSet rules) =>
+        IsProgram(comparison, game.Path, new FileReference(game.FullPath, game.Stamp), rules);
 
     // Only a program without an extension has its file's header read.
     private static bool IsProgram(FolderComparison comparison, string path, FileReference? file, HostingRuleSet rules) =>

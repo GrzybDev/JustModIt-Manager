@@ -155,6 +155,9 @@ internal sealed class PlanReplay
                 case RuntimeFileKind.CreatesFile when game is not null && !written:
                     AddRuntime(FindingKind.RuntimeFileInGame, i, path);
                     break;
+                case var _ when file is not null && _comparison.ContentOf(file) == GameContent.Altered:
+                    AddRuntime(FindingKind.RuntimeFileAltered, i, path);
+                    break;
             }
         }
 
@@ -191,7 +194,12 @@ internal sealed class PlanReplay
         // Content a rename moved elsewhere is kept, so only content overwritten or deleted in place is replaced.
         var replaces = state.Origin is Origin.Game or Origin.Deleted && _game.TryGetFile(operation.Path, out var game) ? game : null;
         Write(operation.Path, source);
-        return operation with { SourceFile = source, Replaces = replaces };
+        return operation with
+        {
+            SourceFile = source,
+            Replaces = replaces,
+            ReplacesOriginal = replaces is not null && _comparison.ContentOf(replaces) == GameContent.Original,
+        };
     }
 
     private PlannedOperation Patch(PlannedOperation operation)

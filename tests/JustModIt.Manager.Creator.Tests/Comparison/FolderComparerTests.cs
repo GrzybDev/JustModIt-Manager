@@ -212,8 +212,140 @@ public sealed class FolderComparerTests : IDisposable
             ("mods/Tool.cfg", FileDifference.Identical, true, null, null));
         comparison.Files.Where(file => file.RepeatsUnlisted).Should().ContainSingle().Which.Path.Should().Be("mods/Tool.cfg");
         comparison.Game.FileCount.Should().Be(4);
-        (reports[^2].BytesDone, reports[^2].BytesTotal).Should().Be(((3 * 2048) + (2 * 3) + (2 * 21), (3 * 2048) + (2 * 3) + (2 * 21)),
-            "each file is hashed once, also one both compared and searched for");
+        (reports[^2].BytesDone, reports[^2].BytesTotal).Should().Be(((4 * 2048) + 3 + (2 * 21), (4 * 2048) + 3 + (2 * 21)),
+            "a file the store ships is told by the author's alone, and only a changed one has the game's read too");
+    }
+
+    [Fact]
+    public async Task With_the_stores_list_a_file_is_told_by_what_the_store_ships_whatever_lies_here()
+    {
+        string engine = new('e', 2048), proxy = new('p', 1500), font = new('f', 1200);
+        // Copied into the game by hand: the author's strings, a proxy library with the original beside it, and a font.
+        _workspace.Shipped("data/strings.bin", "original strings");
+        _workspace.Game("data/strings.bin", "customized strings");
+        _workspace.Shipped("bin/engine.dll", engine);
+        _workspace.Game("bin/engine.dll", proxy);
+        _workspace.Game("bin/engine_o.dll", engine);
+        _workspace.Shipped("fonts/main.ttf", "the game's font");
+        _workspace.Game("fonts/main.ttf", font);
+        var dated = _workspace.Shipped("data/dated.bin", "0123456789");
+        var date = File.GetLastWriteTimeUtc(dated);
+        File.SetLastWriteTimeUtc(_workspace.Game("data/dated.bin", "9876543210"), date);
+        _workspace.Shipped("data/kept.bin", "as the store ships it");
+        _workspace.Shipped("data/restored.bin", "original");
+        _workspace.Game("data/restored.bin", "changed by a mod");
+        File.Delete(_workspace.Shipped("data/gone.bin", "gone"));
+        File.Delete(_workspace.Shipped("data/gone too.bin", "gone too"));
+        _workspace.Shipped("user/profile.ini", "", flags: 1);
+        _workspace.Game("user/profile.ini", "a player's profile");
+        _workspace.Shipped("user/settings.ini", "", flags: 2);
+        _workspace.Game("user/settings.ini", "a player's settings");
+        _workspace.Author("data/strings.bin", "customized strings");
+        _workspace.Author("bin/engine.dll", proxy);
+        _workspace.Author("bin/engine_o.dll", engine);
+        _workspace.Author("fonts/main.ttf", font);
+        _workspace.Author("fonts/added.ttf", font);
+        _workspace.Author("data/dated.bin", "5555555555");
+        _workspace.Author("data/kept.bin", "customized");
+        _workspace.Author("data/restored.bin", "original");
+        _workspace.Author("data/gone.bin", "customized");
+        _workspace.Author("data/gone too.bin", "gone too");
+        _workspace.Author("user/profile.ini", "a player's profile");
+        _workspace.Author("user/settings.ini", "customized");
+        var reports = new List<CompareProgress>();
+
+        var comparison = await _workspace.CompareAsync(progress: new Core.InlineProgress<CompareProgress>(reports.Add));
+
+        comparison.Files.Select(file => (file.Path, file.Difference, file.GameContent, file.CopyOf, file.RenameFrom)).Should().Equal(
+            ("bin/engine.dll", FileDifference.Changed, GameContent.Altered, null, null),
+            ("bin/engine_o.dll", FileDifference.New, GameContent.Unknown, "bin/engine.dll", "bin/engine.dll"),
+            ("data/dated.bin", FileDifference.Changed, GameContent.Altered, null, null),
+            ("data/gone too.bin", FileDifference.Identical, GameContent.Unknown, "data/gone too.bin", null),
+            ("data/gone.bin", FileDifference.New, GameContent.Unknown, null, null),
+            ("data/kept.bin", FileDifference.Changed, GameContent.Original, null, null),
+            ("data/restored.bin", FileDifference.Identical, GameContent.Unknown, "data/restored.bin", null),
+            ("data/strings.bin", FileDifference.Changed, GameContent.Altered, null, null),
+            ("fonts/added.ttf", FileDifference.New, GameContent.Unknown, null, null),
+            ("fonts/main.ttf", FileDifference.Changed, GameContent.Altered, null, null),
+            ("user/profile.ini", FileDifference.Identical, GameContent.Unknown, "user/profile.ini", null),
+            ("user/settings.ini", FileDifference.Changed, GameContent.Unknown, null, null));
+        reports.Select(report => report.BytesDone).Should().BeInAscendingOrder();
+        reports[^2].BytesDone.Should().Be(reports[^2].BytesTotal, "the total ends as what was really read");
+    }
+
+    [Fact]
+    public async Task With_a_list_that_names_no_sizes_an_original_set_aside_is_known_by_its_content()
+    {
+        using var gog = new Workspace { IsFromGog = true };
+        string engine = new('e', 2048), proxy = new('p', 1500), font = new('f', 1200);
+        gog.Shipped("bin/engine.dll", engine);
+        gog.Shipped("fonts/main.ttf", font);
+        gog.Game("bin/engine.dll", proxy);
+        gog.Game("bin/engine_o.dll", engine);
+        gog.Author("bin/engine.dll", proxy);
+        gog.Author("bin/engine_o.dll", engine);
+        gog.Author("fonts/copy.ttf", font);
+        gog.Author("fonts/main.ttf", font);
+        gog.Author("fonts/mine.ttf", new string('m', 1200));
+        var reports = new List<CompareProgress>();
+
+        var comparison = await gog.CompareAsync(progress: new Core.InlineProgress<CompareProgress>(reports.Add));
+
+        comparison.Files.Select(file => (file.Path, file.Difference, file.CopyOf, file.RenameFrom)).Should().Equal(
+            ("bin/engine.dll", FileDifference.Changed, null, null),
+            ("bin/engine_o.dll", FileDifference.New, "bin/engine.dll", "bin/engine.dll"),
+            ("fonts/copy.ttf", FileDifference.New, "fonts/main.ttf", null),
+            ("fonts/main.ttf", FileDifference.Identical, "fonts/main.ttf", null),
+            ("fonts/mine.ttf", FileDifference.New, null, null));
+        reports.Select(report => report.BytesDone).Should().BeInAscendingOrder();
+        reports[^2].BytesDone.Should().Be(reports[^2].BytesTotal);
+    }
+
+    [Fact]
+    public async Task Another_version_holding_the_authors_files_by_hand_leaves_none_of_them_out()
+    {
+        using var other = new Workspace();
+        _workspace.Shipped("data/strings.bin", "original strings");
+        other.Shipped("data/strings.bin", "original strings of the other version");
+        other.Game("data/strings.bin", "customized strings");
+        other.Shipped("data/voices.bin", "voices of the other version");
+        other.Game("data/voices.bin", "customized voices");
+        _workspace.Author("data/strings.bin", "customized strings");
+        _workspace.Author("data/voices.bin", "voices of the other version");
+
+        var comparison = await _workspace.CompareAsync(other: other);
+
+        comparison.Files.Select(file => (file.Path, file.Difference)).Should().Equal(
+            ("data/strings.bin", FileDifference.Changed), ("data/voices.bin", FileDifference.Identical));
+    }
+
+    [Fact]
+    public async Task A_comparison_is_out_of_date_once_the_store_puts_an_original_back_or_its_list_comes()
+    {
+        var token = TestContext.Current.CancellationToken;
+        _workspace.Shipped("data/strings.bin", "original strings");
+        _workspace.Game("data/strings.bin", "changed by a mod");
+        _workspace.Author("data/strings.bin", "customized strings");
+        using var files = new HangingFileSystem(PhysicalFileSystem.Instance);
+        var time = new CountingTimeProvider();
+        var comparer = new FolderComparer(Workspace.Options, files, new LibraryAccess(time, files));
+        async Task<FolderComparison> CompareAsync(IReadOnlyList<string> lists) => await comparer.CompareAsync(
+            new ComparisonRequest(await comparer.ListGameAsync(_workspace.GameDirectory, lists, [], token), _workspace.AuthorDirectory, []), progress: null, token);
+        var compared = await CompareAsync(_workspace.FileLists);
+        var unlisted = await CompareAsync([Path.Combine(_workspace.Root, "1001_2.manifest")]);
+        Task<bool> ChangedAsync(FolderComparison comparison, IReadOnlyList<string> lists) =>
+            comparer.HasGameChangedAsync(comparison, [.. comparison.Files.Where(file => file.GameContent == GameContent.Altered).Select(file => file.Path)], lists, token);
+
+        (await ChangedAsync(compared, _workspace.FileLists)).Should().BeFalse();
+        (await ChangedAsync(unlisted, [Path.Combine(_workspace.Root, "1001_2.manifest")])).Should().BeFalse();
+        (await ChangedAsync(unlisted, _workspace.FileLists)).Should().BeTrue();
+
+        File.SetLastWriteTimeUtc(_workspace.Game("data/strings.bin", "original strings"), new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc));
+        (await ChangedAsync(compared, _workspace.FileLists)).Should().BeTrue();
+        files.Hang(_workspace.GamePath("data/strings.bin"));
+        var asking = ChangedAsync(compared, _workspace.FileLists);
+        await files.RunOutOfTimeAsync(time);
+        (await asking).Should().BeFalse("the game's drive does not answer");
     }
 
     [Fact]
@@ -472,15 +604,19 @@ public sealed class FolderComparerTests : IDisposable
     }
 
     [Fact]
-    public async Task A_file_the_store_does_not_ship_is_found_in_the_projects_layout()
+    public async Task The_stores_files_and_the_others_are_told_apart_in_the_projects_layout()
     {
         _workspace.Shipped("EmberIsles_Data/strings.bin", "original");
+        _workspace.Game("EmberIsles_Data/strings.bin", "customized strings");
         _workspace.Game("EmberIsles_Data/cache/frame", "made for this screen");
         _workspace.Author("Ember Isles_Data/cache/frame", "the author's frame");
+        _workspace.Author("Ember Isles_Data/strings.bin", "customized strings");
 
         var comparison = await _workspace.CompareAsync(layout: new FolderLayout([new FolderRename("Ember Isles_Data", "EmberIsles_Data")]));
 
-        comparison.Files.Select(file => (file.Path, file.Difference, file.IsUnlisted)).Should().Equal(("Ember Isles_Data/cache/frame", FileDifference.New, true));
+        comparison.Files.Select(file => (file.Path, file.Difference, file.IsUnlisted, file.GameContent)).Should().Equal(
+            ("Ember Isles_Data/cache/frame", FileDifference.New, true, GameContent.Unknown),
+            ("Ember Isles_Data/strings.bin", FileDifference.Changed, false, GameContent.Altered));
     }
 
     [Fact]

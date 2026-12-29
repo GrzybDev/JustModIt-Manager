@@ -10,9 +10,9 @@ using JustModIt.Manager.Core.Platform;
 namespace JustModIt.Manager.Creator.Comparison;
 
 /// <summary>
-/// Sets the author's folder, laid out like the game, against a clean game folder: size first, SHA-256 only for files of
-/// the same size, one listing of the game for everything. Each file is hashed once however many comparisons need it, so
-/// a comparer lasts for one pass over the folders.
+/// Sets the author's folder, laid out like the game, against the game as its store ships it, or against the game folder where
+/// the store's list is unknown: size first, a hash only where the sizes agree, one listing of the game for everything. Each file
+/// is hashed once however many comparisons need it, so a comparer lasts for one pass over the folders.
 /// </summary>
 /// <param name="options">The app's folder names in games.</param>
 /// <param name="fileSystem">Lists and reads the folders; null for the real file system.</param>
@@ -58,6 +58,36 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
         return Task.Run(() => CompareCoreAsync(request, progress, cancellationToken), cancellationToken).WaitAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Whether the game's files are no longer as a comparison judged them: the store's list that it lacked is there now, or a file
+    /// that differed from the store's changed since, most likely as the store's check of the files put the original back.
+    /// </summary>
+    /// <param name="comparison">The comparison.</param>
+    /// <param name="altered">The game's files that differed from the store's, by path.</param>
+    /// <param name="fileLists">The lists of the store's files that a scan named for the game.</param>
+    /// <param name="cancellationToken">Stops the look, or the wait for one that a drive holds up.</param>
+    /// <returns>False also while the game's drive does not answer.</returns>
+    public Task<bool> HasGameChangedAsync(FolderComparison comparison, IReadOnlyList<string> altered, IReadOnlyList<string> fileLists,
+        CancellationToken cancellationToken) =>
+        Task.Run(async () =>
+        {
+            var game = comparison.Game;
+            if (game.StoreFiles is null)
+            {
+                return await ReadStoreFilesAsync(game.Root, fileLists, cancellationToken).ConfigureAwait(false) is not null;
+            }
+
+            try
+            {
+                return altered.Count > 0 && await _access.ReadAsync(game.Root, _ => Task.FromResult(altered.Any(path =>
+                    game.TryGetFile(path, out var file) && !file.Stamp.Matches(_fileSystem.GetEntry(file.FullPath)))), cancellationToken).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                return false;
+            }
+        }, cancellationToken).WaitAsync(cancellationToken);
+
     // The lists may lie on another drive than the game, and one that does not answer leaves them as unknown as missing ones.
     private async Task<StoreFileList?> ReadStoreFilesAsync(string game, IReadOnlyList<string> lists, CancellationToken cancellationToken)
     {
@@ -101,10 +131,8 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
 
         progress?.Report(new CompareProgress(ComparisonStage.ListingFiles, null, 0, 0, 0, 0));
         var candidates = ListAuthorFiles(request, authorDirectory, cancellationToken);
-        var copySearch = CopySearch.Plan(game, request.OtherVersions, candidates);
-        var bytesTotal = candidates.Where(candidate => candidate.SameSize)
-                .Sum(candidate => _hashes.BytesToRead(candidate.FullPath, candidate.Stamp.Size) + _hashes.BytesToRead(candidate.Local!.FullPath, candidate.Stamp.Size))
-            + copySearch.BytesToHash(candidates, _hashes);
+        var copySearch = new CopySearch(game, request.OtherVersions, candidates);
+        var bytesTotal = _hashes.BytesToRead(candidates.SelectMany(candidate => candidate.Reads.Concat(candidate.GameReads)).Concat(copySearch.Reads()));
         var tracker = new Tracker(progress, candidates.Count, bytesTotal);
 
         var files = new List<ComparedFile>(candidates.Count);
@@ -112,7 +140,9 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
         {
             cancellationToken.ThrowIfCancellationRequested();
             tracker.Start(ComparisonStage.Comparing, candidate.Path, files.Count);
-            files.Add(await ClassifyAsync(candidate, request.OtherVersions, tracker.Bytes, cancellationToken).ConfigureAwait(false));
+            files.Add(await ClassifyAsync(candidate, request, tracker.Bytes, cancellationToken).ConfigureAwait(false));
+            // The game's file is read only when the author's differs from the store's.
+            tracker.Skip(_hashes.BytesToRead(candidate.GameReads));
         }
 
         var missing = RemovedFiles(game, files);
@@ -139,15 +169,16 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
             var authorPath = PackagePath.FromFullPath(authorDirectory, entry.FullPath);
             // A version's own folder may lie like that version; a path in the project's layout stays as it is.
             var path = game.Spell(game.Layout.ToPackage(authorPath));
+            var isUnlisted = game.TryGetUnlisted(path, out var unlisted);
             candidates.Add(new Candidate(path, authorPath, entry.FullPath, FileStamp.Of(entry),
-                game.TryGetFile(path, out var gameFile) ? gameFile : null, game.TryGetUnlisted(path, out var unlisted) ? unlisted : null));
+                isUnlisted ? new Counterpart(unlisted, default) : game.CounterpartAt(path), isUnlisted));
         }
 
         candidates.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Path, right.Path));
         return candidates;
     }
 
-    private async Task<ComparedFile> ClassifyAsync(Candidate candidate, IReadOnlyList<GameIndex> others, IProgress<long> bytes,
+    private async Task<ComparedFile> ClassifyAsync(Candidate candidate, ComparisonRequest request, IProgress<long> bytes,
         CancellationToken cancellationToken)
     {
         var file = new ComparedFile
@@ -157,30 +188,47 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
             Author = candidate.Stamp,
             Game = candidate.Game,
             Difference = candidate.Game is null ? FileDifference.New : FileDifference.Changed,
-            IsUnlisted = candidate is { Game: null, Unlisted: not null },
+            IsUnlisted = candidate.IsUnlisted,
         };
-        var isSame = candidate.SameSize
-            && FileHash.Matches(await _hashes.HashAsync(candidate.FullPath, bytes, cancellationToken).ConfigureAwait(false),
-                await _hashes.HashAsync(candidate.Local!.FullPath, bytes, cancellationToken).ConfigureAwait(false));
-        if (isSame && candidate.Game is { } shipped)
+        var isSame = await _hashes.HoldsAsync(candidate.FullPath, candidate.Stamp.Size, candidate.Counterpart, bytes, cancellationToken).ConfigureAwait(false)
+            ?? throw Unreadable(candidate);
+        if (isSame && !candidate.IsUnlisted)
         {
-            return file with { Difference = FileDifference.Identical, CopyOf = shipped.Path };
+            return file with { Difference = FileDifference.Identical, CopyOf = candidate.Path };
         }
 
         // Off the progress: it only takes what differs from this version, and the other version's comparison mostly hashed it already.
-        foreach (var other in others)
+        // Beside this version's list, a file of a version without one is only a hint.
+        foreach (var other in request.OtherVersions)
         {
-            if (other.TryGetFile(candidate.Path, out var theirs) && theirs.Stamp.Size == candidate.Stamp.Size
-                && await _hashes.TryHashAsync(candidate.FullPath, candidate.Stamp.Size, null, cancellationToken).ConfigureAwait(false) is { } author
-                && await _hashes.TryHashAsync(theirs.FullPath, theirs.Stamp.Size, null, cancellationToken).ConfigureAwait(false) is { } original
-                && FileHash.Matches(author, original))
+            if (await _hashes.HoldsAsync(candidate.FullPath, candidate.Stamp.Size, other.CounterpartAt(candidate.Path), null, cancellationToken).ConfigureAwait(false) != true)
+            {
+                continue;
+            }
+
+            if (request.Game.StoreFiles is null || other.StoreFiles is not null)
             {
                 return file with { Difference = FileDifference.Identical, CopyOf = candidate.Path };
             }
+
+            file = file with { RepeatsOtherVersion = true };
         }
 
-        return isSame ? file with { Difference = FileDifference.Identical } : file;
+        if (isSame)
+        {
+            return file with { Difference = FileDifference.Identical };
+        }
+
+        if (candidate is not { Game: { } game, Counterpart: { Shipped.Count: > 0 } shipped })
+        {
+            return file;
+        }
+
+        var isOriginal = await _hashes.HoldsAsync(game.FullPath, game.Stamp.Size, shipped, bytes, cancellationToken).ConfigureAwait(false) ?? throw Unreadable(candidate);
+        return file with { GameContent = isOriginal ? GameContent.Original : GameContent.Altered };
     }
+
+    private static IOException Unreadable(Candidate candidate) => new($"{candidate.Path} cannot be read in the author's or the game's folder.");
 
     // A new file at the top of the author's folder whose name the game keeps in one folder only was most likely meant
     // for that folder, so it is no rename even when its content is the game's.
@@ -212,14 +260,19 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
     /// <param name="AuthorPath">Relative to the author's folder, as the author spells it.</param>
     /// <param name="FullPath">The author's file on disk.</param>
     /// <param name="Stamp">The author's file as listed.</param>
-    /// <param name="Game">The game's file at <paramref name="Path"/>; null when the game has none.</param>
-    /// <param name="Unlisted">The file at <paramref name="Path"/> that the store does not ship; null for none.</param>
-    internal sealed record Candidate(string Path, string AuthorPath, string FullPath, FileStamp Stamp, GameFile? Game, GameFile? Unlisted)
+    /// <param name="Counterpart">What the file is compared with.</param>
+    /// <param name="IsUnlisted">The counterpart is a file on this computer that the store does not ship.</param>
+    internal sealed record Candidate(string Path, string AuthorPath, string FullPath, FileStamp Stamp, Counterpart Counterpart, bool IsUnlisted)
     {
-        /// <summary>The file at the path on this computer, whoever put it there.</summary>
-        public GameFile? Local => Game ?? Unlisted;
+        /// <summary>The game's file at <see cref="Path"/>; null when the game has none.</summary>
+        public GameFile? Game => IsUnlisted ? null : Counterpart.File;
 
-        public bool SameSize => Local?.Stamp.Size == Stamp.Size;
+        /// <summary>What comparing the file hashes.</summary>
+        public IReadOnlyList<FileRead> Reads => ContentHashes.ReadsFor(FullPath, Stamp.Size, Counterpart);
+
+        /// <summary>What telling the game's file from the store's hashes, once the author's differs from both.</summary>
+        public IReadOnlyList<FileRead> GameReads =>
+            Counterpart is { File: { } file, Shipped.Count: > 0 } ? ContentHashes.ReadsFor(file.FullPath, file.Stamp.Size, Counterpart) : [];
     }
 
     /// <summary>Reports a comparison's progress, with the bytes hashed counted across its stages.</summary>
@@ -249,6 +302,10 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
         /// <summary>Reports the copy search at an author's file; every file is compared by then.</summary>
         /// <param name="file">The game path of the author's file.</param>
         public void Searching(string file) => Start(ComparisonStage.FindingCopies, file, fileCount);
+
+        /// <summary>Takes bytes that turned out to need no hashing off the total, so the bar never moves back.</summary>
+        /// <param name="bytes">How many.</param>
+        public void Skip(long bytes) => bytesTotal -= bytes;
 
         /// <summary>
         /// Reports the end with every byte done, since an author's file that could not be read leaves the game files of

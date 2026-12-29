@@ -134,6 +134,12 @@ public enum FindingKind
     /// </summary>
     RuntimeFileKept,
 
+    /// <summary>
+    /// A declared file of the game differs from the one its store ships, e.g. as the software already ran here, so the manifest would
+    /// vouch for the wrong original.
+    /// </summary>
+    RuntimeFileAltered,
+
     /// <summary>An operation patches a file the software rewrites while the game runs, which a patch cannot rely on.</summary>
     RuntimeFilePatched,
 
@@ -154,9 +160,12 @@ public enum FindingKind
 
     /// <summary>
     /// A game file the package patches, renames or deletes changed after the store last installed or updated the game, so a
-    /// fresh copy of the game most likely holds another file there.
+    /// fresh copy of the game most likely holds another file there; told only of a file whose content no list of the store names.
     /// </summary>
     ChangedAfterStoreInstall,
+
+    /// <summary>A patch is made from a game file that differs from the one its store ships, so it fits no player's file.</summary>
+    ChangedStoreFile,
 
     /// <summary>
     /// The package carries a file to a path where this computer has one that the store does not ship; it holds nothing back.
@@ -168,6 +177,12 @@ public enum FindingKind
     /// (<see cref="Comparison.ComparedFile.RepeatsUnlisted"/>); it holds nothing back.
     /// </summary>
     LeftOutNotFromStore,
+
+    /// <summary>
+    /// The package leaves out a file only because another version of the game on this computer has the same one, which no list of that
+    /// version's store confirms (<see cref="Comparison.ComparedFile.RepeatsOtherVersion"/>); it holds nothing back.
+    /// </summary>
+    LeftOutLikeOtherVersion,
 }
 
 public enum FindingSeverity
@@ -185,7 +200,7 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
         or FindingKind.WholeGameFile or FindingKind.WholeGameArchive or FindingKind.LargePatch or FindingKind.ThirdPartyTool
         or FindingKind.AddedLibrary or FindingKind.LargerThanSiteTakes or FindingKind.FormatNotOnSite or FindingKind.RuntimeWithoutCode
         or FindingKind.RuntimeCode or FindingKind.RuntimeSettings or FindingKind.ChangedAfterStoreInstall
-        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore
+        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion
         ? FindingSeverity.Warning
         : FindingSeverity.Error;
 
@@ -203,6 +218,9 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
 
     /// <summary>The third-party tool (<see cref="Rules.ThirdPartyTool.Id"/>).</summary>
     public string? ToolId { get; init; }
+
+    /// <summary>For a <see cref="FindingKind.ChangedStoreFile"/>: the file is a program of the game, which no package may carry whole.</summary>
+    public bool IsProgram { get; init; }
 
     /// <summary>The operation of the plan it is about.</summary>
     public int? OperationIndex { get; init; }

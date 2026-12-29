@@ -155,6 +155,32 @@ public sealed class RuntimePlanTests : IDisposable
             finding.Kind == FindingKind.RuntimeFileKept && finding.Path == "data/list.idx" && finding.BlocksBuild);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Refuses_a_game_file_the_software_already_changed_here_until_the_store_puts_the_original_back(bool isChosen)
+    {
+        _workspace.Shipped("data/list.idx", "the list as the store ships it");
+        _workspace.Game("data/list.idx", "the list the software rewrote!");
+        _workspace.Author("data/list.idx", "the list of the author's own game");
+        var part = isChosen
+            ? Part.WithChoice((await ReviewAsync(Part)).Entries.Single(entry => entry.File.Path == "data/list.idx"), FileChoice.Runtime)
+            : new ProjectPart
+            {
+                Mode = CreatorMode.Advanced,
+                Steps = [new CopyFileStep("tools/streamer.exe", "tools/streamer.exe")],
+                RuntimeFiles = [new RuntimeFileChoice("data/list.idx", RuntimeFileKind.ChangesGameFile)],
+            };
+
+        var changed = await PlanAsync(part);
+        _workspace.Game("data/list.idx", "the list as the store ships it");
+        var restored = await PlanAsync(part);
+
+        changed.Findings.Should().ContainSingle(finding => finding.BlocksBuild).Which.Should().Match<PlanFinding>(finding =>
+            finding.Kind == FindingKind.RuntimeFileAltered && finding.Path == "data/list.idx" && finding.RuntimeIndex == 0);
+        restored.CanBuild.Should().BeTrue();
+    }
+
     [Fact]
     public async Task Refuses_a_runtime_file_that_a_patch_changes()
     {

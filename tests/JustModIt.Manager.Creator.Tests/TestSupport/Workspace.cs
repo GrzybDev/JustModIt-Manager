@@ -49,8 +49,11 @@ internal sealed class Workspace : IDisposable
 
     public string OutputDirectory => Path.Combine(Root, "out");
 
-    /// <summary>The store's list of the game's files, as a scan names it; none until the store ships a file.</summary>
-    public IReadOnlyList<string> FileLists => _shipped.Count == 0 ? [] : [Path.Combine(Root, "1001_1.manifest")];
+    /// <summary>The store is GOG, whose list lies in the game's folder and names no sizes, rather than Steam.</summary>
+    public bool IsFromGog { get; init; }
+
+    /// <summary>The store's list of the game's files, as a scan names it; none until Steam ships a file.</summary>
+    public IReadOnlyList<string> FileLists => IsFromGog || _shipped.Count == 0 ? [] : [Path.Combine(Root, "1001_1.manifest")];
 
     /// <summary>A project of one part, with the title and version a manifest package needs.</summary>
     /// <param name="part">The part; none gives an untouched one.</param>
@@ -86,11 +89,19 @@ internal sealed class Workspace : IDisposable
 
     public string Game(string path, string content) => Game(path, Text(content));
 
-    /// <summary>Puts a file into the game that the store's list names, as the store ships it.</summary>
-    public string Shipped(string path, string content)
+    /// <summary>Puts a file into the game that the store's list names, as the store ships it, with Steam's flags of it.</summary>
+    public string Shipped(string path, string content, int flags = 0)
     {
-        _shipped.Add(new StoreListEntry(path, content));
-        File.WriteAllBytes(FileLists[0], StoreListWriter.Steam(_shipped));
+        _shipped.Add(new StoreListEntry(path, content, flags));
+        if (IsFromGog)
+        {
+            Game("goggame-1001.hashdb", StoreListWriter.Gog(_shipped));
+        }
+        else
+        {
+            File.WriteAllBytes(FileLists[0], StoreListWriter.Steam(_shipped));
+        }
+
         return Game(path, content);
     }
 

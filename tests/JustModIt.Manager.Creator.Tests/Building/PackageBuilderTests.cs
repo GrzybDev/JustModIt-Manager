@@ -66,9 +66,9 @@ public sealed class PackageBuilderTests : IDisposable
     [Fact]
     public async Task Names_what_a_whole_copy_overwrites_so_the_app_copies_only_over_that_file()
     {
-        var credits = Workspace.Bytes(4000, 21);
-        _workspace.Game("data/credits.txt", credits);
-        _workspace.Game("data/strings.pak", Workspace.Bytes(5000, 22));
+        const string Credits = "credits as the store ships them";
+        _workspace.Shipped("data/credits.txt", Credits);
+        _workspace.Shipped("data/strings.pak", "strings");
         _workspace.Author("data/credits.txt", Workspace.Bytes(4100, 23));
         _workspace.Author("data/strings.pak", Workspace.Bytes(5000, 24));
         _workspace.Author("data/fonts/extra.ttf", Workspace.Bytes(3000, 25));
@@ -84,7 +84,7 @@ public sealed class PackageBuilderTests : IDisposable
 
         await using var package = await new PackageReader().OpenAsync(result.OutputPath, TestContext.Current.CancellationToken);
         package.Steps.OfType<CopyStep>().Select(copy => (copy.Path, copy.Originals)).Should().BeEquivalentTo([
-            ("data/credits.txt", (IReadOnlyList<FileContent>?)[new FileContent(credits.Length, Convert.ToHexStringLower(SHA256.HashData(credits)))]),
+            ("data/credits.txt", (IReadOnlyList<FileContent>?)[new FileContent(Credits.Length, Convert.ToHexStringLower(SHA256.HashData(Workspace.Text(Credits))))]),
             ("data/fonts/extra.ttf", (IReadOnlyList<FileContent>?)null)]);
     }
 

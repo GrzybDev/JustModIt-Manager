@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -16,8 +17,9 @@ public enum FileDifference
     Changed,
 
     /// <summary>
-    /// The same content as the game's file, or as another version's at this path, which is no work of the author's either, or as
-    /// a file on this computer that the store does not ship (<see cref="ComparedFile.RepeatsUnlisted"/>).
+    /// The same content as the game's file, which is what the store ships where its list says it, or as another version's at this
+    /// path, which is no work of the author's either, or as a file on this computer that the store does not ship
+    /// (<see cref="ComparedFile.RepeatsUnlisted"/>).
     /// </summary>
     Identical,
 
@@ -26,6 +28,19 @@ public enum FileDifference
     /// probably removed it.
     /// </summary>
     Missing,
+}
+
+/// <summary>How a file of the game on this computer stands against what its store ships at the path.</summary>
+public enum GameContent
+{
+    /// <summary>The store's list is unknown, or it names no content for the file.</summary>
+    Unknown,
+
+    /// <summary>The very file the store ships.</summary>
+    Original,
+
+    /// <summary>Another content than the store ships, e.g. as a mod or the author's own files were put into the game.</summary>
+    Altered,
 }
 
 public sealed record ComparedFile
@@ -44,6 +59,9 @@ public sealed record ComparedFile
     /// <summary>The game's file at <see cref="Path"/>; null when the game has none.</summary>
     public GameFile? Game { get; init; }
 
+    /// <summary>What <see cref="Game"/> holds, told only for a file that <see cref="FileDifference.Changed"/> marks.</summary>
+    public GameContent GameContent { get; init; }
+
     /// <summary>The game on this computer has a file at <see cref="Path"/> that its store does not ship, so players may lack it.</summary>
     public bool IsUnlisted { get; init; }
 
@@ -52,6 +70,12 @@ public sealed record ComparedFile
     /// already, so only the author can tell whether the package needs it.
     /// </summary>
     public bool RepeatsUnlisted => IsUnlisted && Difference == FileDifference.Identical && CopyOf != Path;
+
+    /// <summary>
+    /// Another version of the game on this computer has the author's very file at <see cref="Path"/>, while its store's list is
+    /// unknown and this version's is not: it may be that version's own file or the author's, put there by hand, so only the author can tell.
+    /// </summary>
+    public bool RepeatsOtherVersion { get; init; }
 
     /// <summary>
     /// A game file, of this version or another, with the same content as the author's file, which a package must not carry;
@@ -118,6 +142,9 @@ public sealed class FolderComparison
     private readonly ConcurrentDictionary<string, bool> _elf = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, VersionDescription?> _descriptions = new(StringComparer.Ordinal);
 
+    // Lazy, so a pass waits for the hash an earlier one is still making instead of reading a large file again beside it.
+    private readonly ConcurrentDictionary<string, Lazy<GameContent>> _contents = new(StringComparer.Ordinal);
+
     /// <summary>Holds the result of a comparison.</summary>
     /// <param name="gameDirectory">The game folder, canonical.</param>
     /// <param name="authorDirectory">The author's folder, canonical.</param>
@@ -159,6 +186,13 @@ public sealed class FolderComparison
     /// <param name="path">Relative to the author's folder or else a project path, in any letter case.</param>
     public ComparedFile? FindAuthorFile(string path) => _byAuthorPath.GetValueOrDefault(path) ?? _byPath.GetValueOrDefault(path);
 
+    /// <summary>How a game's file stands against the store's; one the comparison did not tell is hashed, once for every plan pass over it.</summary>
+    /// <param name="file">A file of <see cref="Game"/>.</param>
+    /// <returns>Unknown also for a file that cannot be read.</returns>
+    internal GameContent ContentOf(GameFile file) =>
+        _byPath.GetValueOrDefault(file.Path)?.GameContent is { } told and not GameContent.Unknown ? told
+        : _contents.GetOrAdd(file.FullPath, _ => new Lazy<GameContent>(() => ReadContent(file))).Value;
+
     /// <summary>
     /// Whether an author's or a game's file is an ELF image, a native program on Linux, which only its header tells from a data
     /// file, since Steam leaves every game file executable. The hosting rules ask only about a path without an extension.
@@ -174,6 +208,31 @@ public sealed class FolderComparison
     /// <param name="fullPath">The file on disk.</param>
     /// <returns>Null for a file without a description and for one that cannot be read.</returns>
     internal VersionDescription? DescriptionOf(string fullPath) => _descriptions.GetOrAdd(fullPath, ReadDescription);
+
+    private GameContent ReadContent(GameFile file)
+    {
+        var store = Game.CounterpartAt(file.Path);
+        if (store.Shipped.Count == 0)
+        {
+            return GameContent.Unknown;
+        }
+
+        if (!store.MayHold(file.Stamp.Size))
+        {
+            return GameContent.Altered;
+        }
+
+        try
+        {
+            using var stream = _fileSystem.OpenRead(file.FullPath, FileShare.Read);
+            var hash = Convert.ToHexString(CryptographicOperations.HashData(store.Shipped[0].Algorithm, stream));
+            return store.Shipped.Any(content => FileHash.Matches(hash, content.Hash)) ? GameContent.Original : GameContent.Altered;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return GameContent.Unknown;
+        }
+    }
 
     private static VersionDescription? ReadDescription(string fullPath)
     {

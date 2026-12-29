@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Library.StoreFiles;
@@ -30,6 +31,18 @@ public readonly record struct FileStamp(long Size, DateTimeOffset LastWriteTime)
 /// <param name="Stamp">The file as listed.</param>
 public sealed record GameFile(string Path, string FullPath, FileStamp Stamp);
 
+/// <summary>What a file is set against at a path of the game: what the store ships there, as far as its list says, else the file on this computer.</summary>
+/// <param name="File">The file on this computer; null when there is none.</param>
+/// <param name="Shipped">Each content the store ships there; empty while that is unknown.</param>
+internal readonly record struct Counterpart(GameFile? File, ValueList<StoreFileContent> Shipped)
+{
+    /// <summary>Whether a file of a size may hold the content, which only its hash then tells.</summary>
+    /// <param name="size">In bytes.</param>
+    public bool MayHold(long size) => Shipped.Count > 0
+        ? Shipped.Any(content => content.Size is not { } shipped || shipped == size)
+        : File?.Stamp.Size == size;
+}
+
 /// <summary>
 /// The game folder listed once for its comparisons, so every lookup agrees on what the game holds, ignoring letter case like
 /// Windows and returning the game's spelling, which a package needs on case-sensitive file systems. With the store's list of
@@ -49,7 +62,7 @@ public sealed class GameIndex
 
     // Only a case-sensitive file system lists two spellings of one path, which Windows and Wine take for one.
     private readonly Dictionary<string, (string First, string Second)> _twins = new(PackagePath.Comparer);
-    private Dictionary<long, List<GameFile>>? _bySize;
+    private Dictionary<long, List<Counterpart>>? _bySize;
     private Dictionary<string, List<GameFile>>? _byDirectory;
     private ILookup<string, string>? _byName;
 
@@ -154,6 +167,11 @@ public sealed class GameIndex
     public bool TryGetUnlisted(string path, [NotNullWhen(true)] out GameFile? file) =>
         _unlisted.TryGetValue(path, out file);
 
+    /// <summary>The game's own file at a path in any letter case, without one the store does not ship.</summary>
+    /// <param name="path">Game-relative.</param>
+    internal Counterpart CounterpartAt(string path) =>
+        new(_files.GetValueOrDefault(path), StoreFiles?.Files.GetValueOrDefault(Layout.ToGame(path)) ?? default);
+
     /// <summary>Whether the game has a folder at the path.</summary>
     /// <param name="path">Game-relative; empty for the game's root.</param>
     public bool IsDirectory(string path) => path.Length == 0 || _directories.ContainsKey(path);
@@ -206,13 +224,27 @@ public sealed class GameIndex
         return null;
     }
 
-    /// <summary>The game files of a size.</summary>
+    /// <summary>
+    /// The game files on this computer that have a size as the store ships them, or as they are here where its list names no content;
+    /// those it names without a size are in <see cref="WithoutSize"/>.
+    /// </summary>
     /// <param name="size">In bytes.</param>
-    internal IReadOnlyList<GameFile> WithSize(long size)
+    internal IReadOnlyList<Counterpart> WithSize(long size)
     {
-        _bySize ??= _files.Values.GroupBy(file => file.Stamp.Size).ToDictionary(group => group.Key, group => group.ToList());
+        _bySize ??= _files.Values.Select(file => CounterpartAt(file.Path))
+            .SelectMany(file => (file.Shipped.Count == 0 ? [file.File!.Stamp.Size] : file.Shipped.Select(content => content.Size).OfType<long>().Distinct())
+                .Select(shipped => (Size: shipped, File: file)))
+            .GroupBy(sized => sized.Size, sized => sized.File)
+            .ToDictionary(group => group.Key, group => group.ToList());
         return _bySize.TryGetValue(size, out var files) ? files : [];
     }
+
+    /// <summary>
+    /// The game files on this computer whose contents the store's list names by their hashes alone, since the size here says nothing of
+    /// a file that was changed.
+    /// </summary>
+    internal IEnumerable<Counterpart> WithoutSize() =>
+        _files.Values.Select(file => CounterpartAt(file.Path)).Where(file => file.Shipped.Any(content => content.Size is null));
 
     /// <summary>The game files directly in a folder.</summary>
     /// <param name="directory">Game-relative; empty for the game's root.</param>

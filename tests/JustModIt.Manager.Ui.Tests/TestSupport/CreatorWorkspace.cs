@@ -57,10 +57,13 @@ public sealed class CreatorWorkspace : IDisposable
     public void ListFiles(params string[] unlisted)
     {
         _fileLists = [Path.Combine(Root, "5101_1.manifest")];
-        File.WriteAllBytes(_fileLists[0], StoreListWriter.Steam(Directory.EnumerateFiles(GameFolder, "*", SearchOption.AllDirectories)
-            .Select(file => new StoreListEntry(Path.GetRelativePath(GameFolder, file).Replace('\\', '/'), File.ReadAllText(file)))
-            .Where(file => !unlisted.Contains(file.Path))));
+        File.WriteAllBytes(_fileLists[0], StoreListWriter.Steam(FilesOf(GameFolder).Where(file => !unlisted.Contains(file.Path))));
     }
+
+    /// <summary>Puts GOG's list of the files a copy of the game holds now into the copy's folder.</summary>
+    /// <param name="copy">The copy, as GOG reports it.</param>
+    public static void ListFiles(DetectedGameEntry copy) =>
+        File.WriteAllBytes(Path.Combine(copy.Game.InstallDirectory, $"goggame-{copy.Key.StoreGameId}.hashdb"), StoreListWriter.Gog([.. FilesOf(copy.Game.InstallDirectory)]));
 
     /// <summary>Lantern Isle as another store reports it, in a folder of its own holding the same files.</summary>
     public DetectedGameEntry CopyOfLantern(GameKey key)
@@ -171,6 +174,9 @@ public sealed class CreatorWorkspace : IDisposable
 
     private static DetectedGameView View(string folder, GameInstallState state) =>
         new() { InstallDirectory = folder, LibraryId = "library", State = state, BuildId = "18001", CanLaunch = true };
+
+    private static IEnumerable<StoreListEntry> FilesOf(string folder) => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+        .Select(file => new StoreListEntry(Path.GetRelativePath(folder, file).Replace('\\', '/'), File.ReadAllText(file)));
 
     private static string Write(string folder, string path, string content)
     {

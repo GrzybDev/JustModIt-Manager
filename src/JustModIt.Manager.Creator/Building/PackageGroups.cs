@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.IO;
@@ -44,7 +45,7 @@ public static class PackageGroups
             var bytes = new InlineProgress<long>(read =>
                 progress.Report(new BuildProgress(BuildStage.HashingOriginal, patch.Path, index + 1, patches.Count, done += read, bytesTotal)));
             // An original that cannot be read proves nothing, so its version stays apart and the build names the file.
-            held[original.FullPath] = await hashes.TryHashAsync(original.FullPath, original.Stamp.Size, bytes, cancellationToken).ConfigureAwait(false)
+            held[original.FullPath] = await hashes.TryHashAsync(new FileRead(original.FullPath, original.Stamp.Size, HashAlgorithmName.SHA256), bytes, cancellationToken).ConfigureAwait(false)
                 ?? original.FullPath;
         }
 
@@ -59,7 +60,7 @@ public static class PackageGroups
     // A manifest names every version's content of a file the software changes or a copy overwrites, at most so many.
     private static bool NamesOriginals(PackagePlan plan) =>
         plan.RuntimeFiles.Any(file => file.GameFile is not null)
-        || (plan.Format.Kind == PackageKind.Manifest && plan.Operations.Any(operation => operation is { Kind: OperationKind.Copy, Replaces: not null }));
+        || (plan.Format.Kind == PackageKind.Manifest && plan.Operations.Any(operation => operation.ReplacesOriginal));
 
     private static IEnumerable<PlannedOperation> Patches(PackagePlan plan) =>
         plan.Operations.Where(operation => operation.Kind == OperationKind.Patch);

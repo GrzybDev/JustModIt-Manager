@@ -13,7 +13,7 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 /// <summary>What a hosting rule says about the package, with what the author can do about it.</summary>
 public enum RuleKind
 {
-    /// <summary>The site does not take the package with it; the file has to go.</summary>
+    /// <summary>No package goes out with it: a file the site does not take has to go, or a changed game file to be put back.</summary>
     Error,
 
     /// <summary>A warning the author may accept.</summary>
@@ -37,7 +37,7 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsTool), nameof(IsLibrary), nameof(IsLibraryGroup), nameof(NeedsNotice),
-        nameof(OffersNotice), nameof(CanRemoveNotice), nameof(HasActions))]
+        nameof(OffersNotice), nameof(CanRemoveNotice), nameof(HasActions), nameof(CanAnswerEach), nameof(IncludeText))]
     public partial RuleKind Kind { get; set; }
 
     public bool IsError => Kind == RuleKind.Error;
@@ -67,7 +67,7 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     /// <summary>The files that share the row's answer, such as the libraries of one folder; empty for a row of one file.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGroup), nameof(IsLibraryGroup), nameof(OffersNotice), nameof(IsSingleLibrary), nameof(AcceptText), nameof(ExcludeText),
-        nameof(IncludeText))]
+        nameof(IncludeText), nameof(CanAnswerEach))]
     public partial IReadOnlyList<string> Members { get; set; } = [];
 
     /// <summary>What each of <see cref="Members"/> is: whose code a library is, or a file's size.</summary>
@@ -86,7 +86,8 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
 
     public string ExcludeText => IsGroup ? Strings.Creator_ExcludeAll : Strings.Creator_Exclude;
 
-    public string IncludeText => IsGroup ? Strings.Creator_IncludeAll : Strings.Creator_Include;
+    // A file in error is in the package already, as a patch that a whole copy replaces.
+    public string IncludeText => IsError ? Strings.Creator_IncludeWhole : IsGroup ? Strings.Creator_IncludeAll : Strings.Creator_Include;
 
     /// <summary>A library of its own row, which the author may give to a tool.</summary>
     public bool IsSingleLibrary => IsLibrary && !IsGroup;
@@ -117,15 +118,22 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
 
     /// <summary>The row can leave the file out, as the findings' operations offer it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasActions))]
+    [NotifyPropertyChangedFor(nameof(HasActions), nameof(CanAnswerEach))]
     public partial bool CanExclude { get; set; }
 
-    /// <summary>The package leaves the row's files out, and the row can put them in.</summary>
+    /// <summary>The row can put its files into the package whole: those it leaves out, or those a patch cannot be made for.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasActions))]
+    [NotifyPropertyChangedFor(nameof(HasActions), nameof(CanAnswerEach))]
     public partial bool CanInclude { get; set; }
 
-    public bool HasActions => CanExclude || CanInclude || IsAccept;
+    /// <summary>The store's check of the files puts the row's files back.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActions))]
+    public partial bool OffersStoreCheck { get; set; }
+
+    public bool HasActions => CanExclude || CanInclude || IsAccept || OffersStoreCheck;
+
+    public bool CanAnswerEach => IsGroup && (CanExclude || CanInclude || IsAccept);
 
     [ObservableProperty]
     public partial bool IsAccepted { get; set; }

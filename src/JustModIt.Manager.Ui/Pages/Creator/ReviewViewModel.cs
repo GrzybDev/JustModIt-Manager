@@ -55,6 +55,16 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
 
     public bool HasProblems => Problems.Count > 0;
 
+    /// <summary>
+    /// That nobody can tell whether the package's patches are made from the store's files, as the store's list of them is not on
+    /// this computer; empty while it is, or while the package patches nothing.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LacksStoreList))]
+    public partial string NoStoreList { get; private set; } = "";
+
+    public bool LacksStoreList => NoStoreList.Length > 0;
+
     public void Dispose() => _session.PropertyChanged -= OnSessionChanged;
 
     private async Task<string?> PickGameFileAsync()
@@ -122,6 +132,9 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         Counts = CreatorWording.Counts(plan.Operations, IsAdvanced, excluded);
         Problems = [.. plan.Findings.Where(finding => finding.OperationIndex is null && finding.RuntimeIndex is null && !IsHosting(finding.Kind)
             && !IsMetadata(finding.Kind) && finding.Kind != FindingKind.RuntimeWithoutCode).Select(Line)];
+        NoStoreList = comparison.Game.StoreFiles is null && plan.Operations.Any(operation => operation.Kind == OperationKind.Patch)
+            ? Text.Format(Strings.Creator_NoStoreList, ("store", _page.GameStoreName), ("storeId", CheckStore))
+            : "";
         List<string> identical = [.. review.Entries.Where(entry => entry is { File.Difference: FileDifference.Identical, Choice: FileChoice.Skip }).Select(entry => entry.File.Path)];
         if (!identical.SequenceEqual(IdenticalFiles, StringComparer.Ordinal))
         {
@@ -135,16 +148,20 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         new(CreatorWording.Finding(finding), finding.Severity == FindingSeverity.Error ? Tone.Danger : finding.IsAcknowledged ? Tone.Success : Tone.Warning,
             finding.AcknowledgementKey, finding.IsAcknowledged);
 
-    /// <summary>Whether a finding stands among the site's hosting rules rather than beside the operation or the package it is about.</summary>
+    /// <summary>Whether a finding stands among the rules rather than beside the operation or the package it is about.</summary>
     /// <param name="kind">The finding's kind.</param>
     internal static bool IsHosting(FindingKind kind) => kind is FindingKind.StoreLibrary or FindingKind.CircumventionFile
         or FindingKind.CopyOfGameFile or FindingKind.WholeGameExecutable or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
         or FindingKind.ThirdPartyTool or FindingKind.AddedLibrary or FindingKind.RuntimeCode
-        or FindingKind.RuntimeSettings or FindingKind.RuntimeSave || IsInformation(kind);
+        or FindingKind.RuntimeSettings or FindingKind.RuntimeSave or FindingKind.ChangedStoreFile || IsInformation(kind);
 
     /// <summary>Whether a finding among the rules only tells the author something, with nothing to fix, answer or accept.</summary>
     /// <param name="kind">The finding's kind.</param>
-    internal static bool IsInformation(FindingKind kind) => kind is FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore;
+    internal static bool IsInformation(FindingKind kind) => kind == FindingKind.NotFromStore || IsLeftOut(kind);
+
+    /// <summary>Whether a finding tells of a file the package leaves out until the author puts it in.</summary>
+    /// <param name="kind">The finding's kind.</param>
+    private static bool IsLeftOut(FindingKind kind) => kind is FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion;
 
     /// <summary>Whether a finding is about the package's metadata, which its last step asks for.</summary>
     /// <param name="kind">The finding's kind.</param>

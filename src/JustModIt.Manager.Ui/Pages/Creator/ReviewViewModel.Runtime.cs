@@ -209,7 +209,7 @@ public sealed partial class ReviewViewModel
         }
 
         row.HasProblem = findings.Any(finding => finding.BlocksBuild);
-        row.OffersFixes = findings.Any(finding => finding.Kind is FindingKind.RuntimeFileInGame or FindingKind.RuntimeFileKept);
+        row.OffersFixes = findings.Any(finding => finding.Kind is FindingKind.RuntimeFileInGame or FindingKind.RuntimeFileKept or FindingKind.RuntimeFileAltered);
         row.Suggestion = suggestion;
         row.SuggestionText = suggestion.Length == 0 ? ""
             : Text.Format(Strings.Creator_FixPath, ("name", PackagePath.Comparer.Equals(CreatorWording.FolderOf(file.Path),

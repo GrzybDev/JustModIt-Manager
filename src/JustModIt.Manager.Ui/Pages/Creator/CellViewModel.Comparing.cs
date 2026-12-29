@@ -131,7 +131,7 @@ public sealed partial class CellViewModel
             && comparison.Files.All(file => file is { Difference: FileDifference.Identical, RepeatsUnlisted: false }))
         {
             (NothingTitle, NothingText) = identical.Count > 0
-                ? (Strings.Creator_NothingTitle, Strings.Creator_Nothing)
+                ? (Strings.Creator_NothingTitle, Text.Format(Strings.Creator_Nothing, ("hasList", comparison.Game.StoreFiles is null ? "false" : "true")))
                 : (Strings.Creator_EmptyFolderTitle, Strings.Creator_EmptyFolder);
             Show(CellState.NothingToPackage);
         }

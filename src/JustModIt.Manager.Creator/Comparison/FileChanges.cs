@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Security.Cryptography;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Packages;
@@ -93,7 +94,7 @@ public readonly record struct FileChanges(int Changed, int Added, int Removed)
             {
                 // Only the files the build carried have a hash; any other under a new stamp counts as changed.
                 if (read.Sha256 is { } hash
-                    && await hashes.TryHashAsync(comparison.AuthorFullPath(file.AuthorPath!), stamp.Size, null, cancellationToken).ConfigureAwait(false) is { } now
+                    && await hashes.TryHashAsync(new FileRead(comparison.AuthorFullPath(file.AuthorPath!), stamp.Size, HashAlgorithmName.SHA256), null, cancellationToken).ConfigureAwait(false) is { } now
                     && FileHash.Matches(now, hash))
                 {
                     restamped[file.AuthorPath!] = read with { LastWriteTime = stamp.LastWriteTime };

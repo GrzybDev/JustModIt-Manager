@@ -358,6 +358,66 @@ public sealed class SimplePlanTests : IDisposable
     }
 
     [Fact]
+    public async Task A_patch_from_a_file_that_is_not_the_stores_is_refused_until_the_file_goes_in_whole()
+    {
+        var installed = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        _workspace.Shipped("data/strings.bin", "original strings");
+        File.SetLastWriteTimeUtc(_workspace.Game("data/strings.bin", "customized strings"), installed.AddDays(3).UtcDateTime);
+        File.SetLastWriteTimeUtc(_workspace.Shipped("data/late.bin", "written late by the store"), installed.AddDays(3).UtcDateTime);
+        _workspace.Shipped("user/settings.ini", "", flags: 1);
+        File.SetLastWriteTimeUtc(_workspace.Game("user/settings.ini", "a player's settings"), installed.AddDays(3).UtcDateTime);
+        _workspace.Author("data/strings.bin", "customized strings");
+        _workspace.Author("data/late.bin", "customized");
+        _workspace.Author("user/settings.ini", "customized settings");
+        var comparison = await _workspace.CompareAsync();
+        CreatorReview Review(ProjectPart part) => CreatorPlanner.Plan(comparison, Workspace.Project(part), part, Workspace.Version, Workspace.Options, storeUpdatedAt: installed);
+
+        var patched = Review(Part);
+        var whole = Review(patched.Entries.Aggregate(Part, (part, entry) => part.WithChoice(entry, FileChoice.Copy))).Plan;
+
+        patched.Plan.Findings.Select(finding => (finding.Kind, finding.Path, finding.BlocksBuild, finding.AcknowledgementKey is null)).Should().Equal(
+            [(FindingKind.ChangedAfterStoreInstall, "user/settings.ini", true, false), (FindingKind.ChangedStoreFile, "data/strings.bin", true, true)],
+            "the list tells an original from a changed file, so a date says something only of a file each player has another content of");
+        whole.Findings.Should().OnlyContain(finding => finding.Kind == FindingKind.WholeGameArchive || finding.Kind == FindingKind.WholeGameFile);
+        whole.Operations.Select(operation => (operation.Path, operation.ReplacesOriginal)).Should().Equal(
+            ("data/late.bin", true), ("data/strings.bin", false), ("user/settings.ini", false));
+    }
+
+    [Fact]
+    public async Task A_file_only_an_unconfirmed_version_has_too_stays_out_until_the_author_puts_it_in()
+    {
+        using var other = new Workspace();
+        string library = new('o', 4096), proxy = new('p', 2048);
+        _workspace.Shipped("data/strings.bin", "original strings");
+        _workspace.Shipped("bin/lang.dll", library);
+        _workspace.Game("mods/voices.pak", "voices of the mod");
+        // The author tried the files out by hand in the other version, whose store's list is not here.
+        foreach (var write in new Func<string, string, string>[] { _workspace.Author, other.Game })
+        {
+            write("data/strings.bin", "customized strings");
+            write("data/credits.txt", "the author's credits");
+            write("bin/lang.dll", proxy);
+            write("bin/lang_o.dll", library);
+            write("mods/voices.pak", "voices of the mod");
+        }
+
+        var comparison = await _workspace.CompareAsync(other: other);
+        CreatorReview Review(ProjectPart part) => CreatorPlanner.Plan(comparison, Workspace.Project(part), part, Workspace.Version, Workspace.Options);
+        var left = Review(Part);
+        var included = Review(left.Entries.Aggregate(Part, (part, entry) => part.WithChoice(entry, entry.Choices[1])));
+
+        left.Plan.Operations.Should().BeEmpty();
+        left.Plan.Findings.Where(finding => finding.Kind != FindingKind.EmptyPackage).Select(finding => (finding.Kind, finding.Path, finding.BlocksBuild)).Should().Equal(
+            (FindingKind.LeftOutLikeOtherVersion, "bin/lang.dll", false), (FindingKind.LeftOutLikeOtherVersion, "bin/lang_o.dll", false),
+            (FindingKind.LeftOutLikeOtherVersion, "data/credits.txt", false), (FindingKind.LeftOutLikeOtherVersion, "data/strings.bin", false),
+            (FindingKind.LeftOutNotFromStore, "mods/voices.pak", false));
+        included.Plan.Operations.Select(operation => (operation.Kind, operation.Path)).Should().Equal(
+            (OperationKind.Rename, "bin/lang_o.dll"), (OperationKind.Copy, "bin/lang.dll"), (OperationKind.Copy, "data/credits.txt"),
+            (OperationKind.Patch, "data/strings.bin"), (OperationKind.Copy, "mods/voices.pak"));
+        included.Plan.Findings.Should().NotContain(finding => finding.Kind == FindingKind.LeftOutLikeOtherVersion || finding.Kind == FindingKind.LeftOutNotFromStore);
+    }
+
+    [Fact]
     public async Task A_copy_of_a_game_file_the_author_already_put_into_the_game_is_told_and_refused_once_it_goes_in()
     {
         string font = new('f', 4096);

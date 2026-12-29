@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:ui="using:JustModIt.Manager.Ui.Controls"
+             xmlns:theme="using:JustModIt.Manager.Ui.Theme"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.StoreCheckButton"
+             x:DataType="creator:ReviewViewModel"
+             IsVisible="{Binding CanCheckFiles}">
+  <Button Classes="outline fixAction" HorizontalAlignment="Left" VerticalAlignment="Stretch" Height="NaN" MinHeight="32" Padding="14,6"
+          AutomationProperties.Name="{Binding CheckFilesLabel}" Command="{Binding CheckFilesCommand}">
+    <!-- A grid, so the label wraps in the narrow column beside a table rather than being cut. -->
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+      <ui:StoreIcon Store="{Binding CheckStore}" Width="16" Height="16" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Text="{Binding CheckFilesLabel}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <ui:Icon Grid.Column="2" Data="{x:Static theme:Icons.ArrowUpRight}" Width="14" Height="14" VerticalAlignment="Center"
+               Foreground="{StaticResource TextSecondaryBrush}" />
+    </Grid>
+  </Button>
+</UserControl>

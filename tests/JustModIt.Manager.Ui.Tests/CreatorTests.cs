@@ -353,7 +353,12 @@ public sealed class CreatorTests : IDisposable
         step.NothingTitle.Should().Be(Strings.Creator_NothingTitle);
         step.IdenticalFiles.Should().Equal("data/strings.bin");
         ui.Page().CanBuild.Should().BeFalse();
+        step.NothingText.Should().Contain("wgrano już ręcznie", "without the store's list the game may hold the author's own files");
         await ui.RenderAsync("creator-identical");
+
+        _work.ListFiles();
+        ui.Window.Activate();
+        await UiHarness.WaitUntilAsync(() => step.HasNothingToPackage && step.NothingText == "Paczka byłaby pusta, bo w folderze są tylko niezmienione pliki gry.");
     }
 
     [AvaloniaFact]

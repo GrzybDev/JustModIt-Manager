@@ -167,6 +167,47 @@ public sealed class InstallRoundTripTests : IDisposable
     }
 
     [Fact]
+    public async Task Files_the_author_already_copied_into_the_game_are_packaged_once_the_store_put_the_originals_back()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var author = new Workspace();
+        using var player = new Workspace();
+        string original = new('o', 5000), proxy = new('p', 3000);
+        foreach (var workspace in new[] { author, player })
+        {
+            workspace.Shipped("LanternIsle.exe", "exe");
+            workspace.Shipped("data/strings.txt", "original strings");
+            workspace.Shipped("bin/lang.dll", original);
+        }
+
+        foreach (var write in new Func<string, string, string>[] { author.Author, author.Game })
+        {
+            write("data/strings.txt", "customized strings");
+            write("bin/lang.dll", proxy);
+            write("bin/lang_o.dll", original);
+        }
+
+        var refused = (await author.ReviewAsync(Workspace.Project())).Plan;
+        author.Game("data/strings.txt", "original strings");
+        var plan = (await author.ReviewAsync(Workspace.Project())).Plan;
+        var built = await new PackageBuilder(new XDelta3Patcher(), Workspace.Options).BuildAsync(plan,
+            new BuildRequest { OutputPath = author.Output("example.examplemod"), Game = Workspace.Installed(plan.GameDirectory, Key, "100") }, progress: null, token);
+        var before = Snapshot(player);
+        var game = Workspace.Installed(player.GameDirectory, Key, "100");
+        await using var engine = Engine(game, player);
+        var installed = await engine.InstallAsync(new InstallRequest(game, built.OutputPath, BackupChoice.GameFolder), progress: null, token);
+
+        refused.Findings.Should().ContainSingle(finding => finding.BlocksBuild).Which.Should().Match<PlanFinding>(finding =>
+            finding.Kind == FindingKind.ChangedStoreFile && finding.Path == "data/strings.txt");
+        plan.Operations.Select(operation => (operation.Kind, operation.From, operation.Path)).Should().Equal(
+            (OperationKind.Rename, "bin/lang.dll", "bin/lang_o.dll"), (OperationKind.Copy, null, "bin/lang.dll"), (OperationKind.Patch, null, "data/strings.txt"));
+        installed.Warnings.Should().BeEmpty();
+        Snapshot(player).Should().BeEquivalentTo(Snapshot(author.AuthorDirectory).Append(KeyValuePair.Create("LanternIsle.exe", before["LanternIsle.exe"])));
+        await engine.UninstallAsync(installed.Record.Id, replacedBy: null, progress: null, token);
+        Snapshot(player).Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
     public async Task Each_version_installs_byte_for_byte_in_its_own_layout()
     {
         var token = TestContext.Current.CancellationToken;
@@ -341,10 +382,12 @@ public sealed class InstallRoundTripTests : IDisposable
 
     private Dictionary<string, string> Snapshot() => Snapshot(_workspace);
 
-    private static Dictionary<string, string> Snapshot(Workspace workspace) =>
-        Directory.EnumerateFiles(workspace.GameDirectory, "*", SearchOption.AllDirectories)
-            .Where(file => !Path.GetRelativePath(workspace.GameDirectory, file).StartsWith(Workspace.HiddenFolderName, StringComparison.Ordinal))
-            .ToDictionary(file => Path.GetRelativePath(workspace.GameDirectory, file), file => Convert.ToHexString(File.ReadAllBytes(file)));
+    private static Dictionary<string, string> Snapshot(Workspace workspace) => Snapshot(workspace.GameDirectory);
+
+    private static Dictionary<string, string> Snapshot(string folder) =>
+        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+            .Where(file => !Path.GetRelativePath(folder, file).StartsWith(Workspace.HiddenFolderName, StringComparison.Ordinal))
+            .ToDictionary(file => Path.GetRelativePath(folder, file), file => Convert.ToHexString(File.ReadAllBytes(file)));
 
     private sealed class FixedProbe(InstalledGame game) : IGameProbe
     {

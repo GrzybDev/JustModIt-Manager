@@ -49,6 +49,9 @@
           <ContentControl Margin="0,10,0,0" Content="{Binding Files}" ContentTemplate="{StaticResource FoldedFiles}"
                           IsVisible="{Binding Files, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <WrapPanel Margin="0,12,0,0" ItemSpacing="18" LineSpacing="6" IsVisible="{Binding HasActions}">
+            <Panel IsVisible="{Binding OffersStoreCheck}">
+              <creator:StoreCheckButton MinHeight="36" DataContext="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext)}" />
+            </Panel>
             <Button Classes="outline headerAction wrapping exclude" IsVisible="{Binding CanExclude}"
                     Content="{Binding ExcludeText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.CircleMinus}"
                     Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).ExcludeRuleCommand}"
@@ -72,7 +75,7 @@
                         CommandParameter="{Binding}" />
               </StackPanel>
             </Panel>
-            <Button Classes="link answerEach" FontSize="13" IsVisible="{Binding IsGroup}" VerticalAlignment="Center"
+            <Button Classes="link answerEach" FontSize="13" IsVisible="{Binding CanAnswerEach}" VerticalAlignment="Center"
                     Content="{x:Static loc:Strings.Creator_AnswerEachFile}" ui:ButtonAssist.Icon="{x:Static theme:Icons.ListChecks}"
                     Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).AnswerEachCommand}"
                     CommandParameter="{Binding}" />
@@ -80,7 +83,7 @@
           <WrapPanel Margin="0,12,0,0" IsVisible="{Binding IsLibrary}" ItemSpacing="10" LineSpacing="8">
             <TextBlock Classes="rowText" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
                        Text="{x:Static loc:Strings.Creator_LibraryQuestion}" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
               <RadioButton Theme="{StaticResource ChoicePill}" Content="{x:Static loc:Strings.Creator_LibraryOwnCode}"
                            IsChecked="{Binding !IsThirdParty, Mode=OneWay}" GroupName="{Binding Key}"
                            Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).MarkOwnCodeCommand}"
@@ -89,7 +92,7 @@
                            IsChecked="{Binding IsThirdParty, Mode=OneWay}" GroupName="{Binding Key}"
                            Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).MarkThirdPartyCommand}"
                            CommandParameter="{Binding}" />
-            </StackPanel>
+            </WrapPanel>
           </WrapPanel>
           <WrapPanel Margin="0,10,0,0" ItemSpacing="18" LineSpacing="6" IsVisible="{Binding IsLibrary}">
             <Button Classes="link" FontSize="13" IsVisible="{Binding OffersNotice}"
@@ -166,7 +169,7 @@
             <ui:Icon Data="{x:Static theme:Icons.ShieldCheck}" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_RulesTitle}" />
+            <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_RulesTitle}" TextWrapping="Wrap" />
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_RulesLead}" />
           </StackPanel>
           <Border Grid.Column="2" Classes="kind" VerticalAlignment="Center"

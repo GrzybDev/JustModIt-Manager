@@ -94,5 +94,8 @@ public sealed record PlannedOperation
     /// <summary>The game file whose content a copy overwrites; null when the path is new or a rename freed it.</summary>
     public GameFile? Replaces { get; init; }
 
+    /// <summary>The store's list confirms <see cref="Replaces"/> as the file it ships, so players have the same one.</summary>
+    public bool ReplacesOriginal { get; init; }
+
     public bool HasPayload => Kind is OperationKind.Copy or OperationKind.Patch;
 }

@@ -170,7 +170,7 @@ public sealed partial class ReviewViewModel
         }
 
         var refused = plan.Findings.Where(finding => finding.OperationIndex is not null && IsHosting(finding.Kind)
-            && finding.Severity == FindingSeverity.Error).Select(finding => finding.OperationIndex!.Value).ToHashSet();
+            && finding.Kind != FindingKind.ChangedStoreFile && finding.Severity == FindingSeverity.Error).Select(finding => finding.OperationIndex!.Value).ToHashSet();
         var keys = new RowKeys();
         var rows = new List<IReviewRow>();
         for (var i = 0; i < operations.Count;)

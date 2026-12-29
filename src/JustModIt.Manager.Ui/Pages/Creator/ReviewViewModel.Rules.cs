@@ -58,20 +58,22 @@ public sealed partial class ReviewViewModel
         }
 
         ChooseAll(rule.Findings.Select(finding => RowOf(finding)?.Entry).OfType<ReviewEntry>()
-            .Where(entry => entry.Choices.Contains(FileChoice.Skip)), FileChoice.Skip);
+            .Where(entry => entry.Choices.Contains(FileChoice.Skip)), _ => FileChoice.Skip);
     }
 
+    // A file left out goes in the way the comparison proposes, e.g. as a patch, and one whose patch would not work goes in whole.
     [RelayCommand]
     private void IncludeRule(RuleRow rule)
     {
-        var paths = rule.Findings.Select(finding => finding.Path).ToHashSet(PackagePath.Comparer);
-        ChooseAll(_session.Review?.Entries.Where(entry => paths.Contains(entry.File.Path)) ?? [], FileChoice.Copy);
+        var paths = rule.Findings.Where(finding => !finding.IsProgram).Select(finding => finding.Path).ToHashSet(PackagePath.Comparer);
+        ChooseAll(_session.Review?.Entries.Where(entry => paths.Contains(entry.File.Path)) ?? [],
+            entry => entry.DefaultChoice == FileChoice.Skip ? entry.Choices[1] : FileChoice.Copy);
     }
 
-    private void ChooseAll(IEnumerable<ReviewEntry> entries, FileChoice choice)
+    private void ChooseAll(IEnumerable<ReviewEntry> entries, Func<ReviewEntry, FileChoice> choose)
     {
         List<ReviewEntry> chosen = [.. entries];
-        _session.ChangePart(part => chosen.Aggregate(part, (changed, entry) => changed.WithChoice(entry, choice)));
+        _session.ChangePart(part => chosen.Aggregate(part, (changed, entry) => changed.WithChoice(entry, choose(entry))));
     }
 
     [RelayCommand]
@@ -210,7 +212,8 @@ public sealed partial class ReviewViewModel
     {
         FindingKind.AddedLibrary when finding.AcknowledgementKey is null => CreatorWording.FolderOf(finding.Path!),
         FindingKind.CopyOfGameFile or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
-            or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore => finding.Kind.ToString(),
+            or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion
+            or FindingKind.ChangedStoreFile => finding.Kind.ToString(),
         _ => null,
     };
 
@@ -267,7 +270,7 @@ public sealed partial class ReviewViewModel
             : [.. carried.Paths.Where(path => !CreatorWording.IsInFolderOf(tool, carried, path))
                 .Select(path => new ToolFile(path, Text.Format(Strings.Creator_FileOfTool, ("file", path), ("tool", tool.Name))))];
         ShowMembers(row, [.. findings.DistinctBy(found => found.Path, PackagePath.Comparer)]);
-        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()), ("count", Math.Max(row.Members.Count, 1)));
+        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()), ("count", Math.Max(row.Members.Count, 1)), ("storeId", CheckStore));
         row.Tone = kind == RuleKind.Error ? Tone.Danger
             : kind == RuleKind.Information ? Tone.Info
             : blocks ? Tone.Warning
@@ -277,8 +280,10 @@ public sealed partial class ReviewViewModel
             : kind == RuleKind.Information ? Icons.Info
             : blocks || kind == RuleKind.Library ? Icons.FileCode
             : Icons.CircleCheck;
-        row.CanExclude = kind is RuleKind.Error or RuleKind.Information && findings.All(CanExclude);
-        row.CanInclude = finding.Kind == FindingKind.LeftOutNotFromStore;
+        var isChanged = finding.Kind == FindingKind.ChangedStoreFile;
+        row.CanExclude = !isChanged && kind is RuleKind.Error or RuleKind.Information && findings.All(CanExclude);
+        row.CanInclude = IsLeftOut(finding.Kind) || (isChanged && !IsAdvanced && findings.Any(found => !found.IsProgram));
+        row.OffersStoreCheck = isChanged && CanCheckFiles;
         row.IsAccepted = !blocks && kind != RuleKind.Information;
         row.IsThirdParty = notice is { IsOwn: false };
         row.HasNotice = notice is not null;

@@ -63,11 +63,16 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
     }
 
     // The game's files a manifest names as they are: those the software changes, and those its copies overwrite.
-    private static IEnumerable<FileReference> OriginalsOf(IEnumerable<PackagePlan> plans) =>
-        plans.SelectMany(plan => plan.RuntimeFiles.Select(file => file.GameFile).Concat(plan.Format.Kind == PackageKind.Manifest
-                ? plan.Operations.Select(Replaced)
-                : []))
-            .OfType<FileReference>();
+    private static IEnumerable<FileReference> OriginalsOf(PackagePlan[] plans) =>
+        plans.SelectMany(plan => plan.RuntimeFiles).Select(file => file.GameFile).OfType<FileReference>()
+            .Concat(Enumerable.Range(0, plans[0].Operations.Count).SelectMany(index => OriginalsAt(plans, index)));
+
+    // What a copy overwrites on each version, which only a manifest names. The app refuses the copy over any other content, so one
+    // file that no store's list confirms, which players may hold otherwise, leaves all of them unnamed.
+    private static List<FileReference> OriginalsAt(PackagePlan[] plans, int index) =>
+        plans[0].Format.Kind == PackageKind.Manifest && plans.All(plan => plan.Operations[index].ReplacesOriginal)
+            ? [.. plans.Select(plan => Replaced(plan.Operations[index])!)]
+            : [];
 
     private static FileReference? Replaced(PlannedOperation operation) =>
         operation is { Kind: OperationKind.Copy, Replaces: { } game } ? new FileReference(game.FullPath, game.Stamp) : null;
@@ -239,10 +244,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
                     return new DeleteOperation(operation.Path);
                 case OperationKind.Copy:
                     var copy = await CopyAsync(operation, cancellationToken).ConfigureAwait(false);
-                    // Only a manifest names them; each version's is named, or the app would refuse the copy there.
-                    var replaced = plan.Format.Kind == PackageKind.Manifest
-                        ? alsoFor.Select(version => Replaced(version.Plan.Operations[index])).Prepend(Replaced(planned)).OfType<FileReference>().ToList()
-                        : [];
+                    var replaced = OriginalsAt([plan, .. alsoFor.Select(version => version.Plan)], index);
                     return replaced.Count > 0
                         ? copy with { Originals = await ContentsAsync(operation.Path, replaced, BuildStage.HashingOriginal, cancellationToken).ConfigureAwait(false) }
                         : copy;

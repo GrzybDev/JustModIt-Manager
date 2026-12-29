@@ -4,6 +4,7 @@ using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator.Building;
 using JustModIt.Manager.Creator.Comparison;
+using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
@@ -36,8 +37,9 @@ public sealed partial class CellViewModel
     public partial IReadOnlyList<OperationRow> Changes { get; private set; } = [];
 
     /// <summary>
-    /// Compares again once the author's files or the game's build differ from what the comparison saw, telling the files by
-    /// their sizes and times alone. While a build runs or the version is blocked, the check waits until that ends.
+    /// Compares again once the author's files, the game's build or, e.g. after the store's check, the game's files that differed from
+    /// the store's are not as the comparison saw them, telling files by their sizes and times alone, and with a changed game also the
+    /// cells of other versions whose comparisons counted it. While a build runs or the version is blocked, the check waits until that ends.
     /// </summary>
     /// <returns>Completes once the check ended; a comparison it starts goes on.</returns>
     internal async Task CheckAsync()
@@ -59,12 +61,28 @@ public sealed partial class CellViewModel
         try
         {
             var stamps = comparison.Files.Where(file => file.Author is not null).ToDictionary(file => file.AuthorPath!, file => file.Author!.Value);
-            if ((game.Game.BuildId != _comparedWith?.Build
-                    || await FileChanges.CheckAsync(comparison.AuthorDirectory, stamps, _session.Project.FoldersInside(Key.Part, comparison.AuthorDirectory),
-                        _page.Creator.Access, _page.Creator.FileSystem ?? PhysicalFileSystem.Instance, checking.Token).ConfigureAwait(true) is not { Count: 0 })
-                && !checking.IsCancellationRequested)
+            // The comparison names no file that only an advanced step patches or the part's list declares, so the plan does.
+            List<string> altered =
+            [
+                .. comparison.Files.Where(file => file.GameContent == GameContent.Altered).Select(file => file.Path),
+                .. (Review?.Plan.Findings ?? default).Where(finding => finding.Kind is FindingKind.ChangedStoreFile or FindingKind.RuntimeFileAltered)
+                    .Select(finding => finding.Path!),
+            ];
+            var isGameChanged = game.Game.BuildId != _comparedWith?.Build
+                || await new FolderComparer(_page.Creator.Options, _page.Creator.FileSystem, _page.Creator.Access)
+                    .HasGameChangedAsync(comparison, altered, game.Game.FileLists, checking.Token).ConfigureAwait(true);
+            if ((!isGameChanged && await FileChanges.CheckAsync(comparison.AuthorDirectory, stamps, _session.Project.FoldersInside(Key.Part, comparison.AuthorDirectory),
+                    _page.Creator.Access, _page.Creator.FileSystem ?? PhysicalFileSystem.Instance, checking.Token).ConfigureAwait(true) is { Count: 0 })
+                || checking.IsCancellationRequested)
             {
-                _ = CompareAsync();
+                return;
+            }
+
+            _ = CompareAsync();
+            // The other versions' comparisons told the author's files from this game's as they were.
+            foreach (var other in _page.Beside(this).Where(other => isGameChanged && other._comparedBeside.Contains(Key.Version)))
+            {
+                _ = other.CompareAsync();
             }
         }
         catch (OperationCanceledException) when (checking.IsCancellationRequested)
