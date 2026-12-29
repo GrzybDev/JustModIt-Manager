@@ -150,6 +150,14 @@ public sealed partial class ThirdPartyNoticesTests
         VersionOf("dav1d").Should().Be(dav1d, "native/dav1d builds dav1d {0}", dav1d);
     }
 
+    [Fact]
+    public void Notices_give_the_version_of_the_wasmtime_that_the_step_runner_links()
+    {
+        var wasmtime = WasmtimeVersion().Match(File.ReadAllText(RepositoryFiles.PathOf("native", "wasmtime.targets"))).Groups[1].Value;
+
+        VersionOf("Wasmtime").Should().Be(wasmtime, "native/wasmtime.targets fetches Wasmtime {0}", wasmtime);
+    }
+
     private static string VersionOf(string title) =>
         VersionLine().Match(Components.Single(component => component.Title == title).Text).Groups["version"].Value;
 
@@ -160,7 +168,9 @@ public sealed partial class ThirdPartyNoticesTests
 
     private static List<LockedPackage> Locked(Release release) =>
     [
-        .. RepositoryFiles.Apps().SelectMany(app => LockedBy(Path.Combine(app, "packages.lock.json"), release.Runtime))
+        // The step runner ships beside both apps, built apart from them.
+        .. RepositoryFiles.Apps().Append(RepositoryFiles.PathOf("src", "JustModIt.Manager.StepRunner"))
+            .SelectMany(app => LockedBy(Path.Combine(app, "packages.lock.json"), release.Runtime))
             .Concat(Directory.EnumerateDirectories(RepositoryFiles.PathOf("src"))
                 .Select(project => Path.Combine(project, "packages.lock.json"))
                 .Where(File.Exists)
@@ -222,6 +232,9 @@ public sealed partial class ThirdPartyNoticesTests
 
     [GeneratedRegex(@"^\s*version: '(\d+\.\d+\.\d+)'", RegexOptions.Multiline)]
     private static partial Regex Dav1dVersion();
+
+    [GeneratedRegex("<WasmtimeVersion>(.+)</WasmtimeVersion>")]
+    private static partial Regex WasmtimeVersion();
 
     private sealed record Component(string Title, string Text);
 

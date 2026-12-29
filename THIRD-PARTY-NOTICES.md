@@ -23,8 +23,8 @@ identify what they refer to, which does not mean that their owners endorse the a
 - Licence: MIT (see "MIT License")
 - Copyright: Copyright (c) .NET Foundation and Contributors
 - NuGet packages: Microsoft.DotNet.ILCompiler 10.0.16, runtime.linux-x64.Microsoft.DotNet.ILCompiler 10.0.16, runtime.win-x64.Microsoft.DotNet.ILCompiler 10.0.16
-- Use: the runtime and the base class libraries, compiled into the app's executable by the NativeAOT compiler that
-  these packages hold; the compiler itself does not ship.
+- Use: the runtime and the base class libraries, compiled into the app's executable and the step runner beside it by the
+  NativeAOT compiler that these packages hold; the compiler itself does not ship.
 
 .NET contains code of other projects, such as zlib-ng, Brotli and the Unicode data, under their own licences. The
 compiled app does not show which of them it contains, so ".NET – THIRD-PARTY-NOTICES.TXT" is reproduced in full.
@@ -339,6 +339,71 @@ LibYuv Project Authors, licensed under the BSD 3-Clause licence (see "BSD 3-Clau
 - Systems: Linux
 - Use: the AV1 decoder, statically linked into `libavifshim.so`, which decodes the image data of AVIF pictures.
 
+### Wasmtime
+
+- Version: 48.0.12 (https://github.com/bytecodealliance/wasmtime/releases/tag/v48.0.12, the C API library for Windows
+  and Linux on x86-64, unmodified)
+- Website: https://wasmtime.dev (https://github.com/bytecodealliance/wasmtime)
+- Licence: Apache-2.0 WITH LLVM-exception (see "Apache License 2.0")
+- Copyright: The Wasmtime Project Developers and Contributors
+- NuGet package: Wasmtime 48.0.2
+- Use: compiles and runs the WebAssembly modules that make files for games, statically linked with its .NET binding
+  (the package, https://github.com/bytecodealliance/wasmtime-dotnet) into the step runner, a program of its own next
+  to the app's executable.
+
+### Libraries built into Wasmtime
+
+- Licences: Apache-2.0, MIT, BSD-3-Clause, ISC, Unicode-3.0, Zlib and CDLA-Permissive-2.0, with their texts in "Apache
+  License 2.0", "MIT License", "BSD 3-Clause License", "ISC License", ".NET – THIRD-PARTY-NOTICES.TXT" (its "License
+  notice for Unicode data"), "zlib License" and "Community Data License Agreement – Permissive 2.0". A library offered
+  under a choice of licences is used under the first of these that it offers.
+- Copyright: given with the licence texts for the libraries under the MIT, BSD 3-Clause, ISC and zlib licences;
+  Copyright © 2020-2024 Unicode, Inc. (the libraries under Unicode-3.0)
+- Use: Rust libraries (crates) statically linked into the step runner with Wasmtime. The Windows runner keeps fewer of
+  them than the Linux one, since the linker leaves out more of what the runner never calls, such as everything for
+  HTTP.
+
+Apache-2.0: addr2line 0.26.0, allocator-api2 0.2.20, ambient-authority 0.0.2, anstream 0.6.21, anstyle 1.0.13,
+anstyle-parse 0.2.7, anstyle-query 1.1.5, anstyle-wincon 3.0.11, anyhow 1.0.103, arbitrary 1.4.2, atomic-waker 1.1.2,
+base64 0.22.1, bitflags 2.11.1, block-buffer 0.10.2, bumpalo 3.20.2, cap-primitives 4.0.3, cfg-if 1.0.0, chacha20
+0.10.0, cobs 0.3.0, colorchoice 1.0.4, cpp_demangle 0.5.1, cpufeatures 0.2.7, cpufeatures 0.3.0, crc32fast 1.3.2,
+crossbeam-deque 0.8.1, crossbeam-epoch 0.9.20, crossbeam-utils 0.8.20, crypto-common 0.1.6, debugid 0.8.0, digest
+0.10.7, directories-next 2.0.0, dirs-sys-next 0.1.2, either 1.13.0, encoding_rs 0.8.31, env_filter 0.1.2, env_logger
+0.11.5, equivalent 1.0.1, errno 0.3.14, fnv 1.0.7, form_urlencoded 1.2.2, fs-set-times 0.20.3, futures 0.3.31,
+futures-channel 0.3.31, futures-core 0.3.31, futures-io 0.3.31, futures-sink 0.3.31, futures-task 0.3.31, futures-util
+0.3.31, fxprof-processed-profile 0.8.1, getrandom 0.2.15, getrandom 0.4.2, gimli 0.33.0, hashbrown 0.16.1, hashbrown
+0.17.0, http 1.5.0, httparse 1.10.1, httpdate 1.0.2, humantime 2.1.0, idna 1.1.0, idna_adapter 1.2.0, indexmap 2.14.0,
+io-extras 0.19.0, io-lifetimes 2.0.3, io-lifetimes 3.0.1, ipnet 2.5.0, is_terminal_polyfill 1.70.1, itertools 0.14.0,
+itoa 1.0.14, leb128fmt 0.1.0, libc 0.2.185, linux-raw-sys 0.12.1, log 0.4.28, maybe-owned 0.3.4, memfd 0.6.5, object
+0.39.0, once_cell 1.19.0, once_cell_polyfill 1.70.1, percent-encoding 2.3.2, pin-project-lite 0.2.14, pin-utils 0.1.0,
+postcard 1.1.3, rand 0.10.1, rand_core 0.10.0, rayon 1.5.3, rayon-core 1.12.0, regalloc2 0.15.2, regex 1.9.1,
+regex-automata 0.3.3, regex-syntax 0.7.4, rustc-demangle 0.1.24, rustc-hash 2.1.1, rustix 1.1.4, rustix-linux-procfs
+0.1.1, rustls 0.23.46, rustls-pki-types 1.13.1, semver 1.0.27, serde 1.0.228, serde_core 1.0.228, serde_json 1.0.157,
+serde_spanned 1.0.3, sha2 0.10.2, smallvec 1.15.1, socket2 0.6.3, stable_deref_trait 1.2.0, target-lexicon 0.13.5,
+thiserror 2.0.17, tokio-rustls 0.26.4, toml 0.9.8, toml_datetime 0.7.3, toml_parser 1.0.4, toml_writer 1.0.4, typenum
+1.15.0, unicode-width 0.2.0, url 2.5.7, utf16_iter 1.0.5, utf8_iter 1.0.4, utf8parse 0.2.2, uuid 1.0.0, wasm-encoder
+0.254.2, wasmparser 0.254.2, wasmprinter 0.254.2, wast 254.0.2, wat 1.254.2, winapi 0.3.9, windows-link 0.2.1,
+windows-sys 0.52.0, windows-sys 0.61.2, windows-targets 0.52.6, windows_x86_64_msvc 0.52.6, winx 0.36.4, write16
+1.0.0, zeroize 1.8.2, zstd-safe 7.0.0, zstd-sys 2.0.9+zstd.1.5.5; and the Rust standard library.
+
+MIT: aho-corasick 1.0.2, bytes 1.11.1, generic-array 0.14.5, h2 0.4.13, http-body 1.0.1, http-body-util 0.1.3, hyper
+1.9.0, libm 0.2.16, memchr 2.7.6, mio 1.2.0, slab 0.4.11, termcolor 1.4.1, tokio 1.51.1, tokio-util 0.7.16, tracing
+0.1.41, tracing-core 0.1.34, try-lock 0.2.4, want 0.3.0, winapi-util 0.1.5, winnow 0.7.13, zmij 1.0.23, zstd 0.13.0.
+
+BSD-3-Clause: ittapi 0.4.0, ittapi-sys 0.4.0, subtle 2.5.0, the data in encoding_rs that comes from the WHATWG
+Encoding Standard, and Zstandard 1.5.5, the C library in zstd-sys.
+
+ISC: ring 0.17.14, rustls-webpki 0.103.15, untrusted 0.9.0 (of which the code from BoringSSL and fiat-crypto is under
+Apache-2.0).
+
+Unicode-3.0: icu_collections 1.5.0, icu_locid 1.5.0, icu_locid_transform 1.5.0, icu_locid_transform_data 1.5.0,
+icu_normalizer 1.5.0, icu_normalizer_data 1.5.0, icu_properties 1.5.1, icu_properties_data 1.5.0, icu_provider 1.5.0,
+litemap 0.7.4, tinystr 0.7.6, writeable 0.5.5, yoke 0.7.5, zerofrom 0.1.5, zerovec 0.10.4.
+
+Zlib: foldhash 0.2.0. CDLA-Permissive-2.0: webpki-roots 1.0.7.
+
+Their source code is available from https://crates.io.
+
 ### AppImage runtime
 
 - Version: commit 3d17002ee2a519a288e28aeb7bc41af5f5adaf4e of type2-runtime, as Velopack 1.2.161 bundles it
@@ -403,8 +468,9 @@ https://github.com/GrzybDev/JustModIt-Manager/issues.
 
 Applies to .NET, Brotli (in .NET), Microsoft.Extensions, CsWin32 and the Win32 metadata, MessageFormat, Velopack,
 Avalonia, MicroCom.Runtime, Tmds.DBus, SkiaSharp and HarfBuzzSharp, Vulkan Memory Allocator, D3D12 Memory
-Allocator, CommunityToolkit.Mvvm, the AppImage runtime and mimalloc (in the AppImage runtime). The copyright lines are
-those of these projects' licence files; the component each belongs to is given in brackets.
+Allocator, CommunityToolkit.Mvvm, libraries built into Wasmtime, the AppImage runtime and mimalloc (in the AppImage
+runtime). The copyright lines are those of these projects' licence files; the component each belongs to is given in
+brackets. Those of winnow and zmij, both in Wasmtime, give none.
 
 ```text
 Copyright (c) .NET Foundation and Contributors (.NET, Microsoft.Extensions)
@@ -424,6 +490,24 @@ Copyright (c) 2017-2018 Microsoft Corporation. (SkiaSharp and HarfBuzzSharp)
 Copyright (c) 2017-2025 Advanced Micro Devices, Inc. All rights reserved. (Vulkan Memory Allocator)
 Copyright (c) 2019-2020 Advanced Micro Devices, Inc. All rights reserved. (D3D12 Memory Allocator)
 Copyright © .NET Foundation and Contributors (CommunityToolkit.Mvvm)
+Copyright (c) 2015 Andrew Gallant (aho-corasick, memchr and termcolor, in Wasmtime)
+Copyright (c) 2017 Andrew Gallant (winapi-util, in Wasmtime)
+Copyright (c) 2018 Carl Lerche (bytes, in Wasmtime)
+Copyright (c) 2019 Carl Lerche (slab, in Wasmtime)
+Copyright (c) 2014 Carl Lerche and other MIO contributors (mio, in Wasmtime)
+Copyright (c) 2015 Bartłomiej Kamiński (generic-array, in Wasmtime)
+Copyright (c) 2017 h2 authors (h2, in Wasmtime)
+Copyright (c) 2019-2024 Sean McArthur & Hyper Contributors (http-body, in Wasmtime)
+Copyright (c) 2019-2025 Sean McArthur & Hyper Contributors (http-body-util, in Wasmtime)
+Copyright (c) 2014-2026 Sean McArthur (hyper, in Wasmtime)
+Copyright (c) 2018-2019 Sean McArthur (want, in Wasmtime)
+Copyright (c) 2018 Sean McArthur (try-lock, in Wasmtime)
+Copyright (c) 2016 Alex Crichton (try-lock, in Wasmtime)
+Copyright (c) 2018 Jorge Aparicio (libm, in Wasmtime)
+Copyright © 2005-2020 Rich Felker, et al. (musl's functions in libm, in Wasmtime)
+Copyright (c) Tokio Contributors (tokio and tokio-util, in Wasmtime)
+Copyright (c) 2019 Tokio Contributors (tracing and tracing-core, in Wasmtime)
+Copyright (c) 2016 Alexandre Bury (zstd, in Wasmtime)
 Copyright (c) 2004-23 probonopd (AppImage runtime)
 Copyright (c) 2018-2021 Microsoft Corporation, Daan Leijen (mimalloc, in the AppImage runtime)
 
@@ -449,8 +533,8 @@ SOFTWARE.
 ### Apache License 2.0
 
 Applies to Serilog, Interactive Extensions (in Velopack), RichTextKit (in Avalonia), Wuffs, SPIRV-Cross, Abseil,
-astc-encoder, LLVM libc++ (with the LLVM exceptions) and xdelta3. None of them ships a NOTICE file. The text is that of
-xdelta3's `xdelta3/LICENSE`:
+astc-encoder, LLVM libc++ (with the LLVM exceptions), xdelta3, Wasmtime (with the LLVM exceptions below) and libraries
+built into it. None of them ships a NOTICE file. The text is that of xdelta3's `xdelta3/LICENSE`:
 
 ```text
 Apache License
@@ -629,6 +713,26 @@ incurred by, or claims asserted against, such Contributor by reason
 of your accepting any such warranty or additional liability.
 
 END OF TERMS AND CONDITIONS
+```
+
+Wasmtime's `LICENSE` adds:
+
+```text
+--- LLVM Exceptions to the Apache 2.0 License ----
+
+As an exception, if, as a result of your compiling your source code, portions
+of this Software are embedded into an Object form of such source code, you
+may redistribute such embedded portions in such Object form without complying
+with the conditions of Sections 4(a), 4(b) and 4(d) of the License.
+
+In addition, if you combine or link compiled forms of this Software with
+software that is licensed under the GPLv2 ("Combined Software") and if a
+court of competent jurisdiction determines that the patent provision (Section
+3), the indemnity provision (Section 9) or other Section of the License
+conflicts with the conditions of the GPLv2, you may retroactively and
+prospectively choose to deem waived or otherwise exclude such Section(s) of
+the License, but only in their entirety and only with respect to the Combined
+Software.
 ```
 
 ### BSD 2-Clause License
@@ -947,7 +1051,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-Zstandard in Velopack's installer and updater and in the AppImage runtime (`LICENSE`, the same in zstd 1.5.6):
+Zstandard in Velopack's installer and updater, in Wasmtime and in the AppImage runtime (`LICENSE`, the same in zstd 1.5.5
+and 1.5.6):
 
 ```text
 BSD License
@@ -982,6 +1087,83 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+ittapi and ittapi-sys, in Wasmtime (`LICENSES/BSD-3-Clause.txt` of ittapi-sys):
+
+```text
+Copyright (c) 2019 Intel Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+subtle, in Wasmtime (`LICENSE`):
+
+```text
+Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+1. Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
+IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+The data of the WHATWG Encoding Standard in encoding_rs, in Wasmtime (`LICENSE-WHATWG`):
+
+```text
+Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 The licence texts of Skia and of the other libraries under this licence in `libSkiaSharp` are in "SkiaSharp and
 HarfBuzzSharp – THIRD-PARTY-NOTICES.txt".
 
@@ -1001,6 +1183,74 @@ CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
 LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
 NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+### Community Data License Agreement – Permissive 2.0
+
+Applies to webpki-roots, in Wasmtime (`LICENSE`):
+
+```text
+# Community Data License Agreement - Permissive - Version 2.0
+
+This is the Community Data License Agreement - Permissive, Version
+2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree
+as follows:
+
+## 1. Provision of the Data
+
+1.1. A Data Recipient may use, modify, and share the Data made
+available by Data Provider(s) under this agreement if that Data
+Recipient follows the terms of this agreement.
+
+1.2. This agreement does not impose any restriction on a Data
+Recipient's use, modification, or sharing of any portions of the
+Data that are in the public domain or that may be used, modified,
+or shared under any other legal exception or limitation.
+
+## 2. Conditions for Sharing Data
+
+2.1. A Data Recipient may share Data, with or without modifications, so
+long as the Data Recipient makes available the text of this agreement
+with the shared Data.
+
+## 3. No Restrictions on Results
+
+3.1. This agreement does not impose any restriction or obligations
+with respect to the use, modification, or sharing of Results.
+
+## 4. No Warranty; Limitation of Liability
+
+4.1. All Data Recipients receive the Data subject to the following
+terms:
+
+THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS,
+WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED
+INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING
+WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+## 5. Definitions
+
+5.1. "Data" means the material received by a Data Recipient under
+this agreement.
+
+5.2. "Data Provider" means any person who is the source of Data
+provided under this agreement and in reliance on a Data Recipient's
+agreement to its terms.
+
+5.3. "Data Recipient" means any person who receives Data directly
+or indirectly from a Data Provider and agrees to the terms of this
+agreement.
+
+5.4. "Results" means any outcome obtained by computational analysis
+of Data, including for example machine learning models and models'
+insights.
 ```
 
 ### GNU Lesser General Public License 2.1
@@ -1512,9 +1762,32 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 ```
 
+### ISC License
+
+Applies to rustls-webpki, untrusted and ring, in Wasmtime. The text is that of rustls-webpki's `LICENSE`:
+
+```text
+Copyright 2015 Brian Smith. (rustls-webpki)
+Copyright 2015-2016 Brian Smith. (untrusted)
+Copyright 2015-2025 Brian Smith. (ring)
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHORS DISCLAIM ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
 ### zlib License
 
-Applies to zlib in the AppImage runtime. The text is the notice of zlib 1.3.1 (`zlib.h`):
+Applies to zlib in the AppImage runtime and to foldhash, in Wasmtime, Copyright (c) 2024 Orson Peters. The text is the
+notice of zlib 1.3.1 (`zlib.h`):
 
 ```text
   Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler

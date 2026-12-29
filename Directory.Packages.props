@@ -28,6 +28,8 @@
     <PackageVersion Include="MessageFormat" Version="8.0.0" />
     <!-- The version Avalonia's own D-Bus calls are built with, which one copy in the app serves. -->
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
+    <!-- The binding of the line that native/wasmtime.targets fetches the library of. -->
+    <PackageVersion Include="Wasmtime" Version="48.0.2" />
   </ItemGroup>
 
   <ItemGroup Label="Build tools">

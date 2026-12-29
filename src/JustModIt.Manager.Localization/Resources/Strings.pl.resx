@@ -2913,6 +2913,12 @@
   <data name="Licenses_UseDav1d" xml:space="preserve">
     <value>Dekodowanie danych AV1 w obrazach AVIF</value>
   </data>
+  <data name="Licenses_UseWasmtime" xml:space="preserve">
+    <value>Izolowane przygotowywanie plików dla gier</value>
+  </data>
+  <data name="Licenses_UseWasmtimeLibraries" xml:space="preserve">
+    <value>Biblioteki, z których korzysta Wasmtime</value>
+  </data>
   <data name="Licenses_UseAppImageRuntime" xml:space="preserve">
     <value>Uruchamianie aplikacji z pliku AppImage</value>
   </data>

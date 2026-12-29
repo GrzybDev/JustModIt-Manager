@@ -47,6 +47,8 @@ internal static class ComponentUses
         "liblzma (XZ Utils)" => new(Strings.Licenses_UseLzma),
         "libavif" => new(Strings.Licenses_UseAvif),
         "dav1d" => new(Strings.Licenses_UseDav1d),
+        "Wasmtime" => new(Strings.Licenses_UseWasmtime),
+        "Libraries built into Wasmtime" => new(Strings.Licenses_UseWasmtimeLibraries),
         "AppImage runtime" => new(Strings.Licenses_UseAppImageRuntime),
         "Libraries built into the AppImage runtime" => new(Strings.Licenses_UseAppImageLibraries),
         "Inter" => new(Strings.Licenses_UseInter, IsArtwork: true),

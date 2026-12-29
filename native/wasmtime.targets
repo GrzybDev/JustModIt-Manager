@@ -1,0 +1,41 @@
+<Project>
+  <!-- The library that runs WebAssembly modules, from Wasmtime's own release of its long-term line 48, which gets fixes
+       until August 2028: the static one is linked into the step runner, the shared one serves the runner's tests, which
+       run managed. The version is also in THIRD-PARTY-NOTICES.md. -->
+  <PropertyGroup>
+    <WasmtimeVersion>48.0.12</WasmtimeVersion>
+    <WasmtimeRid>$(RuntimeIdentifier)</WasmtimeRid>
+    <WasmtimeRid Condition="'$(WasmtimeRid)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win-x64</WasmtimeRid>
+    <WasmtimeRid Condition="'$(WasmtimeRid)' == ''">linux-x64</WasmtimeRid>
+    <WasmtimeDirectory>$(MSBuildThisFileDirectory)build\wasmtime\$(WasmtimeVersion)\</WasmtimeDirectory>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(WasmtimeRid)' == 'win-x64'">
+    <WasmtimeRelease>wasmtime-v$(WasmtimeVersion)-x86_64-windows-c-api</WasmtimeRelease>
+    <WasmtimeArchive>$(WasmtimeRelease).zip</WasmtimeArchive>
+    <!-- Windows' own tar reads zip archives, unlike the one of Git Bash. -->
+    <WasmtimeTar>$(SystemRoot)\System32\tar.exe</WasmtimeTar>
+    <WasmtimeSha256>80895ddec6efef0d59efb3ea0cb5faac0d726d3c48f7e7fe800d0820bfbbfbdd</WasmtimeSha256>
+    <WasmtimeLibrary>$(WasmtimeDirectory)$(WasmtimeRelease)\lib\wasmtime.lib</WasmtimeLibrary>
+    <WasmtimeSharedLibrary>$(WasmtimeDirectory)$(WasmtimeRelease)\lib\wasmtime.dll</WasmtimeSharedLibrary>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(WasmtimeRid)' == 'linux-x64'">
+    <WasmtimeRelease>wasmtime-v$(WasmtimeVersion)-x86_64-linux-c-api</WasmtimeRelease>
+    <WasmtimeArchive>$(WasmtimeRelease).tar.xz</WasmtimeArchive>
+    <WasmtimeTar>tar</WasmtimeTar>
+    <WasmtimeSha256>90dc896b79480ac4725cad43cb2a3b9173eaf7501e3bdae919dc1c285723455c</WasmtimeSha256>
+    <WasmtimeLibrary>$(WasmtimeDirectory)$(WasmtimeRelease)/lib/libwasmtime.a</WasmtimeLibrary>
+    <WasmtimeSharedLibrary>$(WasmtimeDirectory)$(WasmtimeRelease)/lib/libwasmtime.so</WasmtimeSharedLibrary>
+  </PropertyGroup>
+
+  <!-- Projects call it with the MSBuild task, so one build that needs the library in two places fetches it once. -->
+  <Target Name="FetchWasmtime" Inputs="$(MSBuildThisFileFullPath)" Outputs="$(WasmtimeDirectory)$(WasmtimeRelease).fetched">
+    <DownloadFile SourceUrl="https://github.com/bytecodealliance/wasmtime/releases/download/v$(WasmtimeVersion)/$(WasmtimeArchive)"
+                  DestinationFolder="$(WasmtimeDirectory)" Retries="3" />
+    <VerifyFileHash File="$(WasmtimeDirectory)$(WasmtimeArchive)" Algorithm="SHA256" Hash="$(WasmtimeSha256)" />
+    <Exec Command="&quot;$(WasmtimeTar)&quot; -xf &quot;$(WasmtimeArchive)&quot; &quot;$(WasmtimeRelease)/lib&quot;" WorkingDirectory="$(WasmtimeDirectory)" />
+    <Delete Files="$(WasmtimeDirectory)$(WasmtimeArchive)" />
+    <Touch Files="$(WasmtimeDirectory)$(WasmtimeRelease).fetched" AlwaysCreate="true" />
+  </Target>
+</Project>

@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\JustModIt.Manager.StepRunner\StepRunner.targets" />
+
   <ItemGroup>
     <PackageReference Include="Velopack" />
   </ItemGroup>

@@ -1,0 +1,48 @@
+<Project>
+  <!-- Puts the step runner next to the output of every project that references Host, which includes both apps. It is published
+       with NativeAOT for development builds too, since a managed one could not read its own libraries inside the sandbox, by a
+       build of its own, so its packages stay out of the apps' lock files. Where the tools for that are missing, as in a
+       checkout on another system, the apps build and run without it, and custom steps say that it did not start. -->
+  <PropertyGroup>
+    <StepRunnerRid Condition="$([MSBuild]::IsOSPlatform('Windows'))">win-x64</StepRunnerRid>
+    <StepRunnerRid Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</StepRunnerRid>
+    <StepRunnerFileName Condition="'$(StepRunnerRid)' == 'win-x64'">steprunner.exe</StepRunnerFileName>
+    <StepRunnerFileName Condition="'$(StepRunnerRid)' == 'linux-x64'">steprunner</StepRunnerFileName>
+    <StepRunnerSymbols Condition="'$(StepRunnerRid)' == 'win-x64'">steprunner.pdb</StepRunnerSymbols>
+    <StepRunnerSymbols Condition="'$(StepRunnerRid)' == 'linux-x64'">steprunner.dbg</StepRunnerSymbols>
+    <StepRunnerDirectory>$(MSBuildThisFileDirectory)..\..\native\bin\$(StepRunnerRid)\</StepRunnerDirectory>
+    <StepRunnerBuild>$(MSBuildThisFileDirectory)..\..\native\build\$(StepRunnerRid)\steprunner</StepRunnerBuild>
+    <VisualStudioInstaller>$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer</VisualStudioInstaller>
+    <StepRunnerCanBuild Condition="'$(StepRunnerRid)' == 'linux-x64' or Exists('$(VisualStudioInstaller)\vswhere.exe')">true</StepRunnerCanBuild>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(StepRunnerCanBuild)' == 'true' or Exists('$(StepRunnerDirectory)$(StepRunnerFileName)')">
+    <None Include="$(StepRunnerDirectory)$(StepRunnerFileName)" Link="$(StepRunnerFileName)" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(StepRunnerDirectory)$(StepRunnerSymbols)" Link="$(StepRunnerSymbols)" CopyToPublishDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+
+  <!-- With what the runner takes from Core. -->
+  <ItemGroup>
+    <StepRunnerSource Include="$(MSBuildThisFileDirectory)*" Exclude="$(MSBuildThisFileFullPath)" />
+    <StepRunnerSource Include="$(MSBuildThisFileDirectory)..\JustModIt.Manager.Core\CustomSteps\RunnerMessages.cs" />
+    <StepRunnerSource Include="$(MSBuildThisFileDirectory)..\JustModIt.Manager.Core\CustomSteps\IModuleRunner.cs" />
+    <StepRunnerSource Include="$(MSBuildThisFileDirectory)..\JustModIt.Manager.Core\CustomSteps\StepFailure.cs" />
+    <StepRunnerSource Include="$(MSBuildThisFileDirectory)..\JustModIt.Manager.Core\IO\IOErrors.cs" />
+    <StepRunnerSource Include="$(MSBuildThisFileDirectory)..\..\native\wasmtime.targets" />
+  </ItemGroup>
+
+  <!-- After the references, so Core's own build made the xdelta3 shim already and no second one makes it at the same time. -->
+  <Target Name="BuildStepRunner" AfterTargets="ResolveProjectReferences"
+          Condition="'$(StepRunnerCanBuild)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(StepRunnerSource)" Outputs="$(StepRunnerDirectory)$(StepRunnerFileName)">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\native\wasmtime.targets" Targets="FetchWasmtime" />
+    <!-- NativeAOT finds Visual Studio through vswhere, which its installer does not put on the path. -->
+    <Exec Command="dotnet publish &quot;$(MSBuildThisFileDirectory)JustModIt.Manager.StepRunner.csproj&quot; -c Release -r $(StepRunnerRid) -o &quot;$(StepRunnerBuild)/publish&quot; -p:ArtifactsPath=&quot;$(StepRunnerBuild)&quot; --nologo -v:q"
+          EnvironmentVariables="PATH=$([MSBuild]::Escape('$(PATH)$([System.IO.Path]::PathSeparator)$(VisualStudioInstaller)'))" />
+    <Copy SourceFiles="$(StepRunnerBuild)\publish\$(StepRunnerFileName);$(StepRunnerBuild)\publish\$(StepRunnerSymbols)"
+          DestinationFolder="$(StepRunnerDirectory)" />
+    <Touch Files="$(StepRunnerDirectory)$(StepRunnerFileName)" />
+  </Target>
+</Project>

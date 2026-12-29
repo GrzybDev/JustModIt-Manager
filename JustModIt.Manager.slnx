@@ -9,6 +9,7 @@
     <Project Path="src/JustModIt.Manager.Platform.Linux/JustModIt.Manager.Platform.Linux.csproj" />
     <Project Path="src/JustModIt.Manager.Platform.Windows/JustModIt.Manager.Platform.Windows.csproj" />
     <Project Path="src/JustModIt.Manager.Protocol/JustModIt.Manager.Protocol.csproj" />
+    <Project Path="src/JustModIt.Manager.StepRunner/JustModIt.Manager.StepRunner.csproj" />
     <Project Path="src/JustModIt.Manager.Ui/JustModIt.Manager.Ui.csproj" />
     <Project Path="src/MenadzerSpolszczen/MenadzerSpolszczen.csproj" />
   </Folder>
@@ -22,6 +23,7 @@
     <Project Path="tests/JustModIt.Manager.Platform.Linux.Tests/JustModIt.Manager.Platform.Linux.Tests.csproj" />
     <Project Path="tests/JustModIt.Manager.Platform.Windows.Tests/JustModIt.Manager.Platform.Windows.Tests.csproj" />
     <Project Path="tests/JustModIt.Manager.Protocol.Tests/JustModIt.Manager.Protocol.Tests.csproj" />
+    <Project Path="tests/JustModIt.Manager.StepRunner.Tests/JustModIt.Manager.StepRunner.Tests.csproj" />
     <Project Path="tests/JustModIt.Manager.Ui.Tests/JustModIt.Manager.Ui.Tests.csproj" />
     <Project Path="tests/MenadzerSpolszczen.Tests/MenadzerSpolszczen.Tests.csproj" />
   </Folder>

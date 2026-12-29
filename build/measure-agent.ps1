@@ -68,7 +68,7 @@ if (-not $NoPublish) {
         # output stays as it is, and its Ubuntu 24.04 binds the build to glibc 2.39, which SteamOS has.
         $sdk = (Get-Content -Raw (Join-Path $root 'global.json') | ConvertFrom-Json).sdk.version
         $out = (New-Item -ItemType Directory $OutputDir).FullName
-        $steps = 'apt-get update -qq && apt-get install -y -qq --no-install-recommends clang cmake g++ make meson nasm ' +
+        $steps = 'apt-get update -qq && apt-get install -y -qq --no-install-recommends clang cmake g++ make meson nasm xz-utils ' +
             '>/dev/null && mkdir /work && tar -C /repo --exclude=./.git --exclude=./.claude --exclude=./artifacts ' +
             "--exclude=./native/build -cf - . | tar -xf - -C /work && dotnet publish /work/src/$App/$($project.Name) " +
             "-c Release -r $runtime -o /out $properties -nologo -v:q && rm -f /out/*.dbg /out/*.pdb"

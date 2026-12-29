@@ -93,6 +93,10 @@ if ($env:MANAGER_ERROR_REPORTS_DSN) {
     $publishArguments += "-p:ManagerErrorReportsDsn=$(ConvertTo-MSBuildValue $env:MANAGER_ERROR_REPORTS_DSN)"
 }
 Invoke-Native 'dotnet' $publishArguments
+# A development build goes on where the step runner cannot be built, which no release may.
+if (-not (Get-ChildItem $publish -File | Where-Object BaseName -EQ 'steprunner' | Where-Object Extension -In '', '.exe')) {
+    throw "The step runner was not built, so custom steps could not run in this release."
+}
 
 New-Item -ItemType Directory -Force $symbols, $releases | Out-Null
 # NativeAOT writes the executable's symbols on Linux to <app>.dbg, which vpk would otherwise pack.

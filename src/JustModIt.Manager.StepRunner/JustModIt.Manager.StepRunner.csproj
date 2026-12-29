@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\native\wasmtime.targets" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>steprunner</AssemblyName>
+    <AssemblyTitle>Step runner</AssemblyTitle>
+    <Product>JustModIt Manager</Product>
+    <Company>GrzybDev</Company>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- With shadow stacks a module that traps would end the whole process on Windows, since Wasmtime leaves the module by
+         unwinding its frames itself. The app's own executable keeps them. -->
+    <CETCompat>false</CETCompat>
+  </PropertyGroup>
+
+  <!-- The library comes from Wasmtime's own release, which gets fixes that the package does not. -->
+  <ItemGroup>
+    <PackageReference Include="Wasmtime" ExcludeAssets="native" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <DirectPInvoke Include="wasmtime" />
+    <NativeLibrary Include="$(WasmtimeLibrary)" />
+    <LinkerArg Condition="'$(WasmtimeRid)' == 'win-x64'" Include="shell32.lib;userenv.lib" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JustModIt.Manager.Core\JustModIt.Manager.Core.csproj" />
+  </ItemGroup>
+
+  <Target Name="FetchWasmtimeToLink" BeforeTargets="LinkNative">
+    <MSBuild Projects="..\..\native\wasmtime.targets" Targets="FetchWasmtime" />
+  </Target>
+</Project>
