@@ -176,7 +176,7 @@ internal sealed partial class JobPipeline(
             try
             {
                 var installed = await InstallPackageAsync(job, package.Parts, package.Source, package.LaunchOptions, isTest: false,
-                    job.Token).ConfigureAwait(false);
+                    job.Token, previous: record).ConfigureAwait(false);
                 return Removing(job.Succeeded() with
                 {
                     Installed = installed.Record,
@@ -493,7 +493,7 @@ internal sealed partial class JobPipeline(
     // install of a replacement whose prediction was asked about go ahead.
     private Task<InstallResult> InstallPackageAsync(JobContext job, IReadOnlyList<InstallPart> parts, InstallSource? source,
         InstalledLaunchOptions? launchOptions, bool isTest, CancellationToken cancellationToken, Guid? restores = null,
-        PreparedPackage? confirming = null)
+        PreparedPackage? confirming = null, InstallRecord? previous = null)
     {
         job.Enter(JobStage.Checking);
         return WhenSafeAsync(job, detected: true, canDefer: false,
@@ -503,6 +503,10 @@ internal sealed partial class JobPipeline(
                 LaunchOptions = launchOptions,
                 NotConfirmedOnSite = confirming?.NotConfirmedOnSite ?? false,
                 AsksAboutOtherVersion = confirming is not null && !AcceptsOtherVersion(job, game!, confirming.ReleaseId),
+                LeftOutBefore = previous is { LeftOutFeatures: { } leftOut } && previous.GameBuildId == game!.BuildId
+                    && previous.Source?.ReleaseId == source?.ReleaseId
+                        ? [.. leftOut.Where(feature => parts.All(part => part.FeatureKey != feature.Key))]
+                        : [],
             }, job.InstallProgress, cancellationToken),
             cancellationToken);
     }
@@ -601,8 +605,8 @@ internal sealed partial class JobPipeline(
                 });
             }
 
-            var restored = await InstallPackageAsync(job, restoring, source, record.LaunchOptions, isTest: false, halting, restores: record.Id)
-                .ConfigureAwait(false);
+            var restored = await InstallPackageAsync(job, restoring, source, record.LaunchOptions, isTest: false, halting, restores: record.Id,
+                previous: record).ConfigureAwait(false);
             LogRestored(record.Game);
             return (restored.Record, false);
         }

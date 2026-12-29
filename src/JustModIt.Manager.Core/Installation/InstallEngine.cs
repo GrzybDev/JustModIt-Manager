@@ -211,7 +211,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
                 InstalledAt = _time.GetUtcNow(),
                 Package = InstalledPackage.From(package.Parts[0].Package!),
                 Parts = [.. package.Parts.Select(part => InstalledPartOf(part, request.Parts[part.Index]))],
-                LeftOutFeatures = LeftOutFeaturesOf(leftOut),
+                LeftOutFeatures = LeftOutFeaturesOf(request, leftOut),
                 Source = request.Source,
                 LaunchOptions = WineLibraryOverrides.Add(request.LaunchOptions, request.Game, _options.Platform, files.Files,
                     folder => HoldsProgram(game, folder)),
@@ -320,11 +320,12 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
         new(InstalledPackage.From(part.Package!), requested.FeatureKey, requested.FeatureName, requested.ReleaseFileId,
             requested.CachedFileId, requested.Folders);
 
-    private static List<LeftOutFeature>? LeftOutFeaturesOf(ValueList<LeftOutPart> leftOut) =>
-        leftOut.Any(part => part.Part.FeatureKey is not null)
-            ? [.. leftOut.Where(part => part.Part.FeatureKey is not null)
-                .Select(part => new LeftOutFeature(part.Part.FeatureKey!, part.Part.FeatureName ?? part.Part.FeatureKey!, part.Reason))]
-            : null;
+    private static List<LeftOutFeature>? LeftOutFeaturesOf(InstallRequest request, ValueList<LeftOutPart> leftOut)
+    {
+        List<LeftOutFeature> features = [.. request.LeftOutBefore, .. leftOut.Where(part => part.Part.FeatureKey is not null)
+            .Select(part => new LeftOutFeature(part.Part.FeatureKey!, part.Part.FeatureName ?? part.Part.FeatureKey!, part.Reason))];
+        return features.Count > 0 ? features : null;
+    }
 
     // An install of optional parts alone could end up installing nothing.
     private Task<CompositePackage> OpenAsync(InstallRequest request, CancellationToken cancellationToken) =>

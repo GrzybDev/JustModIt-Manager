@@ -56,6 +56,12 @@ public sealed record InstallRequest(InstalledGame Game, IReadOnlyList<InstallPar
     /// version of the game, for the player to confirm.
     /// </summary>
     public bool AsksAboutOtherVersion { get; init; }
+
+    /// <summary>
+    /// The add-ons that the replaced install went without on this release and build of the game, so the packages lack them;
+    /// the record names them on, or they would count as new ones to install.
+    /// </summary>
+    public IReadOnlyList<LeftOutFeature> LeftOutBefore { get; init; } = [];
 }
 
 /// <summary>One package of an install, with what the site says about it for the install's record.</summary>

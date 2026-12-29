@@ -142,6 +142,34 @@ public sealed class JobsWithEngineTests
     }
 
     [Fact]
+    public async Task An_add_on_that_does_not_fit_the_game_stays_left_out_after_a_repair_and_a_failed_update()
+    {
+        await using var game = new InstallHarness();
+        await using var jobs = await JobsAsync(game);
+        var other = await TestPatch.CreateAsync(TestPatch.RandomBytes(1000, seed: 3), TestPatch.RandomBytes(1000, seed: 4));
+        new TestPackage().Copy("readme.txt", "Release one").WriteManifestPackage(jobs.Downloader.PathOf(FileOne, PackageFormat.Manifest));
+        new TestPackage().Patch("data/strings.pak", other).WriteManifestPackage(jobs.Downloader.PathOf(VoiceFile, PackageFormat.Manifest));
+        new TestPackage().Operation(new CopyOperation("readme.txt", "files/readme.txt", 11, new string('0', 64)))
+            .Entry("files/readme.txt", "Release two").WriteManifestPackage(jobs.Downloader.PathOf(FileTwo, PackageFormat.Manifest));
+        jobs.Downloader.Cached[FileOne] = jobs.Downloader.Cached[FileTwo] = jobs.Downloader.Cached[VoiceFile] = true;
+        var release = Release(ReleaseOne, 1, File(FileOne, "", requiresManager: true)) with { Features = [Feature("voices", "Voices", files: AddOn(VoiceFile))] };
+        jobs.Catalogue.Add(Page(release: release));
+        var installed = (await jobs.RunAsync(new InstallJobRequest(Game, "Example Game", Locator()))).Installed!;
+
+        var repaired = (await jobs.RunAsync(new RepairJobRequest(installed, JobOrigin.Automatic))).Installed!;
+        jobs.Catalogue.Add(Page(release: Release(ReleaseTwo, 2, File(FileTwo, "", requiresManager: true))));
+        var putBack = (await jobs.RunAsync(new UpdateJobRequest(repaired))).Installed!;
+
+        var selection = ReleaseSelector.Select(Page(release: release), Game, game.Game.Platform);
+        foreach (var record in new[] { installed, repaired, putBack })
+        {
+            record.LeftOutFeatures.Should().Equal(new LeftOutFeature("voices", "Voices", PartLeftOutReason.GameVersion));
+            ReleaseUpdates.Check(InstallChoices.InstalledReleaseOf(record)!, selection, InstallChoices.For(jobs.Settings.Current.GetGame(Game), Project,
+                record, "42")).State.Should().Be(UpdateState.UpToDate, "the automation would install the project anew again and again");
+        }
+    }
+
+    [Fact]
     public async Task An_update_hands_the_files_the_software_changes_over_to_the_new_release()
     {
         await using var game = RuntimeFileTests.WithList(new InstallHarness());
