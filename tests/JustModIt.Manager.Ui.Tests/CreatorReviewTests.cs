@@ -313,6 +313,8 @@ public sealed class CreatorReviewTests : IDisposable
 
         Tap(ui, ui.Button(Strings.Creator_AnswerEachFile, changed));
         await UiHarness.WaitUntilAsync(() => review.OpenRules.Count(rule => rule.IsError) == 2);
+        page.Cell.Brief.Label.Should().Be(Text.Format(Strings.Creator_CellState, ("state", "Decisions"), ("count", 3)), "each file now has an answer of its own");
+        page.BlockedText.Should().Be(Text.Format(Strings.Creator_ConfirmBlocked, ("what", Text.Format(Strings.Creator_BlockedRules, ("case", "errors"), ("errors", 2), ("questions", 0)))));
         var config = review.OpenRules.Single(rule => rule.Path == "data/config.xml");
         config.Title.Should().Be("data/config.xml różni się od pliku ze sklepu Steam");
         await ui.RenderBothAsync("creator-rule-changed-store-file", () => ui.Button(Strings.Creator_IncludeWhole, config).BringIntoView());

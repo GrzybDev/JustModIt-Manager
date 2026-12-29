@@ -112,6 +112,17 @@ public sealed partial class ProjectPageViewModel
         }
     }
 
+    /// <summary>Counts again in the cells and the bar what waits for the author, once a row that answers for several files parted.</summary>
+    internal void CountRulesAgain()
+    {
+        foreach (var cell in Cells)
+        {
+            cell.ShowBrief();
+        }
+
+        ShowBar();
+    }
+
     private void ShowBar()
     {
         if (Session is not { } session)
@@ -154,7 +165,7 @@ public sealed partial class ProjectPageViewModel
         }
         else if (plans.Count > 0)
         {
-            items.Add(new(Strings.Creator_RulesTitle, plans.All(each => ReviewViewModel.Tally(each) is { Errors: 0, Questions: 0 })));
+            items.Add(new(Strings.Creator_RulesTitle, plans.All(each => Review.Tally(each) is { Errors: 0, Questions: 0 })));
             if (plans.Any(each => RuntimeProblems(each) > 0))
             {
                 items.Add(new(Item("Runtime"), false));
@@ -190,7 +201,7 @@ public sealed partial class ProjectPageViewModel
         plan.Findings.Count(finding => finding.BlocksBuild && finding.RuntimeIndex is not null && !ReviewViewModel.IsHosting(finding.Kind));
 
     // The same clauses the check named before the build became its confirmation; a missing version is said by its item and its box.
-    private static string Blocked(CellViewModel cell)
+    private string Blocked(CellViewModel cell)
     {
         List<string> clauses = [];
         if (cell.IsBlocked)
@@ -209,7 +220,7 @@ public sealed partial class ProjectPageViewModel
             return clauses.Count == 0 ? "" : Text.Format(Strings.Creator_ConfirmBlocked, ("what", CreatorWording.List(clauses)));
         }
 
-        var (errors, questions, _, _) = ReviewViewModel.Tally(plan);
+        var (errors, questions, _, _) = Review.Tally(plan);
         if (errors + questions > 0)
         {
             clauses.Add(Text.Format(Strings.Creator_BlockedRules, ("case", errors == 0 ? "questions" : questions == 0 ? "errors" : "both"),

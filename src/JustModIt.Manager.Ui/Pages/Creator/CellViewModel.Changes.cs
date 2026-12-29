@@ -224,7 +224,7 @@ public sealed partial class CellViewModel
         Brief = State == CellState.NothingToPackage ? new LineContent(Icons.TriangleAlert, Tone.Warning, NothingTitle)
             : State != CellState.Compared ? Line
             : plan is null ? Line with { Detail = null }
-            : ReviewViewModel.Tally(plan) is { Open: > 0 } tally ? new LineContent(Icons.TriangleAlert, Tone.Warning, Text.Format(Strings.Creator_CellState,
+            : _page.Review.Tally(plan) is { Open: > 0 } tally ? new LineContent(Icons.TriangleAlert, Tone.Warning, Text.Format(Strings.Creator_CellState,
                 ("state", "Decisions"), ("count", tally.Open)), tally.Accepted > 0 ? Text.Format(Strings.Creator_CellDetail, ("detail", "Accepted"), ("count", tally.Accepted)) : null)
             : shared is (var all, 0) && all == plan.Operations.Count && all == first!.Review!.Plan.Operations.Count
                 ? new LineContent(Icons.CircleCheck, Tone.Success, Text.Format(Strings.Creator_CellState, ("state", "SameAs"), ("store", first.StoreName)),

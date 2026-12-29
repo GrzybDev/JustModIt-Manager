@@ -123,6 +123,8 @@ public sealed partial class ReviewViewModel
         {
             ShowRules(review.Plan);
         }
+
+        _page.CountRulesAgain();
     }
 
     // The author's word over the rules: a known tool, the package's own code, or another author's tool, which a library alone can be.
@@ -170,12 +172,11 @@ public sealed partial class ReviewViewModel
     /// How a plan's rules stand, as their rows count them: errors to fix, questions to answer, the rows that wait for the author
     /// (those and every added library) and the others, accepted or answered; a row that only tells something counts nowhere.
     /// </summary>
-    /// <param name="plan">The plan.</param>
-    /// <param name="separate">The shared rows the author answers for file by file; null for none.</param>
-    internal static (int Errors, int Questions, int Open, int Accepted) Tally(PackagePlan plan, HashSet<string>? separate = null)
+    /// <param name="plan">The plan, of any cell.</param>
+    internal (int Errors, int Questions, int Open, int Accepted) Tally(PackagePlan plan)
     {
         int errors = 0, questions = 0, open = 0, all = 0;
-        foreach (var group in RuleGroups(plan, separate))
+        foreach (var group in RuleGroups(plan))
         {
             var first = group.First();
             if (IsInformation(first.Kind))
@@ -195,11 +196,11 @@ public sealed partial class ReviewViewModel
     // The author decides about a file, not about each operation the rules find it in, e.g. a store library renamed away and
     // replaced. Files that one answer covers share a row unless the author answers for each; those accepted earlier stand apart
     // from new ones that still ask.
-    private static IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan, HashSet<string>? separate)
+    private IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan)
     {
         var rules = plan.Findings.Where(finding => IsHosting(finding.Kind)).ToList();
         var asking = rules.Where(finding => finding.BlocksBuild).Select(finding => finding.Kind).ToHashSet();
-        string? SharedKey(PlanFinding finding) => SharedRowOf(finding) is not { } row || separate?.Contains(row) == true ? null
+        string? SharedKey(PlanFinding finding) => SharedRowOf(finding) is not { } row || _separate.Contains(row) ? null
             : $"{finding.Kind}:{row}{(finding.IsAcknowledged && asking.Contains(finding.Kind) ? ":accepted" : "")}";
         var shared = rules.GroupBy(SharedKey).Where(row => row.Key is not null && row.DistinctBy(finding => finding.Path, PackagePath.Comparer).Skip(1).Any())
             .Select(row => row.Key).ToHashSet();
@@ -219,7 +220,7 @@ public sealed partial class ReviewViewModel
 
     private void ShowRules(PackagePlan plan)
     {
-        List<RuleRow> rows = [.. RuleGroups(plan, _separate).Select(found => RuleOf(found.Key, [.. found], plan))];
+        List<RuleRow> rows = [.. RuleGroups(plan).Select(found => RuleOf(found.Key, [.. found], plan))];
         ReviewRows.Remember(_ruleRows, rows);
         Controls.CardGrid.Sync(OpenRules, [.. rows.Where(row => !row.IsAccepted || row.IsLibrary)]);
         Controls.CardGrid.Sync(AcceptedRules, [.. rows.Where(row => row.IsAccepted && !row.IsLibrary)]);
@@ -228,7 +229,7 @@ public sealed partial class ReviewViewModel
             ShowNotice(row);
         }
 
-        var (errors, questions, _, _) = Tally(plan, _separate);
+        var (errors, questions, _, _) = Tally(plan);
         RulesMet = errors == 0 && questions == 0;
         RulesTone = errors > 0 ? Tone.Danger : questions > 0 ? Tone.Warning : Tone.Success;
         RulesState = RulesMet
