@@ -24,14 +24,13 @@ internal sealed class FakeDevTools : ISteamDevTools
 
     public Task<DevToolsConnection> ConnectAsync(CancellationToken cancellationToken)
     {
+        var page = Answer == DevToolsAnswer.Connected ? new FakeSteamPage(LaunchOptions) : null;
+        // Counted last, so a test that waits for the connection finds its page rather than the one before.
+        Page = page ?? Page;
         Interlocked.Increment(ref _connections);
-        if (Answer != DevToolsAnswer.Connected)
-        {
-            return Task.FromResult(new DevToolsConnection(Answer));
-        }
-
-        Page = new FakeSteamPage(LaunchOptions);
-        return Task.FromResult(new DevToolsConnection(DevToolsAnswer.Connected, new DevToolsSession(Page, TimeProvider.System)));
+        return Task.FromResult(page is null
+            ? new DevToolsConnection(Answer)
+            : new DevToolsConnection(DevToolsAnswer.Connected, new DevToolsSession(page, TimeProvider.System)));
     }
 }
 

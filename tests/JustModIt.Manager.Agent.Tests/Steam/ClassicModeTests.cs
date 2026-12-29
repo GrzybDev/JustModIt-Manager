@@ -193,7 +193,7 @@ public sealed class ClassicModeTests : IAsyncDisposable
         _steam.DeckyLoader = Path.Combine(_root, "PluginLoader");
         await File.WriteAllTextAsync(_steam.DeckyLoader, "", AgentHarness.Token);
         _service.Demand(SteamUiDemand.None);
-        await Eventually.HoldsAsync(() => File.Exists(SwitchFile) && File.ReadAllText(SwitchFile).Length == 0);
+        await Eventually.HoldsAsync(() => File.Exists(SwitchFile) && SwitchLines().Length == 0);
     }
 
     [Fact]
@@ -202,12 +202,12 @@ public sealed class ClassicModeTests : IAsyncDisposable
         const string OtherAccount = "ExampleApp.S-1-5-21-1000-1000-1000-1001";
         ClassicSwitch.TurnOn(_root, OtherAccount).Should().BeTrue();
         Start(SteamUiDemand.From([Texts], []));
-        await Eventually.HoldsAsync(() => File.ReadAllLines(SwitchFile).Length == 2);
-        File.ReadAllLines(SwitchFile)[1].Should().EndWith(InstanceNames.CurrentUserId(), "the line names the Windows account too");
+        await Eventually.HoldsAsync(() => SwitchLines().Length == 2);
+        SwitchLines()[1].Should().EndWith(InstanceNames.CurrentUserId(), "the line names the Windows account too");
 
         _service.Demand(SteamUiDemand.None);
-        await Eventually.HoldsAsync(() => File.ReadAllLines(SwitchFile).Length == 1);
-        File.ReadAllLines(SwitchFile).Should().Equal(OtherAccount);
+        await Eventually.HoldsAsync(() => SwitchLines().Length == 1);
+        SwitchLines().Should().Equal(OtherAccount);
         ClassicSwitch.TurnOff(_steam.Find()!, OtherAccount);
         File.Exists(SwitchFile).Should().BeFalse();
     }
@@ -218,6 +218,13 @@ public sealed class ClassicModeTests : IAsyncDisposable
         await _run.ContinueWith(_ => { }, TaskScheduler.Default);
         _service.Dispose();
         Directory.Delete(Path.GetDirectoryName(_root)!, recursive: true);
+    }
+
+    // Shares the file with the service, whose write a plain read would refuse.
+    private string[] SwitchLines()
+    {
+        using var reader = new StreamReader(new FileStream(SwitchFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     private void Start(SteamUiDemand demand)

@@ -29,11 +29,9 @@ public sealed class MemoryTrimmerTests
     [Fact]
     public async Task Work_that_allocated_little_since_the_last_collection_is_not_worth_another()
     {
-        var heap = new CountingHeap { AllocatedBytes = 20 * Megabyte };
-        await using var agent = Harness(heap, Quick with { FollowUp = TimeSpan.FromSeconds(1) });
+        var heap = new CountingHeap { AllocatedBytes = 20 * Megabyte, AllocatedAfterTheFirst = Megabyte / 2 };
+        await using var agent = Harness(heap, Quick);
         agent.Start();
-        await heap.CompactedAsync(1);
-        heap.AllocatedBytes += Megabyte / 2;
         await heap.CompactedAsync(2);
 
         heap.AllocatedBytes += Megabyte * 3 / 4;
@@ -121,10 +119,18 @@ public sealed class MemoryTrimmerTests
             set => Interlocked.Exchange(ref _allocated, value);
         }
 
+        /// <summary>What the agent allocates between the first compaction and the next.</summary>
+        public long AllocatedAfterTheFirst { get; init; }
+
         public int Compactions => Volatile.Read(ref _compactions);
 
         public long Compact()
         {
+            if (Compactions == 0)
+            {
+                AllocatedBytes += AllocatedAfterTheFirst;
+            }
+
             Interlocked.Increment(ref _compactions);
             return Megabyte;
         }
