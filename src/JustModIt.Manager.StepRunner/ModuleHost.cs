@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Core.IO;
 using Wasmtime;
 
 namespace JustModIt.Manager.StepRunner;
@@ -16,7 +17,6 @@ internal sealed partial class ModuleHost : IDisposable
     public const int ThreadStackSize = 4 * ModuleStackSize;
 
     private const string StartName = "_start";
-    private const string MemoryName = "memory";
 
     private readonly Engine _engine = new(new Config()
         .WithSIMD(true).WithRelaxedSIMD(enable: true, deterministic: true)
@@ -42,36 +42,58 @@ internal sealed partial class ModuleHost : IDisposable
         }
 
         var module = Module.FromBytes(_engine, "step", bytes);
-        if (module.Imports is [var missing, ..])
+        if (module.Imports.FirstOrDefault(import => !Wasi.Has(import)) is { } missing)
         {
             throw new ModuleRefusedException(ModuleProblem.MissingImport, missing.ToString());
         }
 
         return module.Exports.Any(export => export is FunctionExport { Name: StartName })
-            && module.Exports.Any(export => export is MemoryExport { Name: MemoryName })
+            && module.Exports.Any(export => export is MemoryExport { Name: Wasi.MemoryName })
                 ? module
                 : throw new ModuleRefusedException(ModuleProblem.Library, null);
     }
 
     /// <summary>Runs a module to its end, on a thread with a stack of <see cref="ThreadStackSize"/>.</summary>
     /// <param name="module">The module.</param>
+    /// <param name="wasi">What it sees.</param>
     /// <param name="memoryLimit">The bytes of memory it may have.</param>
-    /// <param name="log">Receives why it did not end well.</param>
-    /// <returns>Whether it ended well.</returns>
-    public bool Run(Module module, long memoryLimit, Action<string> log)
+    /// <param name="memoryBytes">Receives the bytes of memory it had in the end.</param>
+    /// <returns>Whether it ended well; the log tells why it did not.</returns>
+    /// <exception cref="IOException">The disk is full.</exception>
+    public bool Run(Module module, Wasi wasi, long memoryLimit, out long memoryBytes)
     {
+        const int pageSize = 64 << 10;
         using var store = new Store(_engine);
         store.SetLimits(memorySize: memoryLimit, instances: 1, memories: 1);
         using var linker = new Linker(_engine);
+        wasi.Define(linker);
+        // A module that starts with more than it may have is not even made.
+        memoryBytes = module.Exports.OfType<MemoryExport>().Sum(memory => memory.Minimum * pageSize);
+        Memory? memory = null;
         try
         {
-            linker.Instantiate(store, module).GetFunction(StartName)!.Invoke();
+            var instance = linker.Instantiate(store, module);
+            memory = instance.GetMemory(Wasi.MemoryName);
+            instance.GetFunction(StartName)!.Invoke();
             return true;
         }
         catch (WasmtimeException exception)
         {
-            log(exception.Message);
-            return false;
+            if (exception.InnerException is IOException inner && IOErrors.IsDiskFull(inner))
+            {
+                throw inner;
+            }
+
+            if (wasi.ExitCode is null)
+            {
+                wasi.Log(exception.Message);
+            }
+
+            return wasi.ExitCode == 0;
+        }
+        finally
+        {
+            memoryBytes = memory?.GetLength() ?? memoryBytes;
         }
     }
 
