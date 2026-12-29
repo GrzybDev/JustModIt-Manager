@@ -13,7 +13,7 @@ public sealed class InstallStepsTests : IDisposable
 {
     private readonly TempDirectory _temp = new();
     private readonly CancellationTokenSource _cancellation = new();
-    private readonly PackageReader _packages = new() { Supported = TestPackage.SupportedWithSteps };
+    private readonly PackageReader _packages = new();
     private readonly FakeModuleRunner _runner = new();
     private readonly StepResults _results;
     private readonly InstallSteps _steps;
@@ -182,17 +182,16 @@ public sealed class InstallStepsTests : IDisposable
     [Fact]
     public async Task A_module_that_cannot_be_fetched_ends_the_job_before_any_file_of_the_game_is_copied()
     {
-        var hash = new string('a', 64);
-        var packages = new PackageReader { Supported = TestPackage.SupportedWithSteps.Append(PackageCapabilities.ForModule("join", hash)).ToHashSet() };
         List<string> copied = [];
-        using var steps = new InstallSteps(_results, packages, TimeProvider.System, NullLogger<InstallSteps>.Instance, _runner, (module, _, _) =>
+        using var steps = new InstallSteps(_results, _packages, TimeProvider.System, NullLogger<InstallSteps>.Instance, _runner, (module, _, _) =>
         {
             copied.AddRange(Directory.EnumerateFiles(_results.Root, "*", SearchOption.AllDirectories));
             throw new CatalogueException(CatalogueErrorReason.Offline, module.Id + " cannot be fetched.");
         });
-        var pending = await PendingAsync(new TestPackage().Make("intro.mp4", "intro", "+subs").AppModules(hash), _ => [[OnDisk("intro.mp4", "intro")]], packages);
+        var pending = await PendingAsync(new TestPackage().Make("intro.mp4", "intro", "+subs"), OnDisk("intro.mp4", "intro"));
+        var step = pending.Steps[0] with { Step = pending.Steps[0].Step with { Modules = [new PackageModule("join", new string('a', 64))] } };
 
-        var make = () => steps.MakeAsync(_job, pending, Token);
+        var make = () => steps.MakeAsync(_job, new StepsPendingException(pending.Request, [step]), Token);
 
         (await make.Should().ThrowAsync<CatalogueException>()).Which.Reason.Should().Be(CatalogueErrorReason.Offline);
         copied.Should().BeEmpty();
@@ -206,12 +205,11 @@ public sealed class InstallStepsTests : IDisposable
         PendingAsync(package, _ => [.. inputs.Select(input => new[] { input })]);
 
     // The steps of a package as a check gives them, with what each one's inputs hold.
-    private async Task<StepsPendingException> PendingAsync(TestPackage package, Func<IReadOnlyList<PackageStep>, SimulatedFile[][]> inputs,
-        PackageReader? packages = null)
+    private async Task<StepsPendingException> PendingAsync(TestPackage package, Func<IReadOnlyList<PackageStep>, SimulatedFile[][]> inputs)
     {
         var request = new InstallRequest(TestProjects.Installed(folder: _temp.Combine("game")),
             package.WriteManifestPackage(_temp.Combine("package.examplemod")), BackupChoice.GameFolder);
-        await using var opened = await request.OpenPackagesAsync(packages ?? _packages, Token);
+        await using var opened = await request.OpenPackagesAsync(_packages, Token);
         return new StepsPendingException(request,
         [
             .. opened.Steps.OfType<RunModulesStep>().Zip(inputs(opened.Steps)).Select(step => new PendingStep(step.First, step.First.Results[0], step.Second, Part: null)),

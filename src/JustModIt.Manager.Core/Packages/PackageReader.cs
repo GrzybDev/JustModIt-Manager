@@ -41,9 +41,6 @@ public sealed class PackageReader(PackageLimits? limits = null)
 
     private readonly PackageLimits _limits = limits ?? PackageLimits.Default;
 
-    /// <summary>What the app can install, which a test may widen.</summary>
-    internal IReadOnlySet<string> Supported { get; init; } = PackageCapabilities.Supported;
-
     /// <summary>Opens a package file as it is written and validates it in full.</summary>
     /// <param name="path">The package's full path.</param>
     /// <param name="cancellationToken">Cancels the validation.</param>
@@ -152,7 +149,7 @@ public sealed class PackageReader(PackageLimits? limits = null)
             throw new InvalidPackageException(PackageError.TooLarge, entry.FullName);
         }
 
-        return ManifestReader.Parse(await ReadEntryAsync(entry, cancellationToken).ConfigureAwait(false), Supported);
+        return ManifestReader.Parse(await ReadEntryAsync(entry, cancellationToken).ConfigureAwait(false));
     }
 
     private static async Task<byte[]> ReadEntryAsync(ZipArchiveEntry entry, CancellationToken cancellationToken)

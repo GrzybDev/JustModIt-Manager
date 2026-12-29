@@ -52,9 +52,7 @@ public sealed class PackageManifestTests
     public void A_manifest_merged_for_several_versions_round_trips_byte_for_byte() => RoundTrips("manifest-merged.json");
 
     [Fact]
-    public void A_manifest_with_custom_steps_round_trips_byte_for_byte() => RoundTrips("manifest-custom-steps.json",
-        PackageCapabilities.ForOperation(PackageCapabilities.Custom), PackageCapabilities.WasiSandbox,
-        PackageCapabilities.ForModule("ffmpeg", "9c1e4f0a7b3d5c2e8f6a1b4d7c0e3f5a9b2c6d8e1f4a7b0c3d5e8f1a2b4c6d7e"));
+    public void A_manifest_with_custom_steps_round_trips_byte_for_byte() => RoundTrips("manifest-custom-steps.json");
 
     [Fact]
     public void The_capabilities_of_a_package_name_its_declarations()
@@ -67,11 +65,11 @@ public sealed class PackageManifestTests
         PackageCapabilities.Supported.Should().Contain([PackageCapabilities.RuntimeFiles, PackageCapabilities.RuntimeFolders]);
     }
 
-    private static void RoundTrips(string fixture, params string[] laterCapabilities)
+    private static void RoundTrips(string fixture)
     {
         var written = File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "Packages", "Fixtures", fixture));
 
-        var manifest = ManifestReader.Parse(written, PackageCapabilities.Supported.Union(laterCapabilities).ToHashSet());
+        var manifest = ManifestReader.Parse(written);
 
         JsonSerializer.SerializeToUtf8Bytes(manifest, PackageJsonContext.Default.PackageManifest).Should().Equal(written);
     }

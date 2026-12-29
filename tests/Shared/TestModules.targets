@@ -1,0 +1,14 @@
+<Project>
+  <!-- Lets a test project write modules as WebAssembly text (TestModules.cs), which Wasmtime's shared library translates. -->
+  <Import Project="..\..\native\wasmtime.targets" />
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)TestModules.cs" Link="Shared\TestModules.cs" />
+    <None Include="$(WasmtimeSharedLibrary)" Link="$([System.IO.Path]::GetFileName('$(WasmtimeSharedLibrary)'))"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="FetchWasmtimeToLoad" BeforeTargets="BeforeBuild">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\native\wasmtime.targets" Targets="FetchWasmtime" />
+  </Target>
+</Project>

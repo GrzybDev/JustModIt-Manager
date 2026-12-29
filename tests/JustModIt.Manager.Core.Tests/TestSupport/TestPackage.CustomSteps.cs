@@ -6,10 +6,6 @@ namespace JustModIt.Manager.Core.Tests.TestSupport;
 /// <summary>The custom steps of a package, run by <see cref="FakeModuleRunner"/>.</summary>
 internal sealed partial class TestPackage
 {
-    /// <summary>What an app that runs custom steps supports.</summary>
-    public static readonly IReadOnlySet<string> SupportedWithSteps = PackageCapabilities.Supported
-        .Union([PackageCapabilities.ForOperation(PackageCapabilities.Custom), PackageCapabilities.WasiSandbox]).ToHashSet();
-
     /// <summary>
     /// Makes a file of the game on the player's computer: what a game file held, followed by a text of the package.
     /// </summary>
@@ -50,17 +46,6 @@ internal sealed partial class TestPackage
                     new Dictionary<string, FileContent> { ["film"] = ContentOf(result) }, new StepMeasure(10, 1 << 20, 0)),
             ],
         });
-    }
-
-    /// <summary>Names the modules as the app's own instead of carrying them.</summary>
-    /// <param name="sha256">The hash the app knows them by.</param>
-    public TestPackage AppModules(string sha256)
-    {
-        List<PackageModule> known = [.. _modules.Select(module => new PackageModule(module.Id, sha256))];
-        _entries.RemoveAll(entry => _modules.Exists(module => module.Source == entry.Name));
-        _modules.Clear();
-        _modules.AddRange(known);
-        return this;
     }
 
     /// <summary>Changes the last custom step.</summary>

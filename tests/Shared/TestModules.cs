@@ -1,6 +1,6 @@
 using Wasmtime;
 
-namespace JustModIt.Manager.StepRunner.Tests.TestSupport;
+namespace JustModIt.Manager.Tests;
 
 /// <summary>Modules written as WebAssembly text, so none lies in the repository as bytes.</summary>
 internal static class TestModules

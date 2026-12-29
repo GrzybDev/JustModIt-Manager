@@ -21,7 +21,7 @@ internal sealed class JobsHarness : IAsyncDisposable
     private JobsHarness(IInstallPolicy? policy, IInstallEngine? engine, IPackageDownloader? downloader, StepResults? results)
     {
         Markers = new ReplacementMarkers(_markers.Path, Time, NullLogger<ReplacementMarkers>.Instance);
-        _steps = new InstallSteps(results ?? new StepResults(_made.Path, Time), new PackageReader { Supported = TestPackage.SupportedWithSteps }, Time,
+        _steps = new InstallSteps(results ?? new StepResults(_made.Path, Time), new PackageReader(), Time,
             NullLogger<InstallSteps>.Instance, Modules);
         Runner = new JobRunner(engine ?? Engine, Catalogue, downloader ?? Downloader, Library, RunningGames, Settings, Markers, _steps, Time,
             NullLogger<JobRunner>.Instance, policy);

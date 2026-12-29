@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Protocol.Activation;
@@ -83,6 +84,9 @@ public sealed record UiContext
 
     /// <summary>The system's frame around windows, which the window's smallest size makes up for; null where it adds none.</summary>
     public IWindowFrames? WindowFrames { get; init; }
+
+    /// <summary>Runs the modules of the package creator's custom steps; null on a system whose sandbox the app does not know.</summary>
+    public IModuleRunner? Steps { get; init; }
 
     /// <summary>Who draws the window's title bar and its buttons as it opens; on a Linux desktop the player may change it.</summary>
     public WindowFrame Frame { get; init; }

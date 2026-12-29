@@ -11,9 +11,6 @@ namespace JustModIt.Manager.Creator.Tests.TestSupport;
 /// <summary>A game with two films in two stores, an author's subtitles, font and module, and what makes the films of them.</summary>
 internal sealed class StepWorkshop : IDisposable
 {
-    /// <summary>The hash the app knows its FFmpeg by.</summary>
-    public const string Ffmpeg = "2f27c020ef22a1368b5d6609ae6db32bb7da54ca805f5dd8c4d32d84881960e3";
-
     public StepWorkshop()
     {
         Library = new ProjectLibrary(Path.Combine(Steam.Root, "library"), TimeProvider.System);

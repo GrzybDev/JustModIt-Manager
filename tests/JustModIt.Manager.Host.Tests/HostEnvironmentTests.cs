@@ -2,12 +2,14 @@ using System.Reflection;
 using System.Runtime.Versioning;
 using JustModIt.Manager.Agent;
 using JustModIt.Manager.Core;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Library.Watching;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Core.Settings;
 using JustModIt.Manager.Core.State;
 using JustModIt.Manager.Core.Steam;
+using JustModIt.Manager.Host.Tests.TestSupport;
 using JustModIt.Manager.Platform.Linux;
 using JustModIt.Manager.Platform.Windows;
 using JustModIt.Manager.Protocol.Activation;
@@ -20,7 +22,7 @@ using Velopack.Locators;
 
 namespace JustModIt.Manager.Host.Tests;
 
-public sealed class HostEnvironmentTests : IDisposable
+public sealed class HostEnvironmentTests
 {
     private static readonly InstallLocation Build = new(@"C:\Work\ExampleApp\bin\ExampleApp.exe", @"C:\Work\ExampleApp\bin", IsInstalled: false);
 
@@ -36,17 +38,6 @@ public sealed class HostEnvironmentTests : IDisposable
 
     private static string MenuEntry =>
         Path.Join(LibraryEnvironment.ForCurrentUser().DataDirectory, "applications", "com.example.ExampleApp.desktop");
-
-    private readonly string? _runtimeDirectory = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
-
-    public HostEnvironmentTests()
-    {
-        // Tests in a container run without a session, which gives every process of the app its runtime folder.
-        if (!OperatingSystem.IsWindows() && _runtimeDirectory is null)
-        {
-            Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", Path.GetTempPath());
-        }
-    }
 
     [Fact]
     public void The_agent_gets_the_apps_identity_site_and_names()
@@ -66,34 +57,16 @@ public sealed class HostEnvironmentTests : IDisposable
     [Fact]
     public async Task The_systems_services_compose_the_agent_and_the_app_still_replaces_one()
     {
-        var data = Path.Combine(Path.GetTempPath(), "ExampleApp.Tests", Guid.NewGuid().ToString("N"));
-        var options = HostEnvironment.Create(Product, Build).AgentOptions() with
-        {
-            Locations = new AppDataLocations(data, Path.Combine(data, "cache"), Path.Combine(data, "logs")),
-        };
         var handoff = new NoHandoff();
-        try
-        {
-            await using var settings = await SettingsService.LoadAsync(options.Locations, TimeProvider.System, NullLoggerFactory.Instance,
-                TestContext.Current.CancellationToken);
-            var services = new ServiceCollection().AddAgent(options, settings, NullLoggerFactory.Instance);
-            AgentPlatform.Compose(services, options, Product.DesktopCategories, app: null,
-                configure: app => app.AddSingleton<IForegroundHandoff>(handoff));
+        await using var agent = await ComposedAgent.CreateAsync(HostEnvironment.Create(Product, Build),
+            (app, _) => app.AddSingleton<IForegroundHandoff>(handoff));
 
-            // Building checks what every constructor takes, but not what a factory resolves, as the stores' providers do.
-            await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-            provider.GetServices<ILibraryProvider>().Should().HaveCount(3);
-            provider.GetRequiredService<StateCoordinator>().Should().NotBeNull();
-            provider.GetRequiredService<ISteamUi>().Should().NotBeNull();
-            provider.GetRequiredService<IForegroundHandoff>().Should().BeSameAs(handoff, "the app's registrations come last");
-        }
-        finally
-        {
-            if (Directory.Exists(data))
-            {
-                Directory.Delete(data, recursive: true);
-            }
-        }
+        // The check of the constructors does not see what a factory resolves, as the stores' providers do.
+        agent.Services.GetServices<ILibraryProvider>().Should().HaveCount(3);
+        agent.Services.GetRequiredService<StateCoordinator>().Should().NotBeNull();
+        agent.Services.GetRequiredService<ISteamUi>().Should().NotBeNull();
+        agent.Services.GetRequiredService<IModuleRunner>().Should().BeOfType<ModuleRunner>("packages with custom steps count as supported");
+        agent.Services.GetRequiredService<IForegroundHandoff>().Should().BeSameAs(handoff, "the app's registrations come last");
     }
 
     [Fact]
@@ -218,6 +191,7 @@ public sealed class HostEnvironmentTests : IDisposable
         context.CreatorDirectory.Should().Be(environment.Locations.CreatorDirectory);
         context.Codecs.Should().Match(codecs => OperatingSystem.IsWindows() ? codecs is WindowsMediaCodecs : codecs is LinuxMediaCodecs,
             "the site's AVIF stills need them");
+        context.Steps.Should().BeOfType<ModuleRunner>("the package creator makes what installs make");
         context.SystemMotion.Should().Match(motion => OperatingSystem.IsWindows() ? motion is WindowsSystemMotion : motion is PortalSystemMotion);
         context.DesktopId.Should().Be("com.example.ExampleApp.Dev", "a development build's windows never group with an installed copy's");
     }
@@ -260,8 +234,6 @@ public sealed class HostEnvironmentTests : IDisposable
         HostEnvironment.VersionOf(assembly).Should().Be(built[0]).And.NotContain("+");
         HostEnvironment.RevisionOf(assembly).Should().Be(built.ElementAtOrDefault(1));
     }
-
-    public void Dispose() => Environment.SetEnvironmentVariable("XDG_RUNTIME_DIR", _runtimeDirectory);
 
     private sealed class MountedProcess(string path) : IProcessImpl
     {

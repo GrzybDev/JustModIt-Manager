@@ -13,9 +13,6 @@ namespace JustModIt.Manager.Creator.Tests.Building;
 
 public sealed class StepBuildTests : IDisposable
 {
-    private static readonly IReadOnlySet<string> SupportedWithSteps = PackageCapabilities.Supported.Union([PackageCapabilities.ForOperation(PackageCapabilities.Custom),
-        PackageCapabilities.WasiSandbox, PackageCapabilities.ForModule("ffmpeg", Ffmpeg)]).ToHashSet();
-
     private readonly Guid _id = Guid.NewGuid();
     private readonly StepWorkshop _shop = new();
 
@@ -41,7 +38,7 @@ public sealed class StepBuildTests : IDisposable
         manifest.Modules!.Select(module => (module.Id, module.Source, module.Notice)).Should().Equal(("ffmpeg", null, null), ("module-2", "files/modules/tools/baker.wasm", "Font Baker"));
         await using var archive = await ZipFile.OpenReadAsync(built.Package.Path, Token);
         archive.Entries.Select(entry => entry.FullName).Should().OnlyHaveUniqueItems("both films take the same font");
-        await using var package = await new PackageReader { Supported = SupportedWithSteps }.OpenAsync(built.Package.Path, null, null, Token);
+        await using var package = await new PackageReader().OpenAsync(built.Package.Path, null, null, Token);
         var game = Directory.GetFiles(_shop.Gog.GameDirectory, "*", SearchOption.AllDirectories).ToDictionary(file => PackagePath.FromFullPath(_shop.Gog.GameDirectory, file), File.ReadAllText);
         foreach (var step in package.Steps)
         {

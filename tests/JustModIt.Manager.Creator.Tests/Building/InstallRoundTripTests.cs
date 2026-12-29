@@ -107,7 +107,6 @@ public sealed class InstallRoundTripTests : IDisposable
     [Fact]
     public async Task Files_of_custom_steps_install_without_running_a_module_and_the_uninstall_leaves_the_game_as_it_was()
     {
-        const string Hash = "2f27c020ef22a1368b5d6609ae6db32bb7da54ca805f5dd8c4d32d84881960e3";
         var token = TestContext.Current.CancellationToken;
         using var workspace = new Workspace();
         workspace.Game("Movies/intro.mp4", "INTRO");
@@ -142,11 +141,7 @@ public sealed class InstallRoundTripTests : IDisposable
             ReplaceFiles = _ => Task.FromResult(false),
         }, null, token)).Single();
         var before = Snapshot(workspace);
-        await using var engine = Engine(version.Game, workspace, new PackageReader
-        {
-            Supported = PackageCapabilities.Supported.Union([PackageCapabilities.ForOperation(PackageCapabilities.Custom), PackageCapabilities.WasiSandbox,
-                PackageCapabilities.ForModule("ffmpeg", Hash)]).ToHashSet(),
-        });
+        await using var engine = Engine(version.Game, workspace);
 
         var installed = await engine.InstallAsync(new InstallRequest(version.Game, built.Package.Path, BackupChoice.GameFolder), progress: null, token);
 
@@ -423,7 +418,7 @@ public sealed class InstallRoundTripTests : IDisposable
         return changed;
     }
 
-    private InstallEngine Engine(InstalledGame game, Workspace? workspace = null, PackageReader? packages = null)
+    private InstallEngine Engine(InstalledGame game, Workspace? workspace = null)
     {
         var data = Path.Combine((workspace ?? _workspace).Root, "app-data");
         var options = new InstallEngineOptions
@@ -434,7 +429,7 @@ public sealed class InstallRoundTripTests : IDisposable
             LeftoversDirectory = Path.Combine(data, "leftovers"),
             BackupsDirectory = Path.Combine(data, "backups"),
         };
-        return new InstallEngine(options, packages ?? new PackageReader(), new StepResults(Path.Combine(data, "steps"), TimeProvider.System), new FileLockProbe(new NoHolders()),
+        return new InstallEngine(options, new PackageReader(), new StepResults(Path.Combine(data, "steps"), TimeProvider.System), new FileLockProbe(new NoHolders()),
             new FixedProbe(game), PhysicalVolumes.Instance, TimeProvider.System, NullLogger<InstallEngine>.Instance);
     }
 

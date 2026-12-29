@@ -18,6 +18,11 @@
 
   <Import Project="..\..\src\JustModIt.Manager.Host\ProductConfiguration.targets" />
   <Import Project="..\..\src\JustModIt.Manager.Host\LegalNotices.targets" />
+  <Import Project="..\Shared\TestModules.targets" />
+
+  <ItemGroup>
+    <PackageReference Include="Wasmtime" ExcludeAssets="native" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\JustModIt.Manager.Host\JustModIt.Manager.Host.csproj" />

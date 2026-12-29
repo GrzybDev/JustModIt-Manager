@@ -9,7 +9,7 @@ namespace JustModIt.Manager.Core.Tests.Packages;
 public sealed class CustomOperationTests : IDisposable
 {
     private const string Removed = "";
-    private const string AppModuleHash = "1111111111111111111111111111111111111111111111111111111111111111";
+    private const string AppModuleHash = "2f27c020ef22a1368b5d6609ae6db32bb7da54ca805f5dd8c4d32d84881960e3";
 
     private static readonly GameKey Game = new(StoreId.Steam, "1000");
     private static readonly byte[] Module = "module"u8.ToArray();
@@ -20,10 +20,7 @@ public sealed class CustomOperationTests : IDisposable
 
     private readonly TempDirectory _temp = new();
 
-    private readonly PackageReader _reader = new()
-    {
-        Supported = TestPackage.SupportedWithSteps.Union([PackageCapabilities.ForModule("film-tool", AppModuleHash)]).ToHashSet(),
-    };
+    private readonly PackageReader _reader = new();
 
     private string PackagePath => _temp.Combine("example.examplemod");
 
@@ -91,9 +88,9 @@ public sealed class CustomOperationTests : IDisposable
     }
 
     [Theory]
-    [InlineData("film-tool", "0000000000000000000000000000000000000000000000000000000000000000", "module:film-tool")]
+    [InlineData("ffmpeg", "0000000000000000000000000000000000000000000000000000000000000000", "module:ffmpeg")]
     [InlineData("other-tool", AppModuleHash, "module:other-tool")]
-    [InlineData("film-tool", AppModuleHash, null)]
+    [InlineData("ffmpeg", AppModuleHash, null)]
     public async Task A_module_the_app_does_not_know_needs_a_newer_app(string id, string sha256, string? missing)
     {
         WriteChanged("modules/0", $$"""{ "id": "{{id}}", "sha256": "{{sha256}}" }""",

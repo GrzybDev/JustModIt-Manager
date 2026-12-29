@@ -22,11 +22,9 @@ internal static class ManifestReader
 
     /// <summary>Reads a package's manifest, refusing one made for a newer app before anything else.</summary>
     /// <param name="json">The bytes of <c>manifest.json</c>, with or without a byte order mark.</param>
-    /// <param name="supported">What the app can install; null for <see cref="PackageCapabilities.Supported"/>.</param>
     /// <exception cref="InvalidPackageException">The manifest is malformed or made for a newer app.</exception>
-    public static PackageManifest Parse(ReadOnlyMemory<byte> json, IReadOnlySet<string>? supported = null)
+    public static PackageManifest Parse(ReadOnlyMemory<byte> json)
     {
-        supported ??= PackageCapabilities.Supported;
         json = Utf8Json.WithoutByteOrderMark(json);
         // The parser checks UTF-8 only when a string is read, which would otherwise fail with another exception type.
         if (!Utf8.IsValid(json.Span))
@@ -37,12 +35,12 @@ internal static class ManifestReader
         try
         {
             using var document = JsonDocument.Parse(json);
-            CheckVersionAndCapabilities(document.RootElement, supported);
+            CheckVersionAndCapabilities(document.RootElement);
             var manifest = document.RootElement.Deserialize(PackageJsonContext.Default.PackageManifest) ?? throw Invalid("null");
             // The serializer checks the nullability of properties but not of list items.
             return manifest.ThirdPartyNotices is not { } notices
                 || (notices.Count <= ThirdPartyNotice.MaxPerPackage && notices.All(notice => notice?.IsValid() == true))
-                    ? WithCheckedModules(WithCheckedRuntimeFolders(WithCheckedRuntimeFiles(manifest)), supported)
+                    ? WithCheckedModules(WithCheckedRuntimeFolders(WithCheckedRuntimeFiles(manifest)))
                     : throw Invalid(ThirdPartyNoticesProperty);
         }
         catch (JsonException exception)
@@ -71,7 +69,7 @@ internal static class ManifestReader
     }
 
     // Runs before full deserialisation, so a package made for a newer app says "update" instead of "damaged".
-    private static void CheckVersionAndCapabilities(JsonElement root, IReadOnlySet<string> supported)
+    private static void CheckVersionAndCapabilities(JsonElement root)
     {
         var required = new HashSet<string>(StringComparer.Ordinal);
         if (root.ValueKind != JsonValueKind.Object
@@ -98,7 +96,7 @@ internal static class ManifestReader
             foreach (var capability in requires.EnumerateArray())
             {
                 var name = capability.ValueKind == JsonValueKind.String ? capability.GetString() : null;
-                RequireSupported(name, RequiresProperty, supported);
+                RequireSupported(name, RequiresProperty);
                 required.Add(name!);
             }
         }
@@ -131,7 +129,7 @@ internal static class ManifestReader
                 throw Invalid(TypeProperty);
             }
 
-            RequireSupported(PackageCapabilities.ForOperation(name), TypeProperty, supported);
+            RequireSupported(PackageCapabilities.ForOperation(name), TypeProperty);
             CheckDeclarations(operation, OnlyProperty, PackageCapabilities.TargetsOnly, required);
             CheckDeclarations(operation, AlternativesProperty, PackageCapabilities.PatchAlternatives, required);
         }
@@ -158,7 +156,7 @@ internal static class ManifestReader
         }
     }
 
-    private static PackageManifest WithCheckedModules(PackageManifest manifest, IReadOnlySet<string> supported)
+    private static PackageManifest WithCheckedModules(PackageManifest manifest)
     {
         if (manifest.Modules is not { } modules)
         {
@@ -173,7 +171,7 @@ internal static class ManifestReader
         }
 
         return modules.FirstOrDefault(module =>
-            module.Source is null && !supported.Contains(PackageCapabilities.ForModule(module.Id, module.Sha256))) is { } unknown
+            module.Source is null && !PackageCapabilities.Supported.Contains(PackageCapabilities.ForModule(module.Id, module.Sha256))) is { } unknown
                 ? throw new InvalidPackageException(PackageError.UnsupportedCapability, $"module:{unknown.Id}")
                 : manifest with { Modules = [.. modules.Select(module => module with { Sha256 = module.Sha256.ToLowerInvariant() })] };
     }
@@ -220,14 +218,14 @@ internal static class ManifestReader
                 : throw Invalid(RuntimeFilesProperty);
     }
 
-    private static void RequireSupported(string? capability, string property, IReadOnlySet<string> supported)
+    private static void RequireSupported(string? capability, string property)
     {
         if (string.IsNullOrEmpty(capability))
         {
             throw Invalid(property);
         }
 
-        if (!supported.Contains(capability))
+        if (!PackageCapabilities.Supported.Contains(capability))
         {
             throw new InvalidPackageException(PackageError.UnsupportedCapability, capability);
         }

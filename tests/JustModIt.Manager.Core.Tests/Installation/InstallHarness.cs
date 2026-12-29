@@ -90,7 +90,7 @@ internal sealed class InstallHarness : IAsyncDisposable
     /// <summary>The files that custom steps made, in a folder of its own beside the app's data.</summary>
     public StepResults Results { get; }
 
-    public PackageReader Reader { get; } = new() { Supported = TestPackage.SupportedWithSteps };
+    public PackageReader Reader { get; } = new();
 
     public BackupChoice Backup { get; set; } = BackupChoice.GameFolder;
 

@@ -4,6 +4,7 @@ using JustModIt.Manager.Agent;
 using JustModIt.Manager.Agent.Lifetime;
 using JustModIt.Manager.Agent.Shell;
 using JustModIt.Manager.Core;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Library.Watching;
 using JustModIt.Manager.Core.Platform;
@@ -45,7 +46,23 @@ internal static partial class AgentPlatform
             AddLinux(services, options, desktopCategories, app);
         }
 
+        services.AddSingleton(provider => StepRunner(options.Identity, provider.GetRequiredService<ILoggerFactory>())!);
         configure?.Invoke(services);
+    }
+
+    /// <summary>
+    /// Runs the modules of custom steps, for installs and for the package creator alike, in this system's sandbox with the step
+    /// runner beside the app; null on a system whose sandbox the app does not know.
+    /// </summary>
+    /// <param name="identity">Names the sandbox, one per app and build.</param>
+    /// <param name="loggers">Creates its logger.</param>
+    public static IModuleRunner? StepRunner(AppIdentity identity, ILoggerFactory loggers)
+    {
+        var folder = AppContext.BaseDirectory;
+        IRunnerSandbox? sandbox = OperatingSystem.IsWindows() ? new AppContainerSandbox(identity.InstanceName, Path.Join(folder, "steprunner.exe"))
+            : OperatingSystem.IsLinux() ? new LandlockSandbox(Path.Join(folder, "stepguard"), Path.Join(folder, "steprunner"))
+            : null;
+        return sandbox is null ? null : new ModuleRunner(sandbox, TimeProvider.System, loggers.CreateLogger<ModuleRunner>());
     }
 
     /// <summary>The app's entry among the current user's startup apps on Windows, which starts it quietly into the tray.</summary>

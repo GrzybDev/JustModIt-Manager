@@ -28,7 +28,7 @@
   "modules": [
     {
       "id": "ffmpeg",
-      "sha256": "9c1e4f0a7b3d5c2e8f6a1b4d7c0e3f5a9b2c6d8e1f4a7b0c3d5e8f1a2b4c6d7e"
+      "sha256": "2f27c020ef22a1368b5d6609ae6db32bb7da54ca805f5dd8c4d32d84881960e3"
     },
     {
       "id": "font-baker",

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="..\..\native\wasmtime.targets" />
+  <Import Project="..\Shared\TestModules.targets" />
 
   <!-- Modules that trap in the tests' own process would end it, as they would the step runner. -->
   <PropertyGroup>
@@ -16,19 +16,9 @@
     <ProjectReference Include="..\..\src\JustModIt.Manager.StepRunner\JustModIt.Manager.StepRunner.csproj" />
   </ItemGroup>
 
-  <!-- The tests run the runner managed, which loads the library that its NativeAOT build links in. -->
-  <ItemGroup>
-    <None Include="$(WasmtimeSharedLibrary)" Link="$([System.IO.Path]::GetFileName('$(WasmtimeSharedLibrary)'))"
-          CopyToOutputDirectory="PreserveNewest" Visible="false" />
-  </ItemGroup>
-
   <ItemGroup>
     <Compile Include="..\Shared\Eventually.cs" Link="Shared\Eventually.cs" />
     <Compile Include="..\Shared\RepositoryFiles.cs" Link="Shared\RepositoryFiles.cs" />
     <Using Include="JustModIt.Manager.Tests" />
   </ItemGroup>
-
-  <Target Name="FetchWasmtimeToLoad" BeforeTargets="BeforeBuild">
-    <MSBuild Projects="..\..\native\wasmtime.targets" Targets="FetchWasmtime" />
-  </Target>
 </Project>
