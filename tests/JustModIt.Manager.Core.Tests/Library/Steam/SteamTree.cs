@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using JustModIt.Manager.Core.IO;
@@ -135,6 +136,42 @@ internal sealed class SteamTree
     /// <summary>Writes the root's app info cache, <see cref="AppInfo"/> unless given.</summary>
     /// <param name="content">The cache's bytes.</param>
     public void AddAppInfo(byte[]? content = null) => Files.AddFile(Path.Join(Root, "appcache", "appinfo.vdf"), content ?? AppInfo);
+
+    /// <summary>Writes one of the files that clients since November 2026 split the app info cache into.</summary>
+    /// <param name="name">The file's name.</param>
+    /// <param name="content">The file's bytes, as <see cref="SplitAppInfo"/> gives them.</param>
+    public void AddSplitAppInfo(string name, byte[] content) => Files.AddFile(Path.Join(Root, "appcache", "appinfo", name), content);
+
+    /// <summary>Lays apps of <see cref="AppInfo"/> out as one of the files of a split cache.</summary>
+    /// <param name="appIds">The apps the file holds.</param>
+    public static byte[] SplitAppInfo(params uint[] appIds)
+    {
+        const int TextInfoSize = 4 + 4 + 8 + 20 + 4;
+        var keysAt = (int)BinaryPrimitives.ReadInt64LittleEndian(AppInfo.AsSpan(8));
+        var index = new List<byte>();
+        var data = new List<byte>();
+        for (var at = 16; Number(at) != 0; at += 8 + (int)Number(at + 4))
+        {
+            var app = AppInfo.AsSpan(at + 8 + TextInfoSize, (int)Number(at + 4) - TextInfoSize);
+            if (appIds.Contains(Number(at)))
+            {
+                // Steam's summaries differ in length by the content an app adds and the countries it names.
+                var summary = new byte[64 + (Number(at) / 1000)];
+                index.AddRange([.. Numbers(Number(at), (uint)data.Count, (uint)app.Length, (uint)summary.Length), .. summary]);
+                data.AddRange(app);
+            }
+        }
+
+        var keys = AppInfo[(keysAt + 4)..];
+        return
+        [
+            .. Numbers(0x0756442A, 1, 0, 256, (uint)appIds.Length, (uint)index.Count, Number(keysAt), (uint)keys.Length, (uint)data.Count, 0, 0),
+            .. index, .. keys, .. data,
+        ];
+
+        static uint Number(int at) => BinaryPrimitives.ReadUInt32LittleEndian(AppInfo.AsSpan(at));
+        static IEnumerable<byte> Numbers(params uint[] numbers) => numbers.SelectMany(BitConverter.GetBytes);
+    }
 
     public void SetUpdating(uint appId) =>
         Registry.SetValue(RegistryHive.CurrentUser, RegistryView.Default, $@"{SteamKey}\Apps\{appId}", "Updating", RegistryValue.FromDWord(1));

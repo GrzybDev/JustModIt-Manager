@@ -1,25 +1,45 @@
 using System.Text;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.IO;
+using JustModIt.Manager.Core.Platform;
 
 namespace JustModIt.Manager.Core.Library.Steam;
 
 /// <summary>
-/// Reads the systems that Steam's app info cache (<c>appcache/appinfo.vdf</c>) names for apps and their depots, in the
-/// layout current clients write: a header, one entry per app with its binary KeyValues, whose keys index a string table
-/// at the end of the file.
+/// Reads the systems that Steam's app info cache names for apps and their depots, each app's data as binary KeyValues whose
+/// keys index a string table: from the 256 files that clients since November 2026 split the cache into
+/// (<c>appcache/appinfo/appinfo_00.vdf</c> to <c>appinfo_ff.vdf</c>) or the one file before (<c>appcache/appinfo.vdf</c>).
 /// </summary>
 internal static class SteamAppInfo
 {
     private const uint Magic = 0x07564429;
 
+    private const uint SplitMagic = 0x0756442A;
+
+    private const int Sha1Size = 20;
+
     // Info state, last change, PICS token, SHA-1 of the text info, change number, SHA-1 of the binary info.
-    private const int EntryHeaderSize = 4 + 4 + 8 + 20 + 4 + 20;
+    private const int EntryHeaderSize = 4 + 4 + 8 + Sha1Size + 4 + Sha1Size;
 
     private const string OsList = "oslist";
 
-    /// <summary>Reads what the cache names for the given apps, skipping every other app by its size.</summary>
-    /// <param name="stream">The cache, readable and seekable; it stays open.</param>
-    /// <param name="appIds">The apps to read; an app the cache lacks is left out of the result.</param>
+    /// <summary>Gives the cache's files that tell of the given apps, each with its apps.</summary>
+    /// <param name="fileSystem">Tells whether the client splits the cache.</param>
+    /// <param name="root">Steam's folder.</param>
+    /// <param name="appIds">The apps to read.</param>
+    public static IEnumerable<(string File, IReadOnlySet<uint> AppIds)> FilesOf(IFileSystem fileSystem, string root, IReadOnlySet<uint> appIds)
+    {
+        var cache = Path.Join(root, SteamPaths.AppCache);
+        var split = Path.Join(cache, SteamPaths.SplitAppInfo);
+        // Something may leave an empty appinfo.vdf behind, so the folder decides.
+        return fileSystem.DirectoryExists(split)
+            ? appIds.GroupBy(FileIndexOf).Select(apps => (Path.Join(split, $"appinfo_{apps.Key:x2}.vdf"), (IReadOnlySet<uint>)apps.ToHashSet()))
+            : [(Path.Join(cache, SteamPaths.AppInfoFile), appIds)];
+    }
+
+    /// <summary>Reads what one of the cache's files names for the given apps, skipping every other app.</summary>
+    /// <param name="stream">The file, readable and seekable; it stays open.</param>
+    /// <param name="appIds">The apps to read; an app the file lacks is left out of the result.</param>
     /// <exception cref="InvalidDataException">The cache has another layout or is damaged.</exception>
     public static Dictionary<uint, SteamAppSystems> Read(Stream stream, IReadOnlySet<uint> appIds)
     {
@@ -38,7 +58,13 @@ internal static class SteamAppInfo
     private static Dictionary<uint, SteamAppSystems> ReadEntries(Stream stream, IReadOnlySet<uint> appIds)
     {
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-        if (reader.ReadUInt32() != Magic)
+        var magic = reader.ReadUInt32();
+        if (magic == SplitMagic)
+        {
+            return ReadSplit(reader.ReadBytes((int)Math.Min(stream.Length, int.MaxValue)), appIds);
+        }
+
+        if (magic != Magic)
         {
             throw new InvalidDataException("Steam's app info cache is in a layout this app does not read.");
         }
@@ -52,7 +78,7 @@ internal static class SteamAppInfo
         }
 
         stream.Position = tableOffset;
-        var keys = ReadKeys(reader, stream.Length - tableOffset);
+        var keys = ReadKeys(reader.ReadUInt32(), reader.ReadBytes((int)Math.Min(stream.Length - tableOffset, int.MaxValue)));
         stream.Position = entries;
         var found = new Dictionary<uint, SteamAppSystems>();
         for (var appId = reader.ReadUInt32(); appId != 0; appId = reader.ReadUInt32())
@@ -77,22 +103,59 @@ internal static class SteamAppInfo
         return found;
     }
 
-    private static string[] ReadKeys(BinaryReader reader, long length)
+    // A header, an index of the apps, the string table and the apps' data, which the index tells the places of.
+    private static Dictionary<uint, SteamAppSystems> ReadSplit(ReadOnlySpan<byte> file, IReadOnlySet<uint> appIds)
     {
+        var reader = new ByteReader(file);
+        // The universe, which of the files this is and how many there are.
+        reader.Take(4 + 4 + 4);
         var count = reader.ReadUInt32();
-        var rest = reader.ReadBytes((int)Math.Min(length, int.MaxValue)).AsSpan();
-        // Every key takes at least its terminator, so a count beyond the bytes left fails before the array would run out.
-        var keys = new string[Math.Min(count, (uint)rest.Length)];
+        var indexSize = reader.ReadUInt32();
+        var keyCount = reader.ReadUInt32();
+        var keysSize = reader.ReadUInt32();
+        var dataSize = reader.ReadUInt32();
+        // Checksums of the index with the string table, and of the header.
+        reader.Take(4 + 4);
+        var index = new ByteReader(reader.Take(indexSize));
+        var keys = ReadKeys(keyCount, reader.Take(keysSize));
+        var data = reader.Take(dataSize);
+        var found = new Dictionary<uint, SteamAppSystems>();
+        for (var i = 0u; i < count; i++)
+        {
+            var appId = index.ReadUInt32();
+            var offset = index.ReadUInt32();
+            var size = index.ReadUInt32();
+            // A summary of the app, whose length differs.
+            index.Take(index.ReadUInt32());
+            if (appIds.Contains(appId))
+            {
+                var app = new ByteReader(data);
+                app.Take(offset);
+                app = new ByteReader(app.Take(size));
+                app.Take(Sha1Size);
+                found[appId] = ReadSystems(app.Take(size - Sha1Size), keys);
+            }
+        }
+
+        return found;
+    }
+
+    // Steam puts an app into the file that the low byte of MurmurHash3's finalizer of its id names.
+    private static uint FileIndexOf(uint appId)
+    {
+        appId = (appId ^ (appId >> 16)) * 0x85EBCA6B;
+        appId = (appId ^ (appId >> 13)) * 0xC2B2AE35;
+        return (appId ^ (appId >> 16)) & 0xFF;
+    }
+
+    private static string[] ReadKeys(uint count, ReadOnlySpan<byte> table)
+    {
+        var reader = new ByteReader(table);
+        // Every key takes at least its terminator, so a count beyond the table's bytes fails before the array would run out.
+        var keys = new string[Math.Min(count, (uint)table.Length)];
         for (var i = 0; i < count; i++)
         {
-            var end = rest.IndexOf((byte)0);
-            if (end < 0)
-            {
-                throw new InvalidDataException("Steam's app info cache ends inside its string table.");
-            }
-
-            keys[i] = Encoding.UTF8.GetString(rest[..end]);
-            rest = rest[(end + 1)..];
+            keys[i] = Encoding.UTF8.GetString(reader.TakeText());
         }
 
         return keys;

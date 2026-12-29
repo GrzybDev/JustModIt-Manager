@@ -68,10 +68,14 @@ public sealed class LiveLibraryTests
             TimeProvider.System, NullLogger<SteamLibraryProvider>.Instance).ScanAsync(LibraryScanContext.Empty, Token)).Games;
 
         var reading = Stopwatch.StartNew();
-        Dictionary<uint, SteamAppSystems> systems;
-        using (var cache = PhysicalFileSystem.Instance.OpenRead(Path.Join(root, "appcache", "appinfo.vdf"), SharedFileRead.Sharing))
+        var systems = new Dictionary<uint, SteamAppSystems>();
+        foreach (var (file, apps) in SteamAppInfo.FilesOf(PhysicalFileSystem.Instance, root, games.Select(AppId).ToHashSet()))
         {
-            systems = SteamAppInfo.Read(cache, games.Select(AppId).ToHashSet());
+            using var stream = PhysicalFileSystem.Instance.OpenRead(file, SharedFileRead.Sharing);
+            foreach (var (appId, named) in SteamAppInfo.Read(stream, apps))
+            {
+                systems.Add(appId, named);
+            }
         }
 
         TestContext.Current.TestOutputHelper?.WriteLine($"Read {systems.Count} installed apps in {reading.ElapsedMilliseconds} ms.");

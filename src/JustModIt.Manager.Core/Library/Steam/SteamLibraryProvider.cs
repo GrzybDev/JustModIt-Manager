@@ -166,7 +166,7 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
             .. scan.Games.Select(game => game with
             {
                 // Of several Steam installations, the first whose cache knows the game tells its build.
-                Platform = caches.Select(cache => cache?.GetValueOrDefault(AppIdOf(game))).OfType<SteamAppSystems>().FirstOrDefault()
+                Platform = caches.Select(cache => cache.GetValueOrDefault(AppIdOf(game))).OfType<SteamAppSystems>().FirstOrDefault()
                     ?.BuildOf(game.Content) ?? OperatingSystemKind.Unknown,
             }),
         ];
@@ -184,23 +184,37 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
         return scan with { Games = games, RecheckAt = scan.RecheckAt < recheckAt ? scan.RecheckAt : recheckAt };
     }
 
-    private Task<Dictionary<uint, SteamAppSystems>?> ReadAppInfoAsync(string root, IReadOnlySet<uint> appIds, LibraryAccess access,
+    // Steam rewrites the cache's files while it runs, so one that cannot be read leaves only its own games without an answer.
+    private Task<Dictionary<uint, SteamAppSystems>> ReadAppInfoAsync(string root, IReadOnlySet<uint> appIds, LibraryAccess access,
         CancellationToken cancellationToken) =>
-        ReadAsync<Dictionary<uint, SteamAppSystems>?>(access, root, _ =>
+        ReadAsync(access, root, _ =>
             {
-                try
+                var systems = new Dictionary<uint, SteamAppSystems>();
+                string? error = null;
+                foreach (var (file, apps) in SteamAppInfo.FilesOf(fileSystem, root, appIds))
                 {
-                    using var stream = fileSystem.OpenRead(Path.Join(root, SteamPaths.AppCache, SteamPaths.AppInfoFile),
-                        FileShare.ReadWrite | FileShare.Delete);
-                    return Task.FromResult<Dictionary<uint, SteamAppSystems>?>(SteamAppInfo.Read(stream, appIds));
+                    try
+                    {
+                        using var stream = fileSystem.OpenRead(file, FileShare.ReadWrite | FileShare.Delete);
+                        foreach (var (appId, named) in SteamAppInfo.Read(stream, apps))
+                        {
+                            systems[appId] = named;
+                        }
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+                    {
+                        error = SteamLog.Describe(exception);
+                    }
                 }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
+
+                if (error is not null)
                 {
-                    logger.AppInfoUnreadable(SteamLog.Describe(exception));
-                    return Task.FromResult<Dictionary<uint, SteamAppSystems>?>(null);
+                    logger.AppInfoUnreadable(error);
                 }
+
+                return Task.FromResult(systems);
             },
-            () => null, cancellationToken);
+            () => [], cancellationToken);
 
     private async Task<(IReadOnlyList<SteamLibrary> Libraries, bool IsComplete)> LocateLibrariesAsync(IReadOnlyList<string> roots,
         IReadOnlyList<string> manualFolders, LibraryAccess access, CancellationToken cancellationToken)

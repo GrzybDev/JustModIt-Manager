@@ -4,17 +4,19 @@ using JustModIt.Manager.Core.Library.Steam;
 
 namespace JustModIt.Manager.Core.Tests.Library.Steam;
 
-// Fixtures/appinfo.vdf is an app info cache in the layout of current clients with invented apps: 1000 with depots for
+// Fixtures/appinfo.vdf is an app info cache as clients before November 2026 wrote it, with invented apps: 1000 with depots for
 // Windows, Linux and macOS and one that names no system; 2000 for Windows; 3000 with every value type Steam writes;
 // 4000 for macOS; 5000 that names no system; and 6000 with a value of a type app info never holds.
 public sealed class SteamAppInfoTests
 {
     private static readonly byte[] Cache = SteamTree.AppInfo;
 
-    [Fact]
-    public void Only_the_asked_for_apps_are_read_and_only_their_own_and_their_depots_systems()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Only_the_asked_for_apps_are_read_and_only_their_own_and_their_depots_systems(bool isSplit)
     {
-        var systems = Read(Cache, 1000, 3000, 5000, 9999);
+        var systems = Read(isSplit ? SteamTree.SplitAppInfo(1000, 2000, 3000, 5000, 6000) : Cache, 1000, 3000, 5000, 9999);
 
         systems.Keys.Should().BeEquivalentTo([1000u, 3000u, 5000u], "the others, 6000 among them, are skipped by their size");
         systems[1000].CommonOsList.Should().Be("windows,linux");
@@ -70,6 +72,34 @@ public sealed class SteamAppInfoTests
         }
 
         FluentActions.Invoking(() => Read(cache, asked)).Should().Throw<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("cut inside its header")]
+    [InlineData("cut inside its data")]
+    [InlineData("more apps than its index holds")]
+    [InlineData("an app outside its data")]
+    public void A_damaged_file_of_a_split_cache_is_refused(string damage)
+    {
+        const int HeaderSize = 44;
+        var file = SteamTree.SplitAppInfo(1000, 2000);
+        switch (damage)
+        {
+            case "cut inside its header":
+                file = file[..20];
+                break;
+            case "cut inside its data":
+                file = file[..^1];
+                break;
+            case "more apps than its index holds":
+                BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(16), 3);
+                break;
+            default:
+                BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(HeaderSize + 4), 1 << 20);
+                break;
+        }
+
+        FluentActions.Invoking(() => Read(file, 1000)).Should().Throw<InvalidDataException>();
     }
 
     [Theory]

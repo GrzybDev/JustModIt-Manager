@@ -83,6 +83,27 @@ public sealed class SteamLibraryProviderTests
     }
 
     [Fact]
+    public async Task On_linux_a_split_cache_tells_each_build_from_the_file_steam_keeps_the_game_in_and_a_damaged_file_costs_only_its_games()
+    {
+        var steam = new SteamTree(Path.Join(TestEnvironments.Linux.HomeDirectory, ".local", "share", "Steam"), registered: false);
+        steam.AddAppInfo([]);
+        steam.AddSplitAppInfo("appinfo_58.vdf", SteamTree.SplitAppInfo(1000));
+        steam.AddSplitAppInfo("appinfo_fa.vdf", SteamTree.SplitAppInfo(3000));
+        steam.AddApp(1000, "Run Through Proton", extra: Depots("1001", "1003"));
+        steam.AddApp(3000, "Native", extra: Depots("3001"));
+        var provider = steam.CreateProvider(TestEnvironments.Linux);
+
+        var scan = await provider.ScanAsync(LibraryScanContext.Empty, Token);
+        steam.AddSplitAppInfo("appinfo_fa.vdf", [.. SteamTree.SplitAppInfo(3000).Take(100)]);
+        var damaged = await provider.ScanAsync(LibraryScanContext.Empty, Token);
+
+        scan.Games.Select(game => (game.Name, game.Platform)).Should().BeEquivalentTo(
+            [("Run Through Proton", OperatingSystemKind.Windows), ("Native", OperatingSystemKind.Linux)]);
+        damaged.Games.Select(game => (game.Name, game.Platform)).Should().BeEquivalentTo(
+            [("Run Through Proton", OperatingSystemKind.Windows), ("Native", OperatingSystemKind.Unknown)]);
+    }
+
+    [Fact]
     public async Task Queued_and_uninstalled_apps_are_hidden_even_with_a_leftover_folder()
     {
         _steam.AddApp(1001, "Queued", stateFlags: 2);

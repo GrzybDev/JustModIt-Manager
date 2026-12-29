@@ -13,6 +13,7 @@ internal static class SteamPaths
     public const string ManifestPattern = "appmanifest_*.acf";
     public const string AppCache = "appcache";
     public const string AppInfoFile = "appinfo.vdf";
+    public const string SplitAppInfo = "appinfo";
     public const string DepotCache = "depotcache";
 
     /// <summary>
