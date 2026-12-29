@@ -66,8 +66,12 @@ public sealed partial class ToastViewModel(ToastTone tone, Geometry icon, string
     [RelayCommand]
     private void Act()
     {
-        Action?.Invoke();
-        Dismiss();
+        // One on its way out may offer what no longer goes.
+        if (!IsClosing)
+        {
+            Action?.Invoke();
+            Dismiss();
+        }
     }
 }
 

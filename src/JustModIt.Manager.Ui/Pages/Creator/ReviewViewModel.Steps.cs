@@ -17,6 +17,7 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 public sealed partial class ReviewViewModel
 {
     private readonly Dictionary<string, StepRow> _stepRows = new(StringComparer.Ordinal);
+    private readonly List<ToastViewModel> _waysBack = [];
     private List<StepRow> _steps = [];
     private bool _showsAllSteps;
 
@@ -97,8 +98,37 @@ public sealed partial class ReviewViewModel
     [RelayCommand]
     private void RemoveStep(StepRow row)
     {
-        Reopen(row.Index, null);
-        _session.ChangePart(part => part with { Steps = new(part.Steps.Items.RemoveAt(row.Index)) });
+        var (part, index, step) = (_session.Part.Name, row.Index, _session.Part.Steps[row.Index]);
+        Reopen(index, null);
+        _session.ChangePart(shown => shown with { Steps = new(shown.Steps.Items.RemoveAt(index)) });
+        _waysBack.Add(new ToastViewModel(ToastTone.Info, Icons.Trash, Text.Format(Strings.Creator_StepRemoved, ("number", row.Number)), null)
+        {
+            ActionText = Strings.Creator_UndoAccept,
+            Action = () => PutBack(part, index, step),
+        });
+        _page.Services.Toasts.Show(_waysBack[^1]);
+    }
+
+    /// <summary>Takes away the offers to bring removed steps back, since the project does not change under a build.</summary>
+    internal void CloseWaysBack()
+    {
+        _waysBack.ForEach(_page.Services.Toasts.Dismiss);
+        _waysBack.Clear();
+    }
+
+    // The author may have moved on to another part meanwhile, or removed more steps.
+    private void PutBack(string name, int index, ProjectStep step)
+    {
+        if (_session.Part.Name == name)
+        {
+            Reopen(null, index);
+        }
+
+        _session.Change(project => project with
+        {
+            Parts = [.. project.Parts.Select(part => part.Name != name ? part
+                : part with { Steps = new(part.Steps.Items.Insert(Math.Min(index, part.Steps.Count), step)) })],
+        });
     }
 
     [RelayCommand]
@@ -151,23 +181,26 @@ public sealed partial class ReviewViewModel
     // The cells of the part shown, one per version.
     private IEnumerable<CellKey> PartCells() => _session.Cells.Where(cell => cell.Part == _session.Part.Name);
 
-    // A row is kept by its place, so the fields open in a row follow the step that moves or goes.
-    private void Reopen(int from, int? to)
+    // A row is kept by its place, so the fields open in a row follow the step that moves, goes or comes back.
+    private void Reopen(int? from, int? to)
     {
         List<bool> open = [.. Enumerable.Range(0, _session.Part.Steps.Count).Select(i => _stepRows.GetValueOrDefault(StepKey(i))?.IsEditing == true)];
-        var moved = open[from];
-        open.RemoveAt(from);
+        var moved = false;
+        if (from is { } taken)
+        {
+            moved = open[taken];
+            open.RemoveAt(taken);
+        }
+
         if (to is { } place)
         {
-            open.Insert(place, moved);
+            open.Insert(Math.Min(place, open.Count), moved);
         }
 
         for (var i = 0; i < open.Count; i++)
         {
-            if (_stepRows.GetValueOrDefault(StepKey(i)) is { } row)
-            {
-                row.IsEditing = open[i];
-            }
+            _stepRows.TryAdd(StepKey(i), new StepRow(StepKey(i)));
+            _stepRows[StepKey(i)].IsEditing = open[i];
         }
     }
 

@@ -876,6 +876,30 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_removed_step_comes_back_to_its_place()
+    {
+        using var ui = await OpenAsync();
+        var review = await ReviewAsync(ui);
+        ui.Click(Pill(ui, Strings.Creator_ModeAdvanced));
+        await ui.AnswerAsync(Strings.Creator_ToAdvancedConfirm);
+        await UiHarness.WaitUntilAsync(() => review.IsAdvanced);
+        var session = ui.Page().Session!;
+        var steps = session.Part.Steps;
+        review.Steps[^1].IsEditing = true;
+
+        review.RemoveStepCommand.Execute(review.Steps[1]);
+        await UiHarness.WaitUntilAsync(() => review.Steps.Count == steps.Count - 1);
+        session.Part.Steps.Should().Equal(steps.Where((_, index) => index != 1));
+        ui.Shell.Toasts.Items.Should().ContainSingle().Which.Title.Should().Be(Text.Format(Strings.Creator_StepRemoved, ("number", "2")));
+        await ui.RenderAsync("creator-step-removed");
+        ui.Click(ui.Button(Strings.Creator_UndoAccept));
+
+        await UiHarness.WaitUntilAsync(() => review.Steps.Count == steps.Count);
+        session.Part.Steps.Should().Equal(steps);
+        review.Steps.Where(step => step.IsEditing).Should().Equal([review.Steps[^1]], "open fields follow their step");
+    }
+
+    [AvaloniaFact]
     public async Task A_step_limited_to_one_version_is_absent_from_the_other_s_package()
     {
         for (var i = 0; i < 9; i++)

@@ -103,11 +103,18 @@ public sealed partial class ProjectPageViewModel
             ShowSession();
         }
 
-        if (sender == Build && e.PropertyName == nameof(BuildViewModel.State) && !Build.IsBuilding)
+        if (sender == Build && e.PropertyName == nameof(BuildViewModel.State))
         {
-            foreach (var cell in Cells)
+            if (Build.IsBuilding)
             {
-                cell.CheckIfAsked();
+                Review.CloseWaysBack();
+            }
+            else
+            {
+                foreach (var cell in Cells)
+                {
+                    cell.CheckIfAsked();
+                }
             }
         }
 

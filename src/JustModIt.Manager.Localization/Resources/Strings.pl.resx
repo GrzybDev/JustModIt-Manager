@@ -3756,6 +3756,9 @@
   <data name="Creator_StepRemove" xml:space="preserve">
     <value>Usuń krok {number}</value>
   </data>
+  <data name="Creator_StepRemoved" xml:space="preserve">
+    <value>Usunięto krok {number}</value>
+  </data>
   <data name="Creator_PickFile" xml:space="preserve">
     <value>Wybierz plik</value>
   </data>

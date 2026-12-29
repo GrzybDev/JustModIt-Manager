@@ -639,6 +639,34 @@ public sealed class CreatorPackageTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_removed_step_does_not_come_back_into_a_project_that_is_being_built()
+    {
+        const string fonts = "data/pl/fonts.dat";
+        var files = new HeldFileSystem(_work.Author(fonts, "fonts of the translation"));
+        files.Reads.Set();
+        using var ui = await _work.OpenAsync(files: files);
+        var page = await PackageAsync(ui, part => part with
+        {
+            Mode = CreatorMode.Advanced, Steps = [new CopyFileStep(fonts, fonts), new CopyFileStep("data/extra/credits.txt", "data/extra/credits.txt")],
+        });
+        await page.ReleaseAsAsync("0.9");
+        page.Review.RemoveStepCommand.Execute(page.Review.Steps[1]);
+        await UiHarness.WaitUntilAsync(() => page.Review.Steps.Count == 1);
+        // Taken before the build, which closes it, so it may be gone from the window by the time the build is seen.
+        var wayBack = ui.Shell.Toasts.Items.Single();
+        files.Reads.Reset();
+
+        await BuildAsync(ui);
+        await UiHarness.WaitUntilAsync(() => page.Build.IsBuilding);
+
+        wayBack.IsClosing.Should().BeTrue();
+        wayBack.ActCommand.Execute(null);
+        page.Session!.Part.Steps.Should().ContainSingle();
+        files.Reads.Set();
+        await BuildEndedAsync(page);
+    }
+
+    [AvaloniaFact]
     public async Task Choosing_a_cell_stays_during_a_build_whose_bar_lists_the_run_s_packages()
     {
         var gog = _work.CopyOfLantern(new GameKey(StoreId.Gog, "1205100"));
