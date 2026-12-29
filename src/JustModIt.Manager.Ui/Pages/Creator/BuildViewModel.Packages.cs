@@ -90,6 +90,10 @@ public sealed partial class BuildViewModel
 
     public bool HasSiteWarnings => SiteWarnings.Count > 0;
 
+    /// <summary>The patches of the last run that are almost as large as their files; null for none.</summary>
+    [ObservableProperty]
+    public partial LargePatchWarning? LargePatches { get; private set; }
+
     [ObservableProperty]
     public partial string PublishText { get; private set; } = "";
 
@@ -172,7 +176,7 @@ public sealed partial class BuildViewModel
         {
             if (!IsBuilt || !Rows(last).SequenceEqual(Packages))
             {
-                Show(last, []);
+                Show(last, [], null);
             }
         }
         else if (IsBuilt)
@@ -183,12 +187,12 @@ public sealed partial class BuildViewModel
 
     private void Clear()
     {
-        (ResultDetails, ResultFolder, SiteWarnings, SiteStoresText, BuiltAtText, Packages) = ("", "", [], "", "", []);
+        (ResultDetails, ResultFolder, SiteWarnings, LargePatches, SiteStoresText, BuiltAtText, Packages) = ("", "", [], null, "", "", []);
         State = PackageState.Ready;
     }
 
     // The packages of a run, or the last ones the record holds.
-    private void Show(List<(string Part, BuiltPackage Package)> built, IReadOnlyList<string> siteWarnings)
+    private void Show(List<(string Part, BuiltPackage Package)> built, IReadOnlyList<string> siteWarnings, LargePatchWarning? largePatches)
     {
         Packages = Rows(built);
         var package = built[0].Package;
@@ -201,7 +205,7 @@ public sealed partial class BuildViewModel
         ResultFolder = Path.GetDirectoryName(package.Path) ?? "";
         _builtAt = built.Max(row => row.Package.BuiltAt);
         BuiltAtText = Text.Format(Strings.Creator_BuiltAt, ("date", Formats.DateAndTime(_builtAt, _page.Services.Clock.LocalTimeZone)));
-        (SiteWarnings, SiteStoresText) = (siteWarnings, "");
+        (SiteWarnings, LargePatches, SiteStoresText) = (siteWarnings, largePatches, "");
         State = PackageState.Built;
         _test.Built();
         _ = EstimateAsync(Packages);

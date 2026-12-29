@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+        xmlns:game="using:JustModIt.Manager.Ui.Pages.Game"
         xmlns:ui="using:JustModIt.Manager.Ui.Controls"
         xmlns:theme="using:JustModIt.Manager.Ui.Theme"
         xmlns:loc="using:JustModIt.Manager.Localization">
@@ -11,6 +12,15 @@
     <!-- A file's path on a line of its own, in a list of paths. -->
     <DataTemplate x:Key="PathLineTemplate" x:DataType="x:String">
       <TextBlock Classes="pathLine" Text="{Binding}" Margin="0,2" />
+    </DataTemplate>
+
+    <!-- The files a sentence is about, unfolded under it by its link. -->
+    <DataTemplate x:Key="FoldedFiles" x:DataType="game:FileListView">
+      <StackPanel Spacing="6">
+        <Button Classes="link filesToggle" HorizontalAlignment="Left" Content="{Binding Toggle}" ui:ButtonAssist.Icon="{Binding ToggleIcon}"
+                AutomationProperties.Name="{Binding Toggle}" Command="{Binding ToggleShownCommand}" />
+        <ui:PathList Paths="{Binding Paths}" Notes="{Binding Notes}" theme:Motion.Enter="True" IsVisible="{Binding AreShown}" AutomationProperties.Name="{Binding Name}" />
+      </StackPanel>
     </DataTemplate>
 
     <!-- What a tile that adds something holds: its icon, its name, a text when it has one and the arrow on. -->

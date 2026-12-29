@@ -173,8 +173,7 @@ public sealed partial class ProjectPageViewModel
         BeforeItems = items;
         CanBuild = Cells.Count > 0 && Cells.All(cell => cell.Review?.Plan is { CanBuild: true } && cell.IsCompared && !cell.IsBlocked)
             && !session.IsPlanning && HasOutput && !Build.IsBuilding && Test.CanRebuild && !Description.HasMetadataProblem
-            // A failed build's own way on: the patches it found to accept, or comparing the files again.
-            && !Build.NeedsComparison && (!Build.HasBuildFindings || Build.AcceptedAll);
+            && !Build.NeedsComparison;
         // The chosen cell's reasons when it has any, else the first cell's that does.
         BlockedCell = CanBuild || Build.IsBuilding ? null : Cell is { } chosen && Blocks(chosen) ? chosen : Cells.FirstOrDefault(Blocks);
         BlockedText = BlockedCell is not { } blocked || Blocked(blocked) is not { Length: > 0 } text ? ""

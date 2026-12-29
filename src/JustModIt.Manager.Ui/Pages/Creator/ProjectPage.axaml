@@ -102,44 +102,9 @@
       </ScrollViewer>
 
       <StackPanel Grid.Row="2" Spacing="12" IsVisible="{Binding HasVersion}">
-        <!-- A build's failure, with the warnings only the build finds, stands above the bar. -->
+        <!-- A build's failure stands above the bar. -->
         <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}"
-                    Title="{Binding Build.ProblemTitle}" Message="{Binding Build.ProblemText}" IsVisible="{Binding Build.HasProblem}" theme:Motion.Enter="True">
-          <StackPanel Spacing="8">
-            <ItemsControl ItemsSource="{Binding Build.BuildFindings}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="creator:FindingLine">
-                  <Border Classes="buildFinding" Classes.accepted="{Binding IsAccepted}" Margin="0,0,0,4">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                      <Panel VerticalAlignment="Center">
-                        <ui:Icon Data="{x:Static theme:Icons.TriangleAlert}" Width="16" Height="16" Classes="warningText" IsVisible="{Binding !IsAccepted}" />
-                        <ui:Icon Data="{x:Static theme:Icons.CircleCheck}" Width="16" Height="16" Classes="successText" IsVisible="{Binding IsAccepted}" />
-                      </Panel>
-                      <TextBlock Grid.Column="1" Classes="rowText" LineHeight="20" VerticalAlignment="Center" Foreground="{StaticResource TextEmphasisBrush}"
-                                 Text="{Binding Text}" />
-                      <Button Grid.Column="2" Classes="outline small accept" Content="{x:Static loc:Strings.Creator_Accept}" IsVisible="{Binding CanAcknowledge}"
-                              Command="{Binding $parent[UserControl].((creator:ProjectPageViewModel)DataContext).Review.AcceptCommand}"
-                              CommandParameter="{Binding AcknowledgementKey}" />
-                      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAccepted}" theme:Motion.Enter="True">
-                        <Border Classes="kind success" VerticalAlignment="Center">
-                          <StackPanel>
-                            <ui:Icon Data="{x:Static theme:Icons.Check}" />
-                            <TextBlock Text="{x:Static loc:Strings.Creator_Accepted}" />
-                          </StackPanel>
-                        </Border>
-                        <Button Classes="outline small undoAccept" Content="{x:Static loc:Strings.Creator_UndoAccept}"
-                                Command="{Binding $parent[UserControl].((creator:ProjectPageViewModel)DataContext).Review.UndoAcceptCommand}"
-                                CommandParameter="{Binding AcknowledgementKey}" />
-                      </StackPanel>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button Classes="primary compact" HorizontalAlignment="Left" Content="{x:Static loc:Strings.Creator_Rebuild}" IsVisible="{Binding Build.AcceptedAll}"
-                    ui:ButtonAssist.Icon="{x:Static theme:Icons.RefreshCw}" Command="{Binding Build.BuildCommand}" theme:Motion.Enter="True" />
-          </StackPanel>
-        </ui:Callout>
+                    Title="{Binding Build.ProblemTitle}" Message="{Binding Build.ProblemText}" IsVisible="{Binding Build.HasProblem}" theme:Motion.Enter="True" />
 
         <!-- The bar: what the build needs, where the packages go, the release's version and the build itself. -->
         <Border x:Name="BuildBar" Classes="buildBar">

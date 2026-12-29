@@ -43,7 +43,6 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _building;
     private Task? _build;
     private bool _asksForFolder;
-    private IReadOnlyList<(PlanFinding Finding, PlannedOperation? Operation)> _buildFindings = [];
 
     /// <summary>Creates the build of a project's package.</summary>
     /// <param name="page">The project's page.</param>
@@ -93,16 +92,6 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
     /// <summary>The files changed since the comparison, which runs again by itself before the next build.</summary>
     [ObservableProperty]
     public partial bool NeedsComparison { get; private set; }
-
-    /// <summary>Warnings only the build found, which the author accepts before building again.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasBuildFindings), nameof(AcceptedAll))]
-    public partial IReadOnlyList<FindingLine> BuildFindings { get; private set; } = [];
-
-    public bool HasBuildFindings => BuildFindings.Count > 0;
-
-    /// <summary>The author accepted every warning of the last build, which the next build takes.</summary>
-    public bool AcceptedAll => HasBuildFindings && BuildFindings.All(line => line.IsAccepted);
 
     /// <summary>Asks whether a running build may stop, and waits until it removed its partial package.</summary>
     /// <returns>Whether nothing keeps the project from closing any more.</returns>
@@ -163,7 +152,6 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
     /// <summary>Shows what the next build does with the plan as it is now.</summary>
     internal void Show()
     {
-        ShowBuildFindings();
         PublishText = _description.IsManifest ? Strings.Creator_PublishManifest : Strings.Creator_PublishZip;
         ShowLast();
     }
@@ -187,13 +175,13 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
         }
 
         Clear();
-        (ProblemTitle, ProblemText, NeedsComparison, _buildFindings, BuildFindings, _ran) = ("", "", false, [], [], false);
+        (ProblemTitle, ProblemText, NeedsComparison, _ran) = ("", "", false, false);
     }
 
     private async Task BuildAsync(string folder)
     {
         using var building = _building = new CancellationTokenSource();
-        (ProblemTitle, ProblemText, NeedsComparison, _buildFindings, BuildFindings, _ran) = ("", "", false, [], [], true);
+        (ProblemTitle, ProblemText, NeedsComparison, _ran) = ("", "", false, true);
         _onDisk = [];
         (Stage, Percent, Progress, FileLine, Heading, RunRows, CurrentRow) = (Text.Format(Strings.Creator_BuildStage, ("stage", nameof(BuildStage.Checking))), "", 0, "", Strings.Creator_BuildingTitle, [], null);
         State = PackageState.Building;
@@ -231,7 +219,8 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
                 Show([.. finished.Select(built => (built.Part, built.Package))], [.. finished.SelectMany(built => built.Result.Findings
                     .Where(finding => finding.Kind is FindingKind.LargerThanSiteTakes or FindingKind.FormatNotOnSite)
                     .Select(finding => finished.Count == 1 ? CreatorWording.Finding(finding) : Text.Format(Strings.Creator_BlockedCell,
-                        ("part", built.Part.Length > 0 ? built.Part : Strings.Creator_PartBase), ("store", Stores(built.Package.Versions)), ("text", CreatorWording.Finding(finding)))))]);
+                        ("part", built.Part.Length > 0 ? built.Part : Strings.Creator_PartBase), ("store", Stores(built.Package.Versions)), ("text", CreatorWording.Finding(finding)))))],
+                    LargePatchWarning.Of(finished.SelectMany(built => built.Result.Findings)));
             }
             else
             {
@@ -246,8 +235,6 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
         {
             NeedsComparison = failed.Failure is BuildFailure.FilesChanged or BuildFailure.OtherGame;
             var plan = failed.Versions is [var first, ..] ? _session.ReviewOf(new CellKey(failed.Part ?? "", first))?.Plan ?? plans[0] : plans[0];
-            _buildFindings = [.. failed.Findings.Where(finding => finding.BlocksBuild)
-                .Select(finding => (finding, finding.OperationIndex is { } index ? plan.Operations[index] : null))];
             _asksForFolder = failed.Failure is BuildFailure.OutputInGameFolder or BuildFailure.OutputInAuthorFolder;
             // A folder that does not answer is named as the author knows it, a file of the package by its path in the game.
             var text = Text.Format(Strings.Creator_BuildFailed, ("failure", failed.Failure.ToString()),
@@ -327,29 +314,6 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
         : PathComparison.IsWithin(plan.GameDirectory, path) ? PackagePath.FromFullPath(plan.GameDirectory, path)
         : path;
 
-    // A warning the author accepted stays in the list, marked, so the click shows what it did and the build can go on. One
-    // about a patch the plan no longer makes, e.g. of a file left out or changed since, goes, and with the last the failure.
-    private void ShowBuildFindings()
-    {
-        var plans = _session.Cells.Select(_session.ReviewOf).OfType<CreatorReview>().Select(review => review.Plan).ToList();
-        if (plans.Count > 0 && _buildFindings.Any(found => !plans.Any(plan => Makes(plan, found.Operation))))
-        {
-            _buildFindings = [.. _buildFindings.Where(found => plans.Any(plan => Makes(plan, found.Operation)))];
-            if (_buildFindings.Count == 0)
-            {
-                (ProblemTitle, ProblemText) = ("", "");
-            }
-        }
-
-        var acknowledged = _session.Project.Acknowledged;
-        List<FindingLine> lines = [.. _buildFindings.Select(found => new FindingLine(ReviewLine(found.Finding), Tone.Warning,
-            found.Finding.AcknowledgementKey, found.Finding.AcknowledgementKey is { } key && acknowledged.Contains(key)))];
-        if (!lines.SequenceEqual(BuildFindings))
-        {
-            BuildFindings = lines;
-        }
-    }
-
     // A package for some of the versions names their stores, since another package serves the others and would take its name.
     private string SuggestedName(IReadOnlyList<BuildVersion> versions)
     {
@@ -361,14 +325,6 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
             ? Text.Format(Strings.Creator_PackageName, ("game", name), ("version", version))
             : name;
     }
-
-    private static string ReviewLine(PlanFinding finding) =>
-        ReviewViewModel.IsHosting(finding.Kind) ? CreatorWording.RuleTitle(finding) : CreatorWording.Finding(finding);
-
-    private static bool Makes(PackagePlan plan, PlannedOperation? operation) =>
-        operation is null || plan.Operations.Any(planned => planned.Kind == operation.Kind
-            && PackagePath.Comparer.Equals(planned.Path, operation.Path) && planned.Original == operation.Original
-            && planned.SourceFile == operation.SourceFile);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The package build failed unexpectedly")]
     private static partial void LogBuildFailed(ILogger logger, Exception exception);

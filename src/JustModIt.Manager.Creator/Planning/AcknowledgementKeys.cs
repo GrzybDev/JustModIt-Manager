@@ -12,17 +12,11 @@ public static class AcknowledgementKeys
     internal static string For(FindingKind kind, params ReadOnlySpan<string> parts) =>
         string.Join(':', [IdOf(kind), .. parts]);
 
-    /// <summary>The project path of the patch an accepted large patch's key names; null for a key of another warning.</summary>
-    /// <param name="key">An acknowledged key, which holds the patch's path and its file's hash.</param>
-    public static string? LargePatchPath(string key) =>
-        key.Split(':') is [var id, var path, _] && id == IdOf(FindingKind.LargePatch) ? path : null;
-
     // Stored in project files, so the ids stay when the enum changes.
     private static string IdOf(FindingKind kind) => kind switch
     {
         FindingKind.RenamedFileNotReplaced => "renamed-file",
         FindingKind.WholeGameFile or FindingKind.WholeGameArchive => "whole-game-file",
-        FindingKind.LargePatch => "large-patch",
         FindingKind.ThirdPartyTool => "third-party",
         FindingKind.AddedLibrary => "third-party-library",
         FindingKind.RuntimeCode => "runtime-code",

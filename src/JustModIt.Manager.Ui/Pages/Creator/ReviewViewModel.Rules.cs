@@ -172,20 +172,14 @@ public sealed partial class ReviewViewModel
     }
 
     // The author decides about a file, not about each operation the rules find it in, e.g. a store library renamed away
-    // and replaced. Only a build finds a large patch, so one the author accepted is known by its key alone, which stands among
-    // the rules, with the way to take it back, while the plan still patches its path. The libraries of one folder without a
-    // licence share one row, such as a loader's mods, unless the author answers for each.
+    // and replaced. The libraries of one folder without a licence share one row, such as a loader's mods, unless the author
+    // answers for each.
     private static IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan, HashSet<string>? separate)
     {
-        var patched = plan.Operations.Where(operation => operation.Kind == OperationKind.Patch).Select(operation => operation.Path)
-            .ToHashSet(PackagePath.Comparer);
         var shared = plan.Findings.Where(IsPlainLibrary).GroupBy(finding => CreatorWording.FolderOf(finding.Path!), PackagePath.Comparer)
             .Where(folder => folder.Skip(1).Any() && separate?.Contains(folder.Key) != true).Select(folder => folder.Key)
             .ToHashSet(PackagePath.Comparer);
         return plan.Findings.Where(finding => IsHosting(finding.Kind))
-            .Concat(plan.Acknowledged.Select(key => (Key: key, Path: AcknowledgementKeys.LargePatchPath(key)))
-                .Where(accepted => accepted.Path is not null && patched.Contains(accepted.Path))
-                .Select(accepted => new PlanFinding(FindingKind.LargePatch, accepted.Path) { AcknowledgementKey = accepted.Key, IsAcknowledged = true }))
             .GroupBy(finding => IsPlainLibrary(finding) && shared.Contains(CreatorWording.FolderOf(finding.Path!))
                 ? $"{finding.Kind}:{CreatorWording.FolderOf(finding.Path!)}"
                 : $"{finding.Kind}:{finding.ToolId ?? finding.Path}", StringComparer.Ordinal);

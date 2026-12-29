@@ -1,6 +1,5 @@
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Games;
-using JustModIt.Manager.Creator.Planning;
 
 namespace JustModIt.Manager.Creator.Building;
 
@@ -29,9 +28,6 @@ public enum BuildFailure
     TooManyEntries,
     TooLarge,
     ManifestTooLarge,
-
-    /// <summary>The build found warnings the author has not acknowledged yet; nothing was written.</summary>
-    UnacknowledgedFindings,
 }
 
 /// <summary>The package was not built, and nothing was written.</summary>
@@ -40,20 +36,16 @@ public sealed class PackageBuildException : Exception
     /// <summary>Creates the exception for a build that failed.</summary>
     /// <param name="failure">Why the package was not built.</param>
     /// <param name="paths">Full paths of the files or folders the failure is about.</param>
-    /// <param name="findings">What the build found, for <see cref="BuildFailure.UnacknowledgedFindings"/>.</param>
-    public PackageBuildException(BuildFailure failure, IReadOnlyList<string>? paths = null, IReadOnlyList<PlanFinding>? findings = null)
+    public PackageBuildException(BuildFailure failure, IReadOnlyList<string>? paths = null)
         : base($"The package was not built: {failure}.")
     {
         Failure = failure;
         Paths = [.. paths ?? []];
-        Findings = [.. findings ?? []];
     }
 
     public BuildFailure Failure { get; }
 
     public ValueList<string> Paths { get; }
-
-    public ValueList<PlanFinding> Findings { get; }
 
     /// <summary>The part of a project whose package failed; null when no package of a run had started.</summary>
     public string? Part { get; init; }

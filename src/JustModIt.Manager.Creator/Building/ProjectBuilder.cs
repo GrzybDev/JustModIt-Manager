@@ -189,7 +189,7 @@ public sealed class ProjectBuilder(XDelta3Patcher encoder, CreatorOptions option
                 }
                 catch (PackageBuildException failed)
                 {
-                    throw new PackageBuildException(failed.Failure, failed.Paths, failed.Findings) { Part = part.Key, Versions = [.. keys] };
+                    throw new PackageBuildException(failed.Failure, failed.Paths) { Part = part.Key, Versions = [.. keys] };
                 }
 
                 var row = new BuiltPackage(result.OutputPath, result.Kind, result.PackageSize, keys, release, _time.GetUtcNow());

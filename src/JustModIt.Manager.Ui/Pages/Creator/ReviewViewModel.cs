@@ -139,7 +139,7 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
     /// <param name="kind">The finding's kind.</param>
     internal static bool IsHosting(FindingKind kind) => kind is FindingKind.StoreLibrary or FindingKind.CircumventionFile
         or FindingKind.CopyOfGameFile or FindingKind.WholeGameExecutable or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
-        or FindingKind.ThirdPartyTool or FindingKind.AddedLibrary or FindingKind.LargePatch or FindingKind.RuntimeCode
+        or FindingKind.ThirdPartyTool or FindingKind.AddedLibrary or FindingKind.RuntimeCode
         or FindingKind.RuntimeSettings or FindingKind.RuntimeSave;
 
     /// <summary>Whether a finding is about the package's metadata, which its last step asks for.</summary>

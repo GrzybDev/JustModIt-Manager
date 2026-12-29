@@ -36,7 +36,7 @@ public sealed record BuildRequest
 /// <param name="Operations">What the package does, in order; each file of a plain .zip is a copy to its own name.</param>
 /// <param name="PackageSize">In bytes.</param>
 /// <param name="Findings">
-/// Warnings only the build could find: the ones the author acknowledged, and why the site would not take the package.
+/// Warnings only the build could find: patches almost as large as their files, and why the site would not take the package.
 /// </param>
 public sealed record PackageBuildResult(
     string OutputPath,

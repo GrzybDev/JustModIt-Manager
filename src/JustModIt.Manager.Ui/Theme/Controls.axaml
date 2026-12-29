@@ -215,14 +215,17 @@
     </Setter>
   </Style>
 
-  <!-- Game files listed in a frame, as wide as their longest path and no wider than the line. -->
+  <!-- Game files listed in a frame, as wide as their longest path and no wider than the line; a list that scrolls takes the line. -->
   <Style Selector="ui|PathList">
-    <Setter Property="Padding" Value="12,8,14,8" />
+    <Setter Property="Padding" Value="12,7,14,7" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
     <Setter Property="Background" Value="#80030712" />
     <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="ui|PathList.long">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
   </Style>
 
   <!-- The link that unfolds such a list, at the end of the line that counts its files; a link inside a sentence or a fact

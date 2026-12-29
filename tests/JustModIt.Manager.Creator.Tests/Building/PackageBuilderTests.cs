@@ -326,7 +326,7 @@ public sealed class PackageBuilderTests : IDisposable
     }
 
     [Fact]
-    public async Task Keeps_a_large_patch_but_builds_only_once_the_author_acknowledged_it()
+    public async Task A_patch_almost_as_large_as_its_file_is_only_a_warning_about_the_built_package()
     {
         _workspace.Game("data/archive.pak", Workspace.Bytes(40_000, 1));
         _workspace.Author("data/archive.pak", Workspace.Bytes(40_000, 2));
@@ -335,20 +335,12 @@ public sealed class PackageBuilderTests : IDisposable
         var options = Workspace.Options with { Rules = HostingRuleSet.Default with { LargePatchMinimumBytes = 1024 } };
         var plan = await PlanAsync(Project);
 
-        var build = () => BuildAsync(plan, "example.examplemod", options: options);
-
-        var failure = (await build.Should().ThrowAsync<PackageBuildException>()).Which;
-        failure.Failure.Should().Be(BuildFailure.UnacknowledgedFindings);
-        var finding = failure.Findings.Should().ContainSingle().Subject;
-        finding.Should().Match<PlanFinding>(found => found.Kind == FindingKind.LargePatch && found.Path == "data/archive.pak"
-            && found.Size > 20_000 && found.BlocksBuild);
-        Directory.GetFileSystemEntries(_workspace.OutputDirectory).Should().BeEmpty();
-
-        var acknowledged = await PlanAsync(Project.Acknowledge(finding.AcknowledgementKey!));
-        var result = await BuildAsync(acknowledged, "example.examplemod", options: options);
+        var result = await BuildAsync(plan, "example.examplemod", options: options);
 
         result.Operations.Should().AllBeOfType<PatchOperation>().And.HaveCount(2);
-        result.Findings.Should().ContainSingle().Which.IsAcknowledged.Should().BeTrue();
+        result.Findings.Should().ContainSingle().Which.Should().Match<PlanFinding>(found => found.Kind == FindingKind.LargePatch
+            && found.Path == "data/archive.pak" && found.Size > 20_000 && !found.BlocksBuild);
+        File.Exists(result.OutputPath).Should().BeTrue();
     }
 
     [Fact]

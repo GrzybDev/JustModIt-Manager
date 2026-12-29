@@ -99,7 +99,6 @@ public static class CreatorPlanner
                 .. tools.Select(tool => NoticeOf(tool, project, options.Rules)).OfType<ThirdPartyNotice>(),
                 .. libraries.Where(library => library.Notice!.IsComplete).Select(library => NoticeOf(library.Path, library.Notice!, layout)),
             ],
-            Acknowledged = project.Acknowledged,
             Compared = comparison.Files,
             RuntimeFiles = [.. runtime],
             RuntimeFolders = [.. folders],

@@ -23,6 +23,7 @@ using JustModIt.Manager.Localization;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Protocol.Views;
 using JustModIt.Manager.Ui.Connection;
+using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Navigation;
 using JustModIt.Manager.Ui.Overlays;
 using JustModIt.Manager.Ui.Pages.Creator;
@@ -995,7 +996,7 @@ public sealed class CreatorPackageTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_warning_of_the_build_about_a_file_left_out_since_no_longer_holds_the_build_back()
+    public async Task Patches_almost_as_large_as_their_files_are_one_warning_about_the_built_package()
     {
         _work.Game("data/voices.pak", Noise(1, 1_200_000));
         _work.Author("data/voices.pak", Noise(2, 1_200_000));
@@ -1003,71 +1004,38 @@ public sealed class CreatorPackageTests : IDisposable
         var package = await PackageAsync(ui);
         await package.ReleaseAsAsync("1.0");
         await BuildAsync(ui);
-        await BuildEndedAsync(package);
-        package.Build.HasBuildFindings.Should().BeTrue();
-        package.Build.ProblemText.Should().Be(Text.Format(Strings.Creator_BuildFailed, ("failure", nameof(BuildFailure.UnacknowledgedFindings)),
-            ("files", 0), ("file", "")));
+        await BuiltAsync(package);
 
-        var page = ui.Page();
-        page.ShowOperationsCommand.Execute(null);
-        var review = page.Review;
-        review.ExcludeCommand.Execute(review.Operations.OfType<OperationRow>().Single(row => row.Entry?.File.Path == "data/voices.pak"));
-        await UiHarness.WaitUntilAsync(() => page.Session!.Review!.Plan.Operations.All(operation => operation.Path != "data/voices.pak"));
-        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
-        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        var one = package.Build.LargePatches!;
+        one.Title.Should().StartWith("Łatka data/\u200Bvoices.pak jest prawie tak duża jak plik (");
+        one.Files.Should().BeNull("the title names the only file");
+        var warning = ui.Find<Callout>("LargePatches");
+        warning.BringIntoView();
+        await ui.RenderAsync("creator-large-patch");
 
-        (package.Build.HasBuildFindings, package.Build.HasProblem).Should().Be((false, false), "the patch the build warned about is no longer made");
+        for (var i = 0; i < 14; i++)
+        {
+            _work.Game($"movies/scene{i:00}.bik", Noise(10 + i, 1_100_000));
+            _work.Author($"movies/scene{i:00}.bik", Noise(100 + i, 1_100_000));
+        }
+
+        await package.CheckAsync(anyway: true);
+        await UiHarness.WaitUntilAsync(() => package.Cell!.IsCompared && package.Session!.Review!.Plan.Operations.Count > 14);
         await BuildAsync(ui);
         await BuiltAsync(package);
-        page.Session!.Project.Acknowledged.Should().BeEmpty();
-    }
 
-    [AvaloniaFact]
-    public async Task An_accepted_large_patch_can_be_taken_back_after_a_rebuild_and_a_reopen()
-    {
-        _work.Game("data/voices.pak", Noise(1, 1_200_000));
-        _work.Author("data/voices.pak", Noise(2, 1_200_000));
-        using var ui = await _work.OpenAsync();
-        var package = await PackageAsync(ui);
-        await package.ReleaseAsAsync("1.0");
-
-        await BuildAsync(ui);
-        await BuildEndedAsync(package);
-
-        package.Build.HasBuildFindings.Should().BeTrue();
-        package.Build.ProblemText.Should().Be(Text.Format(Strings.Creator_BuildFailed, ("failure", nameof(BuildFailure.UnacknowledgedFindings)),
-            ("files", 0), ("file", "")));
-        File.Exists(Output("Lantern Isle v1.0.examplemod")).Should().BeFalse();
-        ui.Page().CanBuild.Should().BeFalse("the way on goes through the patches the build found");
-        await ui.RenderAsync("creator-build-findings", 1500);
-        ui.Click(ui.Button(Strings.Creator_Accept));
-
-        await UiHarness.WaitUntilAsync(() => Shows(ui, Strings.Creator_Rebuild));
-        ui.Page().Session!.Project.Acknowledged.Should().ContainSingle();
-        Shows(ui, Strings.Creator_Accept).Should().BeFalse();
-        ui.Find<TextBlock>().Should().Contain(text => text.IsEffectivelyVisible && text.Text == Strings.Creator_Accepted);
-        await ui.RenderAsync("creator-build-findings-accepted", 1500);
-        ui.Click(ui.Button(Strings.Creator_UndoAccept));
-        await UiHarness.WaitUntilAsync(() => Shows(ui, Strings.Creator_Accept) && !Shows(ui, Strings.Creator_Rebuild));
-        ui.Click(ui.Button(Strings.Creator_Accept));
-        await UiHarness.WaitUntilAsync(() => Shows(ui, Strings.Creator_Rebuild));
-        ui.Click(ui.Button(Strings.Creator_Rebuild));
-        await BuiltAsync(package);
-        File.Exists(Output("Lantern Isle v1.0.examplemod")).Should().BeTrue();
-
-        // Once the build that found it is over, only its key remembers the patch, which the card lists with the way back.
-        package.Review.AcceptedRules.Should().ContainSingle().Which.Title.Should().Be(
-            Text.Format(Strings.Creator_RuleTitle, ("kind", "LargePatchAccepted"), ("path", "data/voices.pak")));
-        await ui.RenderBothAsync("creator-panel-accepted",
-            () => ui.Find<ItemsControl>().First(rows => rows.Name == "AcceptedRows" && rows.IsEffectivelyVisible).BringIntoView());
-        var reopened = await ReopenAsync(ui, () => { });
-        await UiHarness.WaitUntilAsync(() => reopened.Review.AcceptedRules.Count == 1 && reopened.Cell!.IsCompared);
-        ui.Click(ui.Button(Strings.Creator_UndoAccept));
-        await UiHarness.WaitUntilAsync(() => reopened.Review.AcceptedRules.Count == 0);
-        reopened.Session!.Project.Acknowledged.Should().BeEmpty();
-        await BuildAsync(ui);
-        await BuildEndedAsync(reopened);
-        reopened.Build.HasBuildFindings.Should().BeTrue("the patch asks again");
+        var many = package.Build.LargePatches!;
+        many.Title.Should().Be("15 łatek jest prawie tak dużych jak ich pliki");
+        many.Files!.Paths.Should().HaveCount(15).And.StartWith("data/voices.pak", "the largest patch comes first");
+        warning.GetVisualDescendants().OfType<PathList>().Should().NotContain(list => list.IsEffectivelyVisible, "the list opens on request");
+        ui.Click(ui.Button("Pokaż pliki (15)"));
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        var files = warning.GetVisualDescendants().OfType<PathList>().Single();
+        files.Bounds.Height.Should().BeLessThan(260, "a long list scrolls in its own frame");
+        await ui.RenderBothAsync("creator-large-patches", () => warning.BringIntoView());
+        files.GetVisualDescendants().OfType<ScrollViewer>().First().ScrollToEnd();
+        UiHarness.Settle();
+        files.GetVisualDescendants().OfType<TextBlock>().Should().Contain(line => line.Inlines!.Text == "movies/scene13.bik");
     }
 
     [AvaloniaFact]
@@ -1382,7 +1350,7 @@ public sealed class CreatorPackageTests : IDisposable
         package.Test.TestText.Should().EndWith("Paczkę przygotowano dla kompilacji 5100, a gra ma kompilację 5200.");
         package.Test.TestFiles!.Paths.Should().Equal("data/lantern.pak");
         package.Test.TestFiles.Notes.Should().Equal("inna wersja pliku");
-        _ui.Click(_ui.Find<Button>("TestFilesToggle"));
+        _ui.Click(_ui.Button(package.Test.TestFiles.Toggle));
         await _ui.RenderAsync("creator-test-failed-other-version", 1400);
     }
 

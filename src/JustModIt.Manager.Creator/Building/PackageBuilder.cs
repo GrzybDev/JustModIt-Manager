@@ -25,7 +25,6 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
     IFileSystem? fileSystem = null)
 {
     private const int BufferSize = 1 << 20;
-    private const int HashKeyLength = 16;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly IFileSystem _fileSystem = fileSystem ?? PhysicalFileSystem.Instance;
@@ -160,11 +159,6 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 operations.Add(await run.WriteAsync(plan.Operations[i], i, request.AlsoFor, cancellationToken).ConfigureAwait(false));
-            }
-
-            if (run.Findings.Any(finding => finding.BlocksBuild))
-            {
-                throw new PackageBuildException(BuildFailure.UnacknowledgedFindings, findings: run.Findings);
             }
 
             if (plan.Format.Kind == PackageKind.Manifest)
@@ -392,17 +386,8 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             Count(info.PatchSize);
             if (HostingRules.IsLargePatch(options.Rules, info.PatchSize, info.TargetSize))
             {
-                // By the project's path, so one acceptance holds for every version where the file is the same.
-                var path = plan.Operations[index].Path;
-                var key = AcknowledgementKeys.For(FindingKind.LargePatch, path, info.TargetSha256[..HashKeyLength]);
-                Findings.Add(new PlanFinding(FindingKind.LargePatch, path)
-                {
-                    Size = info.PatchSize,
-                    OperationIndex = index,
-                    StepIndex = operation.StepIndex,
-                    AcknowledgementKey = key,
-                    IsAcknowledged = plan.Acknowledged.Contains(key),
-                });
+                // By the project's path, so a file that several versions share is named once.
+                Findings.Add(new PlanFinding(FindingKind.LargePatch, plan.Operations[index].Path) { Size = info.PatchSize });
             }
 
             return new PatchOperation(operation.Path, name, info.SourceSize, info.SourceSha256, info.TargetSize, info.TargetSha256);

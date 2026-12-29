@@ -109,11 +109,18 @@ internal static class GameWording
         }
 
         var named = failure.Reason is JobFailureReason.PermissionRequired or JobFailureReason.GameCaseTwins ? 1 : 0;
-        return failure.Files.Count > named
-            ? new FileListView(failure.Files, Text.Format(Strings.GamePage_FailureFilesShow, ("count", failure.Files.Count)),
-                Text.Format(Strings.GamePage_FailureFilesHide, ("count", failure.Files.Count))) { Name = Strings.GamePage_FailureFiles }
-            : null;
+        return failure.Files.Count > named ? FoldedFiles(failure.Files) : null;
     }
+
+    /// <summary>Files folded under a sentence that is about all of them.</summary>
+    /// <param name="paths">The files, game-relative.</param>
+    /// <param name="notes">A note for each, in the same order; null for none.</param>
+    public static FileListView FoldedFiles(IReadOnlyList<string> paths, IReadOnlyList<string>? notes = null) =>
+        new(paths, Text.Format(Strings.GamePage_FailureFilesShow, ("count", paths.Count)), Text.Format(Strings.GamePage_FailureFilesHide, ("count", paths.Count)))
+        {
+            Notes = notes ?? [],
+            Name = Strings.GamePage_FailureFiles,
+        };
 
     /// <summary>
     /// The volume a path lies on: the deepest one the agent lists that holds it, else the path's root as the system that wrote

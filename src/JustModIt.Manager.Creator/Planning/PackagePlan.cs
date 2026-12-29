@@ -131,9 +131,6 @@ public sealed record PackagePlan
     /// <summary>The package carries a program, such as a library, which may write files while the game runs.</summary>
     public bool CarriesCode { get; init; }
 
-    /// <summary>What the author has acknowledged, for warnings that only the build can find.</summary>
-    public ValueList<string> Acknowledged { get; init; }
-
     /// <summary>The comparison's files, whose stamps a build records so a later look can tell what changed since.</summary>
     public ValueList<ComparedFile> Compared { get; init; }
 

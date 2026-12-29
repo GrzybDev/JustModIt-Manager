@@ -93,7 +93,7 @@ public enum FindingKind
 
     /// <summary>
     /// A patch is almost as large as its file, so it carries most of the file, e.g. of an encrypted or recompressed
-    /// archive; only a build finds it, and it needs an acknowledgement.
+    /// archive; only a build finds it, and it holds nothing back.
     /// </summary>
     LargePatch,
 

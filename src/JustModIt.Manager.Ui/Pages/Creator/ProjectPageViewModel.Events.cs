@@ -112,7 +112,7 @@ public sealed partial class ProjectPageViewModel
         }
 
         if (e.PropertyName is nameof(CellViewModel.State) or nameof(BuildViewModel.State) or nameof(TestInstallViewModel.State)
-            or nameof(BuildViewModel.BuildFindings) or nameof(BuildViewModel.NeedsComparison))
+            or nameof(BuildViewModel.NeedsComparison))
         {
             ShowBar();
         }
