@@ -303,6 +303,28 @@ public sealed class MessageTests
     }
 
     [Fact]
+    public void A_detected_game_from_an_agent_that_does_not_name_its_file_lists_has_none()
+    {
+        var game = new InstalledGame
+        {
+            Key = Game,
+            Name = "Example Game",
+            InstallDirectory = @"D:\Games\Example Game",
+            LibraryId = "steam-library",
+            FileLists = ["1001_1.manifest"],
+        };
+        var named = Json(new DetectedGames([new DetectedGameEntry(Game, "Example Game", DetectedGameView.From(game))]));
+        var unnamed = named.Replace(""","fileLists":["1001_1.manifest"]""", "", StringComparison.Ordinal);
+
+        Lists(named).Should().Equal("1001_1.manifest");
+        unnamed.Should().NotBe(named);
+        Lists(unnamed).Should().BeEmpty();
+
+        static IReadOnlyList<string> Lists(string json) =>
+            ((DetectedGames)((EventFrame)FrameCodec.Deserialize(Encoding.UTF8.GetBytes(json))).Payload).Games[0].Game.FileLists;
+    }
+
+    [Fact]
     public void Games_travel_as_their_text_key()
     {
         Json(new LaunchGame(new GameKey(StoreId.Gog, "1100000001000000001")))

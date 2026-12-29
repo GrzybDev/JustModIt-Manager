@@ -70,8 +70,10 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
 
     public async Task<InstalledGame?> ProbeAsync(InstalledGame game, LibraryScanContext context, CancellationToken cancellationToken)
     {
-        var library = await DescribeAsync(new LibraryCandidate(game.LibraryId, IsMounted: null, IsManual: false), context.Access,
-            cancellationToken).ConfigureAwait(false);
+        // The game names the same file lists as in the scan while its records stay, so the probe still equals it.
+        var depotCache = game.FileLists is [var list, ..] ? Path.GetDirectoryName(list) : null;
+        var library = await DescribeAsync(new LibraryCandidate(game.LibraryId, depotCache, IsMounted: null, IsManual: false),
+            context.Access, cancellationToken).ConfigureAwait(false);
         var scan = Combine([await ReadLibraryAsync(library, context.Access, cancellationToken).ConfigureAwait(false)]);
         if (scan.Describe(game) is not { } probed)
         {
@@ -203,11 +205,12 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
     private async Task<(IReadOnlyList<SteamLibrary> Libraries, bool IsComplete)> LocateLibrariesAsync(IReadOnlyList<string> roots,
         IReadOnlyList<string> manualFolders, LibraryAccess access, CancellationToken cancellationToken)
     {
-        var lists = await Task.WhenAll(roots.Concat(manualFolders)
-            .Select(listOwner => ReadLibraryListsAsync(listOwner, access, cancellationToken))).ConfigureAwait(false);
+        string[] listOwners = [.. roots, .. manualFolders];
+        var lists = await Task.WhenAll(listOwners.Select(listOwner => ReadLibraryListsAsync(listOwner, access, cancellationToken)))
+            .ConfigureAwait(false);
 
         var candidates = new List<LibraryCandidate>();
-        void Add(string path, bool? isMounted, bool isManual)
+        void Add(string path, string steam, bool? isMounted, bool isManual)
         {
             if (!Path.IsPathFullyQualified(path) || path.Contains('\0', StringComparison.Ordinal))
             {
@@ -215,23 +218,26 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
                 return;
             }
 
-            candidates.Add(new LibraryCandidate(path, isMounted, isManual));
+            candidates.Add(new LibraryCandidate(path, Path.Join(steam, SteamPaths.DepotCache), isMounted, isManual));
         }
 
         // Roots come first and are always online: another root's stale list may call them unmounted.
         foreach (var root in roots)
         {
-            Add(root, isMounted: null, isManual: false);
+            Add(root, root, isMounted: null, isManual: false);
         }
 
         foreach (var folder in manualFolders)
         {
-            Add(folder, isMounted: null, isManual: true);
+            Add(folder, roots is [var first, ..] ? first : folder, isMounted: null, isManual: true);
         }
 
-        foreach (var folder in lists.SelectMany(list => list.Folders))
+        foreach (var (listOwner, list) in listOwners.Zip(lists))
         {
-            Add(folder.Path, folder.IsMounted, isManual: false);
+            foreach (var folder in list.Folders)
+            {
+                Add(folder.Path, listOwner, folder.IsMounted, isManual: false);
+            }
         }
 
         var libraries = await Task.WhenAll(candidates
@@ -247,12 +253,15 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
                 var canonical = fileSystem.GetCanonicalPath(candidate.Path);
                 var steamApps = SteamPaths.FindSteamApps(fileSystem, canonical);
                 return Task.FromResult(new SteamLibrary(canonical, steamApps ?? Path.Join(canonical, SteamPaths.SteamApps),
-                    candidate.IsMounted != false && steamApps is not null, candidate.IsManual));
+                    candidate.DepotCache, candidate.IsMounted != false && steamApps is not null, candidate.IsManual));
             },
             () =>
             {
                 var path = PathComparison.Normalize(candidate.Path);
-                return new SteamLibrary(path, Path.Join(path, SteamPaths.SteamApps), IsOnline: false, candidate.IsManual) { IsAnswered = false };
+                return new SteamLibrary(path, Path.Join(path, SteamPaths.SteamApps), candidate.DepotCache, IsOnline: false, candidate.IsManual)
+                {
+                    IsAnswered = false,
+                };
             },
             cancellationToken);
 
@@ -424,6 +433,9 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
             Platform = environment.Platform.AsOperatingSystem(),
             Languages = LanguageNames.FromName(manifest.Language) is { } language ? [language] : [],
             Content = manifest.InstalledDepots,
+            FileLists = library.DepotCache is { } lists
+                ? [.. manifest.InstalledDepots.Select(depot => Path.Join(lists, $"{depot.Replace('@', '_')}.manifest"))]
+                : [],
             Launch = LaunchLink.TryCreate($"steam://rungameid/{manifest.AppId.ToString(CultureInfo.InvariantCulture)}"),
         };
         return new SteamInstallation(game, manifest);
@@ -501,8 +513,12 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
             .First();
 
         // Steam writes the other apps' files, shared content included, into the same folder, so their jobs and manifest
-        // writes hold the folder back as well.
-        var game = owner.Game with { StoreActivityAt = sharing.Max(installation => installation.Game.StoreActivityAt) };
+        // writes hold the folder back as well, and their lists tell which of its files are Steam's.
+        var game = owner.Game with
+        {
+            StoreActivityAt = sharing.Max(installation => installation.Game.StoreActivityAt),
+            FileLists = [.. sharing.Prepend(owner).SelectMany(installation => installation.Game.FileLists).Distinct(PathComparison.Comparer)],
+        };
         return game.State == GameInstallState.Installed && sharing.Any(installation => installation.Game.State is GameInstallState.Updating
             or GameInstallState.Installing or GameInstallState.Validating or GameInstallState.Running or GameInstallState.Unknown)
             ? game with { State = GameInstallState.Updating, Reason = GameStateReason.SharedFolderBusy }
@@ -529,9 +545,14 @@ public sealed partial class SteamLibraryProvider(IFileSystem fileSystem, IRegist
         public static readonly RootCandidate Unanswered = new(Root: null, IsAnswered: false, Watch: null, ListWatch: null);
     }
 
-    private sealed record LibraryCandidate(string Path, bool? IsMounted, bool IsManual);
+    /// <summary>A folder that may be a Steam library.</summary>
+    /// <param name="Path">The folder as a list, the player or an earlier scan names it.</param>
+    /// <param name="DepotCache">Where the Steam that owns the library keeps the lists of its games' files; null when unknown.</param>
+    /// <param name="IsMounted">The list's own word on whether the library's drive is there; null when it says nothing.</param>
+    /// <param name="IsManual">The player added the folder.</param>
+    private sealed record LibraryCandidate(string Path, string? DepotCache, bool? IsMounted, bool IsManual);
 
-    private sealed record SteamLibrary(string Path, string SteamAppsDirectory, bool IsOnline, bool IsManual)
+    private sealed record SteamLibrary(string Path, string SteamAppsDirectory, string? DepotCache, bool IsOnline, bool IsManual)
     {
         /// <summary>False when its drive did not answer in time, so its path is the one listed rather than the canonical one.</summary>
         public bool IsAnswered { get; init; } = true;

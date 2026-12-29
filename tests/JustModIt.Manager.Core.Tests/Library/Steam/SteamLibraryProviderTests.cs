@@ -44,6 +44,7 @@ public sealed class SteamLibraryProviderTests
             Platform = TestEnvironments.HostSystem,
             Languages = ["pl"],
             Content = ["1003@1"],
+            FileLists = [Path.Join(_steam.RootId, "depotcache", "1003_1.manifest")],
             Launch = LaunchLink.TryCreate("steam://rungameid/1000"),
         });
     }
@@ -252,6 +253,28 @@ public sealed class SteamLibraryProviderTests
         scan.Libraries.Select(location => location.Id).Should().Equal(_steam.RootId, library);
         scan.Games.Single(game => game.Key == Quest).LibraryId.Should().Be(library);
         scan.Games.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Steam_keeps_the_file_lists_of_every_library_and_of_each_app_in_a_shared_folder_in_its_own_folder()
+    {
+        var library = _steam.AddLibrary(TestPaths.Rooted('D', "SteamLibrary"));
+        var added = TestPaths.Rooted('E', "Games");
+        _steam.Files.AddDirectory(Path.Join(added, "steamapps"));
+        _steam.AddApp(1001, "Example Quest", library: library, installDir: "Shared", sizeOnDisk: 5000, extra: Depots("1002", "1003"));
+        _steam.AddApp(1004, "Example Quest Episode", library: library, installDir: "Shared", extra: Depots("1003", "1005"));
+        _steam.AddApp(2001, "Added By Hand", library: added, extra: Depots("2002"));
+
+        var games = (await _steam.ScanAsync(added)).Games;
+        var quest = games.Single(game => game.Key == Quest);
+        var probed = await _steam.CreateProvider().ProbeAsync(quest, LibraryScanContext.Empty, Token);
+
+        quest.FileLists.Should().Equal(Lists("1002_1", "1003_1", "1005_1"));
+        games.Single(game => game.Key != Quest).FileLists.Should().Equal(Lists("2002_1"));
+        probed.Should().Be(quest, "a probe that differs has the whole store read again");
+
+        IEnumerable<string> Lists(params string[] names) =>
+            names.Select(name => Path.Join(_steam.RootId, "depotcache", $"{name}.manifest"));
     }
 
     [Fact]

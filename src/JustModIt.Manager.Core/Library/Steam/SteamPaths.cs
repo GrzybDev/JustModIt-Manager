@@ -13,6 +13,7 @@ internal static class SteamPaths
     public const string ManifestPattern = "appmanifest_*.acf";
     public const string AppCache = "appcache";
     public const string AppInfoFile = "appinfo.vdf";
+    public const string DepotCache = "depotcache";
 
     /// <summary>
     /// Finds the <c>steamapps</c> folder in any letter case, since very old Linux clients created <c>SteamApps</c>; null

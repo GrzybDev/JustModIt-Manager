@@ -19,6 +19,9 @@ internal sealed class LegendarySource(IFileSystem fileSystem, string legendaryDi
 
     private const string Runner = "legendary";
 
+    // What Legendary drops from the names of the manifests it saves.
+    private static readonly char[] DroppedFromNames = [.. "<>:\"/\\|?*"];
+
     private string InstalledFile => Path.Join(legendaryDirectory, "installed.json");
 
     private string MetadataDirectory => Path.Join(legendaryDirectory, "metadata");
@@ -116,6 +119,11 @@ internal sealed class LegendarySource(IFileSystem fileSystem, string legendaryDi
                 "MAC" => OperatingSystemKind.MacOS,
                 _ => OperatingSystemKind.Unknown,
             },
+            FileLists =
+            [
+                Path.Join(legendaryDirectory, "manifests",
+                    $"{string.Concat($"{appName}_{game.Platform}_{game.Version}".Split(DroppedFromNames))}.manifest"),
+            ],
             Launch = heroicDirectory is null ? null : HeroicLauncher.Launch(appName, Runner),
             Activity = repair is not null || game.NeedsVerification ? GameInstallState.Validating
                 : resume is not null ? GameInstallState.Updating

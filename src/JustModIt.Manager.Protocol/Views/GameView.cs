@@ -162,6 +162,9 @@ public sealed record DetectedGameView
     /// </summary>
     public DateTimeOffset? StoreUpdatedAt { get; init; }
 
+    /// <inheritdoc cref="InstalledGame.FileLists"/>
+    public IReadOnlyList<string> FileLists { get; init => field = value ?? []; } = [];
+
     public bool CanLaunch { get; init; }
 
     /// <summary>Maps a game as its store reports it.</summary>
@@ -178,6 +181,7 @@ public sealed record DetectedGameView
             Platform = game.Platform,
             IsStale = game.IsStale,
             StoreUpdatedAt = game.StoreUpdatedAt ?? game.StoreActivityAt,
+            FileLists = [.. game.FileLists],
             CanLaunch = game.Launch is not null,
         };
     }

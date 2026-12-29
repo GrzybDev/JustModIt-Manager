@@ -16,6 +16,7 @@
     <Compile Include="..\Shared\JsonContracts.cs" Link="Shared\JsonContracts.cs" />
     <Compile Include="..\Shared\KeyValuesWriter.cs" Link="Shared\KeyValuesWriter.cs" />
     <Compile Include="..\Shared\RepositoryFiles.cs" Link="Shared\RepositoryFiles.cs" />
+    <Compile Include="..\Shared\StoreListWriter.cs" Link="Shared\StoreListWriter.cs" />
     <Using Include="JustModIt.Manager.Tests" />
   </ItemGroup>
 </Project>

@@ -131,7 +131,7 @@ public sealed class EpicLibraryProviderTests
     public async Task Legendary_names_the_namespace_in_its_metadata_and_heroic_starts_its_games()
     {
         AddLegendary(HeroicLegendary, "ExampleApp", Namespace, Folder, title: "Example Game", version: "1.33");
-        AddLegendary(HeroicLegendary, "ExampleExpansion", Namespace, Folder, isDlc: true);
+        AddLegendary(HeroicLegendary, "ExampleExpansion", Namespace, Folder, version: "beta: 2/3", isDlc: true);
         AddLegendary(HeroicLegendary, "MacApp", "99999999999999999999999999999999", TestPaths.Rooted('D', "Heroic", "Mac App"), platform: "Mac");
         AddLegendary(Legendary, "Standalone", "fn", TestPaths.Rooted('E', "Legendary", "Standalone"), title: "Standalone Game");
 
@@ -149,6 +149,12 @@ public sealed class EpicLibraryProviderTests
                 LaunchLink.TryCreate("heroic://launch?appName=MacApp&runner=legendary")),
             ("fn", "Standalone Game", null, OperatingSystemKind.Windows, (LaunchLink?)null),
         ]);
+        scan.Games.Single(game => game.Key == Example).FileLists.Should().Equal(
+            [
+                Path.Join(HeroicLegendary, "manifests", "ExampleApp_Windows_1.33.manifest"),
+                Path.Join(HeroicLegendary, "manifests", "ExampleExpansion_Windows_beta 23.manifest"),
+            ],
+            "the expansion's files are the store's too, and Legendary leaves out what no file name may hold");
     }
 
     [Theory]

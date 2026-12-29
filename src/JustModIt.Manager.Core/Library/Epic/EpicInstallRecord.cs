@@ -1,3 +1,4 @@
+using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 
@@ -24,6 +25,9 @@ internal sealed record EpicInstallRecord(string GameId, string InstallPath, stri
 
     public GameLaunch? Launch { get; init; }
 
+    /// <inheritdoc cref="InstalledGame.FileLists"/>
+    public ValueList<string> FileLists { get; init; }
+
     /// <summary>What the launcher reports doing with the game, such as updating it; null when it reports nothing.</summary>
     public GameInstallState? Activity { get; init; }
 
@@ -31,8 +35,8 @@ internal sealed record EpicInstallRecord(string GameId, string InstallPath, stri
     public DateTimeOffset? ActivityAt { get; init; }
 
     /// <summary>
-    /// Keeps the games among <paramref name="records"/>, each with what its launcher reports doing with the DLC installed
-    /// into its folder, since that writes the game's folder too.
+    /// Keeps the games among <paramref name="records"/>, each with the files of the DLC installed into its folder and what its
+    /// launcher reports doing with it, since that writes the game's folder too.
     /// </summary>
     /// <param name="records">Every record of one source, games and DLC.</param>
     internal static List<EpicInstallRecord> FoldDlc(IReadOnlyList<EpicInstallRecord> records) =>
@@ -43,6 +47,7 @@ internal sealed record EpicInstallRecord(string GameId, string InstallPath, stri
                 [.. records.Where(record => record.IsDlc && PathComparison.AreSame(record.InstallPath, game.InstallPath))];
             return game with
             {
+                FileLists = [.. game.FileLists, .. dlc.SelectMany(record => record.FileLists)],
                 Activity = game.Activity ?? dlc.Select(record => record.Activity).FirstOrDefault(activity => activity is not null),
                 ActivityAt = dlc.Select(record => record.ActivityAt).Append(game.ActivityAt).Max(),
             };

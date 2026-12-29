@@ -7,7 +7,9 @@ using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Library.Epic;
 using JustModIt.Manager.Core.Library.Gog;
 using JustModIt.Manager.Core.Library.Steam;
+using JustModIt.Manager.Core.Library.StoreFiles;
 using JustModIt.Manager.Core.Library.Watching;
+using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Core.Safety;
 using JustModIt.Manager.Core.Settings;
@@ -88,7 +90,6 @@ public sealed class LiveLibraryTests
     public async Task The_library_service_scans_and_watches_the_real_stores()
     {
         var directory = Path.Combine(Path.GetTempPath(), "ExampleApp.Tests", Guid.NewGuid().ToString("N"));
-        var environment = LibraryEnvironment.ForCurrentUser();
         var time = TimeProvider.System;
         await using var settings = await SettingsService.LoadAsync(
             new JsonDocumentStore<AppSettings>(Path.Combine(directory, "settings.json"), SettingsFormat.Instance, time,
@@ -96,14 +97,7 @@ public sealed class LiveLibraryTests
             time, NullLogger<SettingsService>.Instance, Token);
         using var systemEvents = new WindowsSystemEvents(NullLogger<WindowsSystemEvents>.Instance);
         await using var service = new LibraryService(
-            [
-                new SteamLibraryProvider(PhysicalFileSystem.Instance, WindowsRegistry.Instance, environment, time,
-                    NullLogger<SteamLibraryProvider>.Instance),
-                GogLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, WindowsSqliteReader.Instance, environment,
-                    NullLogger<GogLibraryProvider>.Instance),
-                EpicLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, environment,
-                    NullLogger<EpicLibraryProvider>.Instance),
-            ],
+            RealStores(),
             settings,
             new RunningGameDetector(WindowsProcessSource.Instance, PhysicalFileSystem.Instance, time),
             PhysicalFileSystem.Instance,
@@ -147,19 +141,9 @@ public sealed class LiveLibraryTests
     [Fact]
     public async Task Reading_each_real_library_within_the_time_limit_finds_what_an_unlimited_scan_finds()
     {
-        var environment = LibraryEnvironment.ForCurrentUser();
-        ILibraryProvider[] providers =
-        [
-            new SteamLibraryProvider(PhysicalFileSystem.Instance, WindowsRegistry.Instance, environment, TimeProvider.System,
-                NullLogger<SteamLibraryProvider>.Instance),
-            GogLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, WindowsSqliteReader.Instance, environment,
-                NullLogger<GogLibraryProvider>.Instance),
-            EpicLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, environment,
-                NullLogger<EpicLibraryProvider>.Instance),
-        ];
         var limited = LibraryScanContext.Empty with { Access = new LibraryAccess(TimeProvider.System, PhysicalFileSystem.Instance) };
 
-        foreach (var provider in providers)
+        foreach (var provider in RealStores())
         {
             var unlimited = await provider.ScanAsync(LibraryScanContext.Empty, Token);
             var scan = await provider.ScanAsync(limited, Token);
@@ -203,6 +187,47 @@ public sealed class LiveLibraryTests
     }
 
     [Fact]
+    public async Task The_real_stores_lists_name_exactly_the_files_of_at_least_one_installed_game()
+    {
+        var output = TestContext.Current.TestOutputHelper!;
+        var everyFile = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 };
+        var matches = 0;
+        foreach (var provider in RealStores())
+        {
+            var games = (await provider.ScanAsync(LibraryScanContext.Empty, Token)).Games.Where(game => game.IsReady).ToList();
+            var listed = 0;
+            foreach (var game in games)
+            {
+                var root = game.InstallDirectory;
+                if (await StoreFileList.ReadAsync(PhysicalFileSystem.Instance, root, game.FileLists, Token) is not { } list)
+                {
+                    continue;
+                }
+
+                listed++;
+                var files = PhysicalFileSystem.Instance.Enumerate(root, "*", everyFile).Where(file => !file.IsDirectory)
+                    .ToDictionary(file => PackagePath.FromFullPath(root, file.FullPath), PackagePath.Comparer);
+                List<string> unlisted = [.. files.Keys.Where(path => !list.Files.ContainsKey(path))];
+                List<string> resized = [.. list.Files.Where(file => file.Value.Count > 0 && files.TryGetValue(file.Key, out var found)
+                    && file.Value.All(content => content.Size is { } size && size != found.Length)).Select(file => file.Key)];
+                var missing = list.Files.Keys.Count(path => !files.ContainsKey(path));
+                if (unlisted.Count + resized.Count + missing == 0)
+                {
+                    matches++;
+                    continue;
+                }
+
+                output.WriteLine($"{game.Key} {game.Name}: {list.Files.Count} listed, {missing} missing, {resized.Count} of another size "
+                    + $"[{string.Join(", ", resized.Take(5))}], {unlisted.Count} not listed [{string.Join(", ", unlisted.Take(5))}]");
+            }
+
+            output.WriteLine($"{provider.Store}: {games.Count} games, {listed} with every list, {matches} matching in full so far");
+        }
+
+        matches.Should().BePositive("a store lists what it installed");
+    }
+
+    [Fact]
     public async Task The_real_epic_library_finds_the_configured_game_and_no_engine_content()
     {
         var environment = LibraryEnvironment.ForCurrentUser();
@@ -231,5 +256,19 @@ public sealed class LiveLibraryTests
             NullLogger<SteamLibraryProvider>.Instance).ScanAsync(LibraryScanContext.Empty, Token);
         steam.Games.Should().NotContain(game => PathComparison.AreSame(game.InstallDirectory, owned.InstallDirectory),
             "Steam has no manifest for a game Legendary installed into its library");
+    }
+
+    private static ILibraryProvider[] RealStores()
+    {
+        var environment = LibraryEnvironment.ForCurrentUser();
+        return
+        [
+            new SteamLibraryProvider(PhysicalFileSystem.Instance, WindowsRegistry.Instance, environment, TimeProvider.System,
+                NullLogger<SteamLibraryProvider>.Instance),
+            GogLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, WindowsSqliteReader.Instance, environment,
+                NullLogger<GogLibraryProvider>.Instance),
+            EpicLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, environment,
+                NullLogger<EpicLibraryProvider>.Instance),
+        ];
     }
 }

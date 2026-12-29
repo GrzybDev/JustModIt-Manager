@@ -1,5 +1,5 @@
-using System.Buffers.Binary;
 using System.Text;
+using JustModIt.Manager.Core.IO;
 
 namespace JustModIt.Manager.Core.Library.Steam;
 
@@ -24,11 +24,8 @@ internal enum BinaryKeyValueKind
 /// <param name="keys">The string table the keys index, or null for keys written inline.</param>
 internal ref struct BinaryKeyValues(ReadOnlySpan<byte> data, string[]? keys)
 {
-    private const string CutShort = "Steam's binary KeyValues are cut short.";
-
-    private readonly ReadOnlySpan<byte> _data = data;
     private readonly string[]? _keys = keys;
-    private int _position;
+    private ByteReader _data = new(data);
     private int _depth;
 
     private enum EntryType : byte
@@ -64,7 +61,7 @@ internal ref struct BinaryKeyValues(ReadOnlySpan<byte> data, string[]? keys)
     {
         while (true)
         {
-            var type = (EntryType)Take(1)[0];
+            var type = (EntryType)_data.Take(1)[0];
             if (type is EntryType.End or EntryType.AlternateEnd)
             {
                 if (_depth == 0)
@@ -86,14 +83,14 @@ internal ref struct BinaryKeyValues(ReadOnlySpan<byte> data, string[]? keys)
                     Kind = BinaryKeyValueKind.Object;
                     return true;
                 case EntryType.String:
-                    Text = TakeText();
+                    Text = _data.TakeText();
                     Kind = BinaryKeyValueKind.Text;
                     return true;
                 case EntryType.Int32 or EntryType.Float32 or EntryType.Pointer or EntryType.Color:
-                    Take(4);
+                    _data.Take(4);
                     break;
                 case EntryType.UInt64 or EntryType.Int64:
-                    Take(8);
+                    _data.Take(8);
                     break;
                 default:
                     throw new InvalidDataException(
@@ -106,30 +103,12 @@ internal ref struct BinaryKeyValues(ReadOnlySpan<byte> data, string[]? keys)
     {
         if (_keys is null)
         {
-            return Encoding.UTF8.GetString(TakeText());
+            return Encoding.UTF8.GetString(_data.TakeText());
         }
 
-        var index = BinaryPrimitives.ReadInt32LittleEndian(Take(4));
-        return (uint)index < (uint)_keys.Length
+        var index = _data.ReadUInt32();
+        return index < (uint)_keys.Length
             ? _keys[index]
             : throw new InvalidDataException("Steam's binary KeyValues name a key their string table does not hold.");
-    }
-
-    private ReadOnlySpan<byte> TakeText()
-    {
-        var length = _data[_position..].IndexOf((byte)0);
-        return length >= 0 ? Take(length + 1)[..length] : throw new InvalidDataException(CutShort);
-    }
-
-    private ReadOnlySpan<byte> Take(int length)
-    {
-        if (length > _data.Length - _position)
-        {
-            throw new InvalidDataException(CutShort);
-        }
-
-        var taken = _data.Slice(_position, length);
-        _position += length;
-        return taken;
     }
 }

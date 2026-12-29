@@ -81,6 +81,7 @@ public sealed class EpicLibraryProvider : ILibraryProvider
             Reason = reason,
             StoreActivityAt = new[] { record.ActivityAt, EpicGameFolder.LastWrittenAt(_fileSystem, directory) }.Max(),
             Platform = record.Platform,
+            FileLists = record.FileLists,
             Launch = record.Launch,
         };
         return Task.FromResult<IReadOnlyList<RecordFinding>>([new RecordFinding(record.GameId, game)]);

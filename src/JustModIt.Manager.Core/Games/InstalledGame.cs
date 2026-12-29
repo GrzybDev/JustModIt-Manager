@@ -47,6 +47,12 @@ public sealed record InstalledGame
     /// </summary>
     public ValueList<string> Content { get; init; }
 
+    /// <summary>
+    /// The full paths where the store keeps the lists of the files it installed, whether they are there or not; empty when it
+    /// keeps them in the game's folder or nowhere known.
+    /// </summary>
+    public ValueList<string> FileLists { get; init; }
+
     /// <summary>How the store or launcher that installed the game starts it; null when the app cannot start it.</summary>
     public GameLaunch? Launch { get; init; }
 
