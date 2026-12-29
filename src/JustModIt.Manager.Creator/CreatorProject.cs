@@ -185,6 +185,24 @@ public sealed record ProjectPart
     /// <param name="index">The step's position in <see cref="ExtraSteps"/>.</param>
     public ProjectPart WithoutExtraStep(int index) => this with { ExtraSteps = new(ExtraSteps.Items.RemoveAt(index)) };
 
+    /// <summary>
+    /// A copy of the part with a custom step, without the steps that copied the files it takes now, which switching to advanced
+    /// mode made of every new file: a file that only a step reads has no place in the game.
+    /// </summary>
+    /// <param name="step">The step.</param>
+    /// <param name="index">The place in <see cref="Steps"/> of the step it replaces; null adds it at the end.</param>
+    public ProjectPart WithCustomStep(CustomStep step, int? index = null)
+    {
+        // A copy the author added after the step took the file is meant.
+        var taken = step.Sources.Except(index is { } place ? ((CustomStep)Steps[place]).Sources : [], PackagePath.Comparer).ToList();
+        ValueList<ProjectStep> steps = index is { } at ? new(Steps.Items.SetItem(at, step)) : Steps.Add(step);
+        return this with
+        {
+            Steps = steps.RemoveAll(each => each is CopyFileStep copy && taken.Exists(source => PackagePath.Comparer.Equals(copy.Source, source)
+                || copy.Source.StartsWith(source + PackagePath.Separator, StringComparison.OrdinalIgnoreCase))),
+        };
+    }
+
     /// <summary>A copy of the part that declares a file its software writes, replacing a declaration of the same path.</summary>
     /// <param name="file">The file and how it stands to the game.</param>
     public ProjectPart WithRuntimeFile(RuntimeFileChoice file)

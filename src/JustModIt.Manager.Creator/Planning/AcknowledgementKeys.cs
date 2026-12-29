@@ -22,6 +22,7 @@ public static class AcknowledgementKeys
         FindingKind.RuntimeCode => "runtime-code",
         FindingKind.RuntimeSettings => "runtime-settings",
         FindingKind.ChangedAfterStoreInstall => "changed-after-store",
+        FindingKind.StepModule => "step-module",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The finding needs no acknowledgement."),
     };
 }

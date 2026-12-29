@@ -70,8 +70,9 @@ public static class CreatorPlanner
         var libraries = findings.Where(finding => finding.Kind == FindingKind.AddedLibrary)
             .Select(finding => (Path: finding.Path!, Notice: project.LibraryNoticeOf(finding.Path!)))
             .Where(library => library.Notice is not null).ToList();
+        var modules = findings.Where(finding => finding.Kind == FindingKind.StepModule).Select(finding => finding.Path!).ToList();
         // Notices still to be filled in count too: each one blocks the build until it is complete anyway.
-        if (tools.Count + libraries.Count > ThirdPartyNotice.MaxPerPackage)
+        if (tools.Count + libraries.Count + modules.Count > ThirdPartyNotice.MaxPerPackage)
         {
             findings.Add(new PlanFinding(FindingKind.TooManyThirdPartyNotices));
         }
@@ -99,7 +100,8 @@ public static class CreatorPlanner
             ThirdPartyNotices =
             [
                 .. tools.Select(tool => NoticeOf(tool, project, options.Rules)).OfType<ThirdPartyNotice>(),
-                .. libraries.Where(library => library.Notice!.IsComplete).Select(library => NoticeOf(library.Path, library.Notice!, layout)),
+                .. libraries.Where(library => library.Notice!.IsComplete).Select(library => NoticeOf(library.Path, library.Notice!) with { Paths = [layout.ToGame(library.Path)] }),
+                .. modules.Where(module => project.LibraryNoticeOf(module)?.IsComplete == true).Select(module => NoticeOf(module, project.LibraryNoticeOf(module)!)),
             ],
             Compared = comparison.Files,
             RuntimeFiles = [.. runtime],
@@ -148,8 +150,8 @@ public static class CreatorPlanner
     [
         .. tools.SelectMany(tool => RuleOf(tool, rules).RuntimeFolders.Select(folder => comparison.Game.Spell(PresetPath(tool, folder))))
             .Where(folder => PackagePath.IsValid(folder)
-                && !operations.Any(operation => operation.Kind != OperationKind.Delete
-                    && operation.Path.StartsWith(folder + PackagePath.Separator, StringComparison.OrdinalIgnoreCase))
+                && !operations.SelectMany(operation => operation.Writes)
+                    .Any(path => path.StartsWith(folder + PackagePath.Separator, StringComparison.OrdinalIgnoreCase))
                 && !runtime.Any(file => PackagePath.Comparer.Equals(file.Path, folder)))
             .Distinct(PackagePath.Comparer),
     ];
@@ -166,35 +168,36 @@ public static class CreatorPlanner
             yield break;
         }
 
-        for (var i = 0; i < operations.Count; i++)
+        foreach (var (index, path) in operations.Index().SelectMany(found => PathsOf(found.Item).Select(path => (found.Index, path))))
         {
-            var operation = operations[i];
-            var path = operation.Kind switch
-            {
-                OperationKind.Patch or OperationKind.Delete => operation.Path,
-                OperationKind.Rename => operation.From,
-                _ => null,
-            };
-            if (path is not null && comparison.Game.TryGetFile(path, out var file) && comparison.Game.CounterpartAt(file.Path).Shipped.Count == 0
+            if (comparison.Game.TryGetFile(path, out var file) && comparison.Game.CounterpartAt(file.Path).Shipped.Count == 0
                 && file.Stamp.LastWriteTime > updated + StoreWriteSlack)
             {
                 yield return new PlanFinding(FindingKind.ChangedAfterStoreInstall, file.Path)
                 {
-                    OperationIndex = i,
-                    StepIndex = operation.StepIndex,
+                    OperationIndex = index,
+                    StepIndex = operations[index].StepIndex,
                     AcknowledgementKey = AcknowledgementKeys.For(FindingKind.ChangedAfterStoreInstall, file.Path,
                         file.Stamp.LastWriteTime.UtcTicks.ToString(CultureInfo.InvariantCulture)),
                 };
             }
         }
+
+        static IEnumerable<string> PathsOf(PlannedOperation operation) => operation.Kind switch
+        {
+            OperationKind.Patch or OperationKind.Delete => [operation.Path],
+            OperationKind.Rename => [operation.From!],
+            OperationKind.Custom => operation.Item!.Inputs.Select(input => input.Path),
+            _ => [],
+        };
     }
 
-    // Told by the file the patch is made from, which an earlier step may have renamed.
+    // Told by the file the patch or the custom step is made from, which an earlier step may have renamed.
     private static IEnumerable<PlanFinding> ChangedStoreFiles(FolderComparison comparison, List<PlannedOperation> operations, HostingRuleSet rules)
     {
-        foreach (var (index, operation) in operations.Index())
+        foreach (var (index, original) in operations.Index().SelectMany(found => found.Item.Originals.Select(original => (found.Index, original))))
         {
-            if (operation is { Kind: OperationKind.Patch, Original: { } original } && PathComparison.IsWithin(comparison.GameDirectory, original.FullPath)
+            if (PathComparison.IsWithin(comparison.GameDirectory, original.FullPath)
                 && comparison.Game.TryGetFile(comparison.Game.Layout.ToPackage(PackagePath.FromFullPath(comparison.GameDirectory, original.FullPath)), out var file)
                 && comparison.ContentOf(file) == GameContent.Altered)
             {
@@ -203,7 +206,7 @@ public static class CreatorPlanner
                     Size = file.Stamp.Size,
                     IsProgram = HostingRules.IsProgram(comparison, file, rules),
                     OperationIndex = index,
-                    StepIndex = operation.StepIndex,
+                    StepIndex = operations[index].StepIndex,
                 };
             }
         }
@@ -260,6 +263,7 @@ public static class CreatorPlanner
                 IsAcknowledged = library.IsComplete,
             }
             : finding,
+        { Kind: FindingKind.StepModule } => finding with { IsAcknowledged = project.LibraryNoticeOf(finding.Path!)?.IsComplete == true },
         { AcknowledgementKey: null } => finding,
         { Kind: FindingKind.ThirdPartyTool } => finding with { IsAcknowledged = CompleteNotice(finding.ToolId!, project, rules) is not null },
         _ => finding with { IsAcknowledged = project.Acknowledged.Contains(finding.AcknowledgementKey) },
@@ -283,13 +287,12 @@ public static class CreatorPlanner
             }
             : null;
 
-    // The library's file is all the creator knows of the tool, so it names the notice unless the author names the tool.
-    private static ThirdPartyNotice NoticeOf(string path, LibraryNotice library, FolderLayout layout) => new()
+    // The file of a library or a module is all the creator knows of the tool, so it names the notice unless the author names the tool.
+    private static ThirdPartyNotice NoticeOf(string path, LibraryNotice library) => new()
     {
         Name = string.IsNullOrWhiteSpace(library.Name) ? LibraryNotice.NameAfterFile(path) : library.Name.Trim(),
         License = library.License.Trim(),
         SourceUrl = library.SourceUrl.Trim(),
-        Paths = [layout.ToGame(path)],
     };
 
     // The author's extra steps run first, then renames and deletions, then the files in path order, so a game file can
@@ -385,7 +388,19 @@ public static class CreatorPlanner
         GameIndex game) =>
         steps.Select((step, index) => (Step: step, Index: index))
             .Where(item => item.Step.Only.Count == 0 || item.Step.Only.Contains(version.Game.Key))
-            .Select(item => ToOperation(item.Step, reason, item.Index, game));
+            .SelectMany(item => item.Step is CustomStep custom ? ToOperations(custom, reason, item.Index, game) : [ToOperation(item.Step, reason, item.Index, game)]);
+
+    // A step without items is an operation as well, so the plan can say that it makes no file.
+    private static IEnumerable<PlannedOperation> ToOperations(CustomStep step, OperationReason reason, int index, GameIndex game) =>
+        step.Items.DefaultIfEmpty(new StepItem()).Select((item, place) => new PlannedOperation
+        {
+            Kind = OperationKind.Custom,
+            Path = game.Spell(item.Files.Where(file => file.Key.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal))
+                .OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => file.Value).FirstOrDefault(string.Empty)),
+            Reason = reason,
+            StepIndex = index,
+            Item = new PlannedItem(place, step.Title, item),
+        });
 
     private static PlannedOperation ToOperation(ProjectStep step, OperationReason reason, int index, GameIndex game) => step switch
     {
@@ -464,8 +479,8 @@ public static class CreatorPlanner
             yield return new PlanFinding(FindingKind.TooManyFiles);
         }
 
-        if (operations.Where(operation => operation.Kind == OperationKind.Copy).Sum(operation => operation.SourceFile?.Stamp.Size ?? 0)
-            > options.Limits.MaxUncompressedBytes)
+        if (PackageFormatDecision.WholeBytes(operations) > options.Limits.MaxUncompressedBytes
+            || operations.SelectMany(operation => operation.Item?.Modules ?? []).Distinct().Sum(module => module.File.Stamp.Size) > PackageModule.MaxTotalSize)
         {
             yield return new PlanFinding(FindingKind.PackageTooLarge);
         }
@@ -474,10 +489,12 @@ public static class CreatorPlanner
         for (var i = 0; i < operations.Count; i++)
         {
             var operation = operations[i];
-            if (operation.HasPayload && PackagePath.IsValid(operation.Path)
-                && !PackagePath.IsValid(format.EntryFor(operation with { Path = layout.ToGame(operation.Path) })))
+            var isTooLong = operation.HasPayload && PackagePath.IsValid(operation.Path)
+                && !PackagePath.IsValid(format.EntryFor(operation with { Path = layout.ToGame(operation.Path) }));
+            var stepFile = operation.Item?.Entries.Select(file => file.Entry).FirstOrDefault(entry => !PackagePath.IsValid(entry));
+            if (isTooLong || stepFile is not null)
             {
-                yield return new PlanFinding(FindingKind.InvalidPath, operation.Path)
+                yield return new PlanFinding(FindingKind.InvalidPath, stepFile ?? operation.Path)
                 {
                     OperationIndex = i,
                     StepIndex = operation.StepIndex,

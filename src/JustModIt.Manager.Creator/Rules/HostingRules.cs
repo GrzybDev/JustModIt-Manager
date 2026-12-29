@@ -43,6 +43,17 @@ internal static class HostingRules
                 AcknowledgementKey = AcknowledgementKeys.For(FindingKind.ThirdPartyTool, tool.Id),
             };
         }
+
+        foreach (var (index, module) in operations.Index().SelectMany(found => (found.Item.Item?.Modules ?? []).Select(module => (found.Index, module.Module)))
+            .DistinctBy(found => found.Module, PackagePath.Comparer))
+        {
+            yield return new PlanFinding(FindingKind.StepModule, module)
+            {
+                OperationIndex = index,
+                StepIndex = operations[index].StepIndex,
+                AcknowledgementKey = AcknowledgementKeys.For(FindingKind.StepModule, module),
+            };
+        }
     }
 
     /// <summary>The third-party tools the package carries, in the order their first files are copied.</summary>
@@ -123,15 +134,24 @@ internal static class HostingRules
         HostingRuleSet rules, IReadOnlyDictionary<string, string> choices)
     {
         var description = operation.Kind == OperationKind.Copy ? Describe(comparison, operation, rules) : null;
-        if (new[] { operation.From, operation.Path }.OfType<string>()
+        if (new[] { operation.From, operation.Path }.OfType<string>().Concat(operation.Writes)
                 .FirstOrDefault(path => Matches(rules.StoreLibraries, GameIndex.NameOf(path))) is { } library)
         {
             yield return new PlanFinding(FindingKind.StoreLibrary, library);
         }
 
-        if (operation.Kind is OperationKind.Copy or OperationKind.Rename && IsCircumvention(operation.Path, rules))
+        if (operation.Kind != OperationKind.Patch && operation.Writes.FirstOrDefault(path => IsCircumvention(path, rules)) is { } circumvention)
         {
-            yield return new PlanFinding(FindingKind.CircumventionFile, operation.Path);
+            yield return new PlanFinding(FindingKind.CircumventionFile, circumvention);
+        }
+
+        foreach (var file in operation.Item?.Payloads ?? [])
+        {
+            if (comparison.FindAuthorFile(file.Path) is { } compared
+                && (compared.CopyOf ?? (compared.Difference == FileDifference.Identical ? compared.Path : null)) is { } copied)
+            {
+                yield return new PlanFinding(FindingKind.CopyOfGameFile, file.Path) { RelatedPath = copied };
+            }
         }
 
         if (operation.Kind != OperationKind.Copy)
@@ -192,8 +212,7 @@ internal static class HostingRules
         }
         // A settings file the package writes is the package's own, and goes back as the package left it anyway.
         else if (file.GameFile is { } game && rules.SettingsExtensions.Contains(Path.GetExtension(file.Path), StringComparer.OrdinalIgnoreCase)
-            && !operations.Any(operation => operation.Kind is OperationKind.Copy or OperationKind.Patch or OperationKind.Rename
-                && PackagePath.Comparer.Equals(operation.Path, file.Path)))
+            && !operations.Any(operation => operation.Writes.Contains(file.Path, PackagePath.Comparer)))
         {
             yield return new PlanFinding(FindingKind.RuntimeSettings, file.Path)
             {

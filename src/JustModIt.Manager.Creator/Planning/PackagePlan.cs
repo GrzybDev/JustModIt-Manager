@@ -2,6 +2,7 @@ using System.Globalization;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Comparison;
+using JustModIt.Manager.Creator.Steps;
 
 namespace JustModIt.Manager.Creator.Planning;
 
@@ -20,6 +21,9 @@ public enum FormatReason
     /// <summary>Only the app can delete game files.</summary>
     DeletesFiles,
 
+    /// <summary>Only the app can run the modules that make files on the player's computer.</summary>
+    RunsModules,
+
     /// <summary>
     /// The app tells the kinds apart by content, and a plain archive of these files could be taken for a damaged manifest
     /// package: it has a <c>manifest.json</c> at its root, or nothing outside a manifest package's payload folders.
@@ -35,10 +39,25 @@ public enum FormatReason
 
 public sealed record PackageFormatDecision(PackageKind Kind, ValueList<FormatReason> Reasons)
 {
-    /// <summary>The archive entries a package of this format holds: one per payload, and the manifest.</summary>
+    /// <summary>
+    /// The archive entries a package of this format holds: one per payload, each file of custom steps once, the list of pieces of
+    /// each item that has one, and the manifest.
+    /// </summary>
     /// <param name="operations">The plan's operations.</param>
-    public int EntryCount(IEnumerable<PlannedOperation> operations) =>
-        operations.Count(operation => operation.HasPayload) + (Kind == PackageKind.Manifest ? 1 : 0);
+    public int EntryCount(IReadOnlyList<PlannedOperation> operations) =>
+        operations.Count(operation => operation.HasPayload) + StepEntries(operations).Count()
+        + operations.Count(operation => operation.Item?.ModulePaths.ContainsKey(StepParts.Variable) == true) + (Kind == PackageKind.Manifest ? 1 : 0);
+
+    /// <summary>The archive entries that hold the author's files of custom steps, each once.</summary>
+    /// <param name="operations">The plan's operations.</param>
+    internal static IEnumerable<(string Entry, FileReference File)> StepEntries(IEnumerable<PlannedOperation> operations) =>
+        operations.SelectMany(operation => operation.Item?.Entries ?? []).DistinctBy(file => file.Entry, PackagePath.Comparer);
+
+    /// <summary>The bytes of the author's files a package holds whole.</summary>
+    /// <param name="operations">The plan's operations.</param>
+    internal static long WholeBytes(IReadOnlyList<PlannedOperation> operations) =>
+        operations.Where(operation => operation.Kind == OperationKind.Copy).Sum(operation => operation.SourceFile?.Stamp.Size ?? 0)
+        + StepEntries(operations).Sum(file => file.File.Stamp.Size);
 
     /// <summary>The format the operations need, with every reason for it.</summary>
     /// <param name="operations">The plan's operations, in order.</param>
@@ -55,6 +74,7 @@ public sealed record PackageFormatDecision(PackageKind Kind, ValueList<FormatRea
                     OperationKind.Patch => FormatReason.PatchesFiles,
                     OperationKind.Rename => FormatReason.RenamesFiles,
                     OperationKind.Delete => FormatReason.DeletesFiles,
+                    OperationKind.Custom => FormatReason.RunsModules,
                     _ => (FormatReason?)null,
                 })
                 .OfType<FormatReason>()
@@ -136,7 +156,6 @@ public sealed record PackagePlan
 
     public bool CanBuild => !Findings.Any(finding => finding.BlocksBuild);
 
-    /// <summary>The bytes of the files the package copies; null when it patches a file, whose size only a build tells.</summary>
-    public long? CopiedBytes => Operations.Any(operation => operation.Kind == OperationKind.Patch) ? null
-        : Operations.Where(operation => operation.Kind == OperationKind.Copy).Sum(operation => operation.SourceFile?.Stamp.Size ?? 0);
+    /// <summary>The bytes of the author's files the package holds; null when it patches a file, whose size only a build tells.</summary>
+    public long? CopiedBytes => Operations.Any(operation => operation.Kind == OperationKind.Patch) ? null : PackageFormatDecision.WholeBytes(Operations);
 }

@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Comparison;
 
 namespace JustModIt.Manager.Creator.Planning;
@@ -9,6 +10,9 @@ public enum OperationKind
     Patch,
     Rename,
     Delete,
+
+    /// <summary>Makes files on the player's computer by running modules, one operation for each item of the author's step.</summary>
+    Custom,
 }
 
 /// <summary>Why the plan holds an operation.</summary>
@@ -63,12 +67,61 @@ public sealed record PlannedRuntimeFile(string Path, RuntimeFileKind Kind, FileR
 /// <param name="Recognized">What the version resource of the file that told the tool says; null when its folder or a name did.</param>
 public sealed record PlannedTool(string Id, string Folder, ValueList<string> Paths, VersionDescription? Recognized);
 
+/// <summary>A file of a custom step's item.</summary>
+/// <param name="Name">The name of the variable that stands for it, or for the folder holding it.</param>
+/// <param name="Path">Its game path in the project's layout, or its path relative to the author's folder.</param>
+/// <param name="ModulePath">Where the modules see it.</param>
+/// <param name="File">The file on disk; null for a file that a custom step makes.</param>
+/// <param name="MadeBy">For an input that another custom step makes: that step's output.</param>
+public sealed record PlannedStepFile(string Name, string Path, string ModulePath, FileReference? File = null, StepOutput? MadeBy = null);
+
+/// <summary>A file that a custom operation makes.</summary>
+/// <param name="Operation">The operation, resolved.</param>
+/// <param name="Name">The name of its output.</param>
+public sealed record StepOutput(PlannedOperation Operation, string Name);
+
+/// <summary>What a custom operation runs, for one item of the author's step.</summary>
+/// <param name="Index">The item's place in the step.</param>
+/// <param name="Title">What players read while the step's files are made; empty for the app's own words.</param>
+/// <param name="Step">The item as the author set it up.</param>
+public sealed record PlannedItem(int Index, string Title, StepItem Step)
+{
+    private const string FilesFolder = PackageLayout.FilesFolder + "steps/";
+    private const string ModulesFolder = PackageLayout.FilesFolder + "modules/";
+
+    /// <summary>The game files its modules read, as the operations before this one leave them.</summary>
+    public ValueList<PlannedStepFile> Inputs { get; init; }
+
+    /// <summary>The author's files they read, a folder's each on its own.</summary>
+    public ValueList<PlannedStepFile> Payloads { get; init; }
+
+    public ValueList<PlannedStepFile> Outputs { get; init; }
+
+    /// <summary>The author's modules, by the paths its runs name them with.</summary>
+    public ValueList<(string Module, FileReference File)> Modules { get; init; }
+
+    /// <summary>Where its modules see each file and folder, by the variable that names it.</summary>
+    public ValueDictionary<string, string> ModulePaths { get; init; }
+
+    /// <summary>The archive entries that hold the author's files; several items may take one file.</summary>
+    internal IEnumerable<(string Entry, FileReference File)> Entries =>
+        Payloads.Select(file => (EntryOf(file.Path), file.File!)).Concat(Modules.Select(module => (EntryOfModule(module.Module), module.File)));
+
+    /// <summary>The archive entry of a file or folder of the author's that modules read.</summary>
+    /// <param name="path">Relative to the author's folder.</param>
+    internal static string EntryOf(string path) => FilesFolder + path;
+
+    /// <summary>The archive entry of a module of the author's.</summary>
+    /// <param name="path">Relative to the author's folder.</param>
+    internal static string EntryOfModule(string path) => ModulesFolder + path;
+}
+
 /// <summary>One change the package makes, with '/'-separated paths in the project's layout.</summary>
 public sealed record PlannedOperation
 {
     public required OperationKind Kind { get; init; }
 
-    /// <summary>Where a copy, patch or rename writes, or the file a delete removes.</summary>
+    /// <summary>Where a copy, patch or rename writes, the first file a custom operation makes, or the file a delete removes.</summary>
     public required string Path { get; init; }
 
     /// <summary>The file a rename takes.</summary>
@@ -97,5 +150,24 @@ public sealed record PlannedOperation
     /// <summary>The store's list confirms <see cref="Replaces"/> as the file it ships, so players have the same one.</summary>
     public bool ReplacesOriginal { get; init; }
 
+    /// <summary>What a custom operation runs; null for the other kinds.</summary>
+    public PlannedItem? Item { get; init; }
+
     public bool HasPayload => Kind is OperationKind.Copy or OperationKind.Patch;
+
+    /// <summary>The files on disk whose very content the operation needs: a patch's original or a custom operation's inputs.</summary>
+    internal IEnumerable<FileReference> Originals => Kind switch
+    {
+        OperationKind.Patch when Original is not null => [Original],
+        OperationKind.Custom => Item!.Inputs.Select(input => input.File).OfType<FileReference>(),
+        _ => [],
+    };
+
+    /// <summary>The game paths the operation puts a file at.</summary>
+    public IEnumerable<string> Writes => Kind switch
+    {
+        OperationKind.Delete => [],
+        OperationKind.Custom => Item!.Outputs.Select(output => output.Path),
+        _ => [Path],
+    };
 }

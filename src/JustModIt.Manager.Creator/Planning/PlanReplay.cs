@@ -18,7 +18,7 @@ internal sealed record RuntimeDeclaration(string Path, RuntimeFileKind Kind, boo
 /// Plays the operations over the listed game folder without touching a file, the way the installer replays a manifest:
 /// each sees the game as the ones before it left it, and one that cannot run is reported and not played.
 /// </summary>
-internal sealed class PlanReplay
+internal sealed partial class PlanReplay
 {
     private readonly FolderComparison _comparison;
     private readonly GameIndex _game;
@@ -75,7 +75,14 @@ internal sealed class PlanReplay
                 continue;
             }
 
-            replay.Write(operation.Path, operation.SourceFile ?? operation.Original, Origin.Base);
+            if (operation.Kind == OperationKind.Custom)
+            {
+                replay.WriteResults(operation, Origin.Base);
+                continue;
+            }
+
+            var made = operation.From is { } moved ? replay.StateOf(moved).MadeBy : null;
+            replay.Write(operation.Path, operation.SourceFile ?? operation.Original, Origin.Base, made);
             if (operation.From is { } from)
             {
                 replay._overlay[from] = new PathState(Origin.RenamedAway, null);
@@ -113,7 +120,7 @@ internal sealed class PlanReplay
             var (path, kind, fromChoice) = declarations[i];
             var game = _game.TryGetFile(path, out var file) ? new FileReference(file.FullPath, file.Stamp) : null;
             var written = operations.Any(operation =>
-                PackagePath.Comparer.Equals(operation.Path, path) || PackagePath.Comparer.Equals(operation.From, path));
+                operation.Writes.Concat([operation.Path, operation.From ?? operation.Path]).Contains(path, PackagePath.Comparer));
             planned.Add(new PlannedRuntimeFile(path, kind, game, written, fromChoice) { Tool = declarations[i].Tool });
             if (RuntimePathProblem(path, _game.HiddenFolderName) is { } problem)
             {
@@ -139,7 +146,9 @@ internal sealed class PlanReplay
                 continue;
             }
 
-            if (operations.Any(operation => operation.Kind == OperationKind.Patch && PackagePath.Comparer.Equals(operation.Path, path)))
+            // A module needs the file as the store ships it, as a patch does.
+            if (operations.Any(operation => (operation.Kind == OperationKind.Patch && PackagePath.Comparer.Equals(operation.Path, path))
+                || operation.Item?.Inputs.Any(input => PackagePath.Comparer.Equals(input.Path, path)) == true))
             {
                 AddRuntime(FindingKind.RuntimeFilePatched, i, path);
             }
@@ -169,12 +178,13 @@ internal sealed class PlanReplay
         OperationKind.Copy => Copy(operation),
         OperationKind.Patch => Patch(operation),
         OperationKind.Rename => Rename(operation),
+        OperationKind.Custom => Custom(operation),
         _ => Delete(operation),
     };
 
     private PlannedOperation Copy(PlannedOperation operation)
     {
-        var source = SourceOf(operation);
+        var source = SourceOf(operation, operation.Source);
         if (!IsValidInGame(operation, operation.Path) || source is null)
         {
             return operation with { SourceFile = source };
@@ -204,15 +214,20 @@ internal sealed class PlanReplay
 
     private PlannedOperation Patch(PlannedOperation operation)
     {
-        var source = SourceOf(operation);
+        var source = SourceOf(operation, operation.Source);
         if (!IsValidInGame(operation, operation.Path))
         {
             return operation with { SourceFile = source };
         }
 
         // Both are reported, so the author can fix them in one go.
-        var original = HeldFile(operation, operation.Path);
-        if (source is null || original is null)
+        var held = HeldFile(operation, operation.Path);
+        if (held?.MadeBy is not null)
+        {
+            Add(FindingKind.PatchOfStepResult, operation, operation.Path);
+        }
+
+        if (source is null || held?.Content is not { } original)
         {
             return operation with { SourceFile = source };
         }
@@ -250,9 +265,14 @@ internal sealed class PlanReplay
                 break;
         }
 
-        Write(operation.Path, moved);
+        if (moved.MadeBy is not null)
+        {
+            CheckResult(operation, operation.Path);
+        }
+
+        Write(operation.Path, moved.Content, madeBy: moved.MadeBy);
         _overlay[from] = new PathState(Origin.RenamedAway, null);
-        return operation with { Original = moved };
+        return operation with { Original = moved.Content };
     }
 
     private PlannedOperation Delete(PlannedOperation operation)
@@ -289,8 +309,8 @@ internal sealed class PlanReplay
         : _game.TryGetFile(path, out var file) ? new PathState(Origin.Game, new FileReference(file.FullPath, file.Stamp))
         : new PathState(Origin.Absent, null);
 
-    // The file at the path at this point; reports why there is none.
-    private FileReference? HeldFile(PlannedOperation operation, string path)
+    // What the path holds at this point, a file on disk or one a custom step makes; reports why there is none.
+    private PathState? HeldFile(PlannedOperation operation, string path)
     {
         var state = StateOf(path);
         switch (state.Origin)
@@ -305,13 +325,13 @@ internal sealed class PlanReplay
                 Add(FindingKind.FileRemovedEarlier, operation, path);
                 return null;
             default:
-                return state.Content;
+                return state;
         }
     }
 
-    private FileReference? SourceOf(PlannedOperation operation)
+    private FileReference? SourceOf(PlannedOperation operation, string? path)
     {
-        var source = operation.Source ?? string.Empty;
+        var source = path ?? string.Empty;
         if (!IsValid(operation, source))
         {
             return null;
@@ -394,9 +414,9 @@ internal sealed class PlanReplay
         return blocked;
     }
 
-    private void Write(string path, FileReference? content, Origin origin = Origin.Written)
+    private void Write(string path, FileReference? content, Origin origin = Origin.Written, StepOutput? madeBy = null)
     {
-        _overlay[path] = new PathState(origin, content);
+        _overlay[path] = new PathState(origin, content, madeBy);
         var directory = GameIndex.DirectoryOf(path);
         while (directory.Length > 0 && !_game.IsDirectory(directory) && _createdDirectories.Add(directory))
         {
@@ -464,5 +484,6 @@ internal sealed class PlanReplay
     private void AddRuntime(FindingKind kind, int index, string path, string? suggested = null, string? related = null) =>
         _findings.Add(new PlanFinding(kind, path) { RuntimeIndex = index, SuggestedPath = suggested, RelatedPath = related });
 
-    private readonly record struct PathState(Origin Origin, FileReference? Content);
+    // Content is null for a file that a custom step makes, which MadeBy then names.
+    private readonly record struct PathState(Origin Origin, FileReference? Content, StepOutput? MadeBy = null);
 }

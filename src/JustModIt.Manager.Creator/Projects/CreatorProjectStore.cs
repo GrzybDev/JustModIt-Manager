@@ -37,7 +37,7 @@ public sealed class ProjectLoadException : Exception
 /// </summary>
 public static class CreatorProjectStore
 {
-    public const int CurrentFormatVersion = 6;
+    public const int CurrentFormatVersion = 7;
 
     // Formats 3 and 4 hold one part at the top level, where format 5's document inherits a part's members, so all three read alike.
     private const int FirstDocumentVersion = 3;
@@ -221,7 +221,7 @@ public static class CreatorProjectStore
                 Choices = new ValueDictionary<string, FileChoice>((part.Choices ?? [])
                     .ToImmutableDictionary(choice => choice.Key, choice => Member<FileChoice>(choice.Value), PackagePath.Comparer)),
                 ExtraSteps = Items(part.ExtraSteps),
-                Steps = Items(part.Steps),
+                Steps = [.. Items(part.Steps).Select(Checked)],
                 RuntimeFiles = [.. Items(part.RuntimeFiles).Select(file => new RuntimeFileChoice(file.Path, Member<RuntimeFileKind>(file.Kind)) { Only = [.. file.Only ?? []] })],
             })],
         Metadata = new PackageMetadata
@@ -239,6 +239,16 @@ public static class CreatorProjectStore
         Acknowledged = [.. Items(document.Acknowledged).Distinct(StringComparer.Ordinal)],
     };
 
+    // A step with films or sets of files is read by its first one, which stands for all, and only a later app knows other presets.
+    private static ProjectStep Checked(ProjectStep step) => step switch
+    {
+        CustomStep { Preset: not ("" or CustomStep.SubtitlesPreset or CustomStep.AudioPreset) } => throw new ProjectLoadException(ProjectLoadError.NewerVersion),
+        CustomStep custom when custom.Items.Count == 0 || custom.Title.Length > CustomOperation.MaxTitleLength
+            || (custom.RunsOwnModule && !custom.Items.All(item => item.Runs.Select(run => run.Module).SequenceEqual(custom.Items[0].Runs.Select(run => run.Module)))) =>
+                throw new JsonException("A custom step needs files that the same modules make."),
+        _ => step,
+    };
+
     // A project made on another system keeps its folders as that system names them, so they read as missing here rather than
     // as folders inside the project's.
     private static string FullFolder(string projectDirectory, string? folder) => folder switch
@@ -252,8 +262,10 @@ public static class CreatorProjectStore
         where TEnum : struct, Enum =>
         LenientJson.EnumByName<TEnum>(text) ?? throw new JsonException($"'{text}' is not a {typeof(TEnum).Name}.");
 
-    // The serializer checks the nullability of properties but not of list items.
-    private static ValueList<T> Items<T>(List<T>? items)
+    /// <summary>The items of a list as read, whose nullability the serializer checks only for properties.</summary>
+    /// <param name="items">The list; null for none.</param>
+    /// <exception cref="JsonException">An item is null.</exception>
+    internal static ValueList<T> Items<T>(List<T>? items)
         where T : class =>
         items?.Any(item => item is null) == true ? throw new JsonException("A list holds null.") : [.. items ?? []];
 

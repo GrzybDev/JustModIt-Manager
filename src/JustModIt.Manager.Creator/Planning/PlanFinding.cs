@@ -183,6 +183,33 @@ public enum FindingKind
     /// version's store confirms (<see cref="Comparison.ComparedFile.RepeatsOtherVersion"/>); it holds nothing back.
     /// </summary>
     LeftOutLikeOtherVersion,
+
+    /// <summary>A module of the author's is larger than a package may carry, e.g. a debug build of it.</summary>
+    StepModuleTooLarge,
+
+    /// <summary>A custom step makes no file yet.</summary>
+    StepWithoutItems,
+
+    /// <summary>A variable of a custom step stands for no file yet; <see cref="PlanFinding.Path"/> is the variable in its braces.</summary>
+    StepFileNotChosen,
+
+    /// <summary>An argument names a variable the step lacks; <see cref="PlanFinding.RelatedPath"/> is the variable in its braces.</summary>
+    StepUnknownVariable,
+
+    /// <summary>The game file is another one than the step's arguments were made from, e.g. another store's film.</summary>
+    StepInputChanged,
+
+    /// <summary>A patch is made from a file that a custom step makes only on the player's computer.</summary>
+    PatchOfStepResult,
+
+    /// <summary>A file that a custom step makes would be a program, a library or a script by its name or take the place of one.</summary>
+    StepResultIsProgram,
+
+    /// <summary>
+    /// The package carries a module of the author's, by its path in the author's folder, and needs its licence and the address of
+    /// its source code (<see cref="LibraryNotice"/>).
+    /// </summary>
+    StepModule,
 }
 
 public enum FindingSeverity
@@ -200,7 +227,7 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
         or FindingKind.WholeGameFile or FindingKind.WholeGameArchive or FindingKind.LargePatch or FindingKind.ThirdPartyTool
         or FindingKind.AddedLibrary or FindingKind.LargerThanSiteTakes or FindingKind.FormatNotOnSite or FindingKind.RuntimeWithoutCode
         or FindingKind.RuntimeCode or FindingKind.RuntimeSettings or FindingKind.ChangedAfterStoreInstall
-        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion
+        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion or FindingKind.StepModule
         ? FindingSeverity.Warning
         : FindingSeverity.Error;
 

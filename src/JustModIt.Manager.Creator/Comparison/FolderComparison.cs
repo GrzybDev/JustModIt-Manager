@@ -139,7 +139,7 @@ public sealed class FolderComparison
     private readonly IFileSystem _fileSystem;
 
     // Plans are made again after every change, also while an earlier pass still runs, so each header is read once for all of them.
-    private readonly ConcurrentDictionary<string, bool> _elf = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte[]> _headers = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, VersionDescription?> _descriptions = new(StringComparer.Ordinal);
 
     // Lazy, so a pass waits for the hash an earlier one is still making instead of reading a large file again beside it.
@@ -202,7 +202,13 @@ public sealed class FolderComparison
     /// <returns>False also for a file that cannot be read.</returns>
     internal bool IsElf(string fullPath, FileStamp stamp) =>
         // A pipe lists as empty, and opening one would wait for a writer.
-        stamp.Size >= ElfHeaderSize && _elf.GetOrAdd(fullPath, ReadsAsElf);
+        stamp.Size >= ElfHeaderSize && _headers.GetOrAdd(fullPath, ReadHeader).AsSpan().SequenceEqual(ElfMagic);
+
+    /// <summary>Whether a game's file holds a program or a script, also under a name that does not tell.</summary>
+    /// <param name="file">A file of <see cref="Game"/>.</param>
+    /// <returns>False also for a file that cannot be read.</returns>
+    internal bool StartsLikeProgram(GameFile file) =>
+        file.Stamp.Size > 0 && ProgramNames.StartsLikeProgram(_headers.GetOrAdd(file.FullPath, ReadHeader));
 
     /// <summary>What a file's version resource says it is, read once for every plan pass over the comparison.</summary>
     /// <param name="fullPath">The file on disk.</param>
@@ -256,17 +262,17 @@ public sealed class FolderComparison
         }
     }
 
-    private bool ReadsAsElf(string fullPath)
+    private byte[] ReadHeader(string fullPath)
     {
         try
         {
             using var stream = _fileSystem.OpenRead(fullPath, SharedFileRead.Sharing);
-            Span<byte> header = stackalloc byte[ElfMagic.Length];
-            return stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length && header.SequenceEqual(ElfMagic);
+            var header = new byte[ProgramNames.StartLength];
+            return header[..stream.ReadAtLeast(header, header.Length, throwOnEndOfStream: false)];
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return [];
         }
     }
 }
