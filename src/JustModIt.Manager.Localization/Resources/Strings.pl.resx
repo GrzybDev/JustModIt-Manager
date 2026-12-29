@@ -796,7 +796,7 @@
     <value>Wykrywanie gier</value>
   </data>
   <data name="Onboarding_Detect" xml:space="preserve">
-    <value>{system, select, linux {W bibliotekach Steam i Heroic (GOG, Epic Games).} other {W bibliotekach Steam, GOG Galaxy, Epic Games i Heroic.}}</value>
+    <value>{system, select, linux {W bibliotekach Steam, Epic Games Launcher i Heroic (GOG, Epic Games).} other {W bibliotekach Steam, GOG Galaxy, Epic Games i Heroic.}}</value>
   </data>
   <data name="Onboarding_MatchTitle" xml:space="preserve">
     <value>Dobór projektów</value>

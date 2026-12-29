@@ -13,6 +13,9 @@ public sealed record LibraryEnvironment
     /// <summary>The roaming application data folder on Windows.</summary>
     public string? ApplicationData { get; init; }
 
+    /// <summary>The application data folder on Windows that stays on this computer.</summary>
+    public string? LocalApplicationData { get; init; }
+
     /// <summary>The application data folder shared by every user on Windows (<c>%ProgramData%</c>).</summary>
     public string? ProgramData { get; init; }
 
@@ -51,6 +54,8 @@ public sealed record LibraryEnvironment
         ProgramFilesX86 = FullyQualifiedOrNull(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86,
             Environment.SpecialFolderOption.DoNotVerify)),
         ApplicationData = FullyQualifiedOrNull(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData,
+            Environment.SpecialFolderOption.DoNotVerify)),
+        LocalApplicationData = FullyQualifiedOrNull(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
             Environment.SpecialFolderOption.DoNotVerify)),
         ProgramData = OperatingSystem.IsWindows()
             ? FullyQualifiedOrNull(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData,

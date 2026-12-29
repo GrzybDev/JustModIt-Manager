@@ -113,12 +113,7 @@ internal sealed class LegendarySource(IFileSystem fileSystem, string legendaryDi
             Name = LauncherJson.NullIfBlank(game.Title),
             BuildId = LauncherJson.NullIfBlank(game.Version),
             IsDlc = game.IsDlc,
-            Platform = game.Platform?.ToUpperInvariant() switch
-            {
-                "WINDOWS" or "WIN32" => OperatingSystemKind.Windows,
-                "MAC" => OperatingSystemKind.MacOS,
-                _ => OperatingSystemKind.Unknown,
-            },
+            Platform = EpicInstallRecord.PlatformOf(game.Platform),
             FileLists =
             [
                 Path.Join(legendaryDirectory, "manifests",

@@ -10,9 +10,10 @@ namespace JustModIt.Manager.Tests;
 /// <param name="Announced">A Steam game whose project the site only announces, with no release yet.</param>
 /// <param name="Creator">The package creator's case, a release with an add-on whose software changes game files.</param>
 /// <param name="Epic">An Epic game that Heroic's Legendary installed into a Steam library's folder, if there is one.</param>
+/// <param name="EpicLauncher">The game that the rewritten Epic Games Launcher installed, if there is one.</param>
 /// <param name="Linux">On Linux, a Steam game run through Proton and a native one, if the file names them.</param>
 internal sealed record LiveGames(GameKey TargetLanguage, GameKey AddsFiles, GameKey ReplacesFiles, GameKey Announced,
-    LiveCreatorCase Creator, LiveEpicGame? Epic, LiveLinuxGames? Linux)
+    LiveCreatorCase Creator, LiveEpicGame? Epic, LiveEpicLauncherGame? EpicLauncher, LiveLinuxGames? Linux)
 {
     /// <summary>The file's name next to the tests, copied there from the tests' folder.</summary>
     public const string FileName = "live-games.json";
@@ -49,6 +50,7 @@ internal sealed record LiveGames(GameKey TargetLanguage, GameKey AddsFiles, Game
         var steam = Child(root, "steam");
         var creator = Child(root, "creator");
         var epic = Optional(root, "epic");
+        var launcher = Optional(root, "epicLauncher");
         var linux = Optional(root, "linux");
         return new LiveGames(
             Steam(Text(steam, "targetLanguage")),
@@ -63,6 +65,10 @@ internal sealed record LiveGames(GameKey TargetLanguage, GameKey AddsFiles, Game
                 Text(creator, "createdFile"),
                 [.. Child(creator, "addOnFolders").EnumerateArray().Select(folder => folder.GetString()!)]),
             epic is { } game ? new LiveEpicGame(new GameKey(StoreId.Epic, Text(game, "namespace")), Text(game, "appName")) : null,
+            launcher is { } installed
+                ? new LiveEpicLauncherGame(new GameKey(StoreId.Epic, Text(installed, "namespace")), Text(installed, "itemId"),
+                    Text(installed, "appName"), Text(installed, "title"), Text(installed, "version"))
+                : null,
             linux is { } games ? new LiveLinuxGames(Steam(Text(games, "proton")), Steam(Text(games, "native"))) : null);
     }
 
@@ -97,3 +103,11 @@ internal sealed record LiveLinuxGames(GameKey Proton, GameKey Native);
 /// <param name="Key">The game, by its catalog namespace.</param>
 /// <param name="AppName">The app name that Legendary and Heroic's link use.</param>
 internal sealed record LiveEpicGame(GameKey Key, string AppName);
+
+/// <summary>The only game the rewritten Epic Games Launcher has installed, as its log and catalogue tell it.</summary>
+/// <param name="Key">The game, by its catalog namespace.</param>
+/// <param name="ItemId">The game's catalog item id.</param>
+/// <param name="AppName">The launcher's id of the installed app.</param>
+/// <param name="Title">The name the launcher shows.</param>
+/// <param name="Version">The version installed.</param>
+internal sealed record LiveEpicLauncherGame(GameKey Key, string ItemId, string AppName, string Title, string Version);

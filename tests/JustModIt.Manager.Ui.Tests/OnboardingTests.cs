@@ -187,7 +187,7 @@ public sealed class OnboardingTests
         await Settle();
 
         Setup(ui).CurrentStep.Should().BeOfType<AutomationStep>().Which.Detect.Should().Be(OperatingSystem.IsLinux()
-            ? "W bibliotekach Steam i Heroic (GOG, Epic Games)."
+            ? "W bibliotekach Steam, Epic Games Launcher i Heroic (GOG, Epic Games)."
             : "W bibliotekach Steam, GOG Galaxy, Epic Games i Heroic.");
         ui.Render("onboarding-2-automation-detection");
         ui.Push(Found(state));

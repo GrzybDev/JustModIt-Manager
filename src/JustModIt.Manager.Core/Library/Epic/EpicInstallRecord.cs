@@ -34,6 +34,16 @@ internal sealed record EpicInstallRecord(string GameId, string InstallPath, stri
     /// <summary>When the launcher last wrote what it records about the game.</summary>
     public DateTimeOffset? ActivityAt { get; init; }
 
+    /// <summary>Tells the system a build is made for by the name Epic gives it.</summary>
+    /// <param name="platform">The name a launcher recorded; may be null.</param>
+    internal static OperatingSystemKind PlatformOf(string? platform) => platform?.ToUpperInvariant() switch
+    {
+        "WINDOWS" or "WIN32" => OperatingSystemKind.Windows,
+        "MAC" => OperatingSystemKind.MacOS,
+        "LINUX" => OperatingSystemKind.Linux,
+        _ => OperatingSystemKind.Unknown,
+    };
+
     /// <summary>
     /// Keeps the games among <paramref name="records"/>, each with the files of the DLC installed into its folder and what its
     /// launcher reports doing with it, since that writes the game's folder too.

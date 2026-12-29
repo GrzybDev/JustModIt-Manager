@@ -27,6 +27,14 @@
     "namespace": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
     "appName": "fedcba9876543210fedcba9876543210"
   },
+  // The only game the rewritten Epic Games Launcher has installed on Windows; leave it out when there is none or several.
+  "epicLauncher": {
+    "namespace": "f0e1d2c3b4a5968778695a4b3c2d1e0f",
+    "itemId": "00112233445566778899aabbccddeeff",
+    "appName": "ExampleApp",
+    "title": "Example Game",
+    "version": "1.2.3"
+  },
   // On Linux, Steam app ids of a Windows game Steam runs through Proton and of a native game; leave it out elsewhere.
   "linux": {
     "proton": "1000050",

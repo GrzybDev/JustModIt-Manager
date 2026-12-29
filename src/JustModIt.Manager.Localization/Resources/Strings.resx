@@ -810,7 +810,7 @@
     <value>Game detection</value>
   </data>
   <data name="Onboarding_Detect" xml:space="preserve">
-    <value>{system, select, linux {In the libraries of Steam and Heroic (GOG, Epic Games).} other {In the libraries of Steam, GOG Galaxy, Epic Games and Heroic.}}</value>
+    <value>{system, select, linux {In the libraries of Steam, the Epic Games Launcher and Heroic (GOG, Epic Games).} other {In the libraries of Steam, GOG Galaxy, Epic Games and Heroic.}}</value>
   </data>
   <data name="Onboarding_MatchTitle" xml:space="preserve">
     <value>Matching projects</value>

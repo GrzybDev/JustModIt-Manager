@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace JustModIt.Manager.Core.Library.Epic;
 
 /// <summary>
-/// Finds Epic Games Store games through the Epic Games Launcher and Legendary, on its own or inside Heroic, knowing a
-/// game by its base game's catalog namespace, since both list one game when Legendary imports the launcher's installs.
+/// Finds Epic Games Store games through the Epic Games Launcher, old or rewritten, and Legendary, on its own or inside
+/// Heroic, knowing a game by its base game's catalog namespace, since several list one game when one imports another's installs.
 /// </summary>
 public sealed class EpicLibraryProvider : ILibraryProvider
 {
@@ -29,19 +29,27 @@ public sealed class EpicLibraryProvider : ILibraryProvider
     public StoreId Store => StoreId.Epic;
 
     /// <summary>
-    /// Creates the provider for the launchers of this machine: the Epic Games Launcher on Windows, then every Heroic,
-    /// then Legendary itself.
+    /// Creates the provider for the launchers of this machine: the rewritten Epic Games Launcher, the old one on Windows,
+    /// then every Heroic, then Legendary itself.
     /// </summary>
     /// <param name="fileSystem">Reads the launchers' files and the games' folders.</param>
-    /// <param name="registry">Tells where the Epic Games Launcher keeps its data.</param>
+    /// <param name="registry">Tells where the old Epic Games Launcher keeps its data.</param>
     /// <param name="environment">The user's folders the launchers are found relative to.</param>
     /// <param name="logger">Logs sources and records that were skipped.</param>
     public static EpicLibraryProvider Create(IFileSystem fileSystem, IRegistry registry, LibraryEnvironment environment,
         ILogger<EpicLibraryProvider> logger)
     {
-        List<IInstallSource<EpicInstallRecord>> sources = environment is { Platform: AppPlatform.Windows, ProgramData: { } programData }
-            ? [new EpicLauncherSource(fileSystem, registry, programData)]
-            : [];
+        List<IInstallSource<EpicInstallRecord>> sources = [];
+        if (EpicInstallLogSource.DataDirectory(environment) is { } launcherData)
+        {
+            sources.Add(new EpicInstallLogSource(fileSystem, launcherData, startsGames: environment.Platform != AppPlatform.Linux));
+        }
+
+        if (environment is { Platform: AppPlatform.Windows, ProgramData: { } programData })
+        {
+            sources.Add(new EpicLauncherSource(fileSystem, registry, programData));
+        }
+
         sources.AddRange(HeroicLauncher.ConfigDirectories(environment).Select(directory => LegendarySource.InHeroic(fileSystem, directory)));
         sources.Add(new LegendarySource(fileSystem, LegendarySource.StandaloneDirectory(environment)));
         return new EpicLibraryProvider(fileSystem, sources, environment.Platform, logger);

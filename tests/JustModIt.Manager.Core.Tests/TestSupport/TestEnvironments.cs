@@ -12,6 +12,7 @@ internal static class TestEnvironments
         HomeDirectory = TestPaths.Rooted('C', "Users", "Player"),
         ProgramFilesX86 = TestPaths.Rooted('C', "Program Files (x86)"),
         ApplicationData = TestPaths.Rooted('C', "Users", "Player", "AppData", "Roaming"),
+        LocalApplicationData = TestPaths.Rooted('C', "Users", "Player", "AppData", "Local"),
         ProgramData = TestPaths.Rooted('C', "ProgramData"),
     };
 

@@ -135,8 +135,8 @@ public sealed record StoreDetectionView(string Store)
     public string Name { get; init; } = "";
 
     /// <summary>
-    /// The site's name of the program the store installs games with, given on Windows alone, where those programs run;
-    /// empty elsewhere and when the site names none.
+    /// The site's name of the program the store installs games with, given on Windows alone, where every store's runs; empty
+    /// elsewhere and when the site names none.
     /// </summary>
     public string Launcher { get; init; } = "";
 

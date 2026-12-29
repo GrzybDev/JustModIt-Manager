@@ -245,9 +245,11 @@ public sealed class LiveLibraryTests
         var epic = LiveGames.Load().Epic;
         Assert.SkipWhen(epic is null, $"{LiveGames.FileName} names no Epic game.");
         var owned = scan.Games.FirstOrDefault(game => game.Key == epic.Key);
-        Assert.SkipWhen(owned is null, "The Epic game the live tests name is not installed on this machine.");
+        // Legendary goes on listing a game whose folder was deleted.
+        Assert.SkipWhen(owned is null || !Directory.Exists(owned.InstallDirectory),
+            "The Epic game the live tests name is not installed on this machine.");
         owned.Should().Match<InstalledGame>(game => game.IsReady && !string.IsNullOrEmpty(game.BuildId)
-            && game.Platform == OperatingSystemKind.Windows && Directory.Exists(game.InstallDirectory));
+            && game.Platform == OperatingSystemKind.Windows);
         owned.Launch.Should().Be(LaunchLink.TryCreate($"heroic://launch?appName={epic.AppName}&runner=legendary"));
         (await provider.ProbeAsync(owned, LibraryScanContext.Empty, Token)).Should().Be(owned);
         (await provider.InspectFolderAsync(owned.InstallDirectory, Token)).Folder.Should().Be(owned.InstallDirectory);
@@ -256,6 +258,29 @@ public sealed class LiveLibraryTests
             NullLogger<SteamLibraryProvider>.Instance).ScanAsync(LibraryScanContext.Empty, Token);
         steam.Games.Should().NotContain(game => PathComparison.AreSame(game.InstallDirectory, owned.InstallDirectory),
             "Steam has no manifest for a game Legendary installed into its library");
+    }
+
+    [Fact]
+    public async Task The_real_log_of_the_rewritten_epic_launcher_gives_the_configured_game_alone()
+    {
+        var provider = EpicLibraryProvider.Create(PhysicalFileSystem.Instance, WindowsRegistry.Instance, LibraryEnvironment.ForCurrentUser(),
+            NullLogger<EpicLibraryProvider>.Instance);
+
+        var scan = await provider.ScanAsync(LibraryScanContext.Empty, Token);
+
+        var log = scan.Libraries.FirstOrDefault(library => Path.GetFileName(library.Path) == "installations.jsonl");
+        Assert.SkipWhen(log is null, "The rewritten Epic Games Launcher is not installed on this machine.");
+        TestContext.Current.TestOutputHelper!.WriteLine($"{log}: {string.Join(", ", scan.Games.Where(game => game.LibraryId == log.Id))}");
+        log.State.Should().Be(LibraryState.Online);
+        var expected = LiveGames.Load().EpicLauncher;
+        Assert.SkipWhen(expected is null, $"{LiveGames.FileName} names no game of the rewritten Epic Games Launcher.");
+        var game = scan.Games.Should().ContainSingle(game => game.LibraryId == log.Id, "the engine and its plugins are no games").Which;
+        (game.Key, game.Name, game.BuildId, game.Platform, game.IsReady)
+            .Should().Be((expected.Key, expected.Title, expected.Version, OperatingSystemKind.Windows, true));
+        game.Launch.Should().Be(EpicLauncherSource.LauncherLink(expected.Key.StoreGameId, expected.ItemId, expected.AppName));
+        (await provider.ProbeAsync(game, LibraryScanContext.Empty, Token)).Should().Be(game);
+        (await StoreFileList.ReadAsync(PhysicalFileSystem.Instance, game.InstallDirectory, game.FileLists, Token))
+            .Should().NotBeNull("the launcher keeps the game's file list in its folder, as the old one does");
     }
 
     private static ILibraryProvider[] RealStores()

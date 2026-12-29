@@ -312,6 +312,7 @@ public sealed class EpicLibraryProviderTests
             new WatchedFolder(Path.Join(HeroicLegendary, "metadata"), ["ExampleApp.json"]),
             new WatchedFolder(Path.Join(Heroic, "store"), ["download-manager.json"]),
             new WatchedFolder(@"C:\Users\Player", [".config"]),
+            new WatchedFolder(@"C:\Users\Player\AppData", ["Local"]),
         ]);
         watch.RegistryKeys.Should().BeEmpty();
     }

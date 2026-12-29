@@ -4,7 +4,7 @@ using JustModIt.Manager.Core.Platform;
 namespace JustModIt.Manager.Core.Library.Epic;
 
 /// <summary>
-/// Reads the Epic Games Launcher's <c>.item</c> manifests of games, DLC, engines and plugins, where an update in progress
+/// Reads the old Epic Games Launcher's <c>.item</c> manifests of games, DLC, engines and plugins, where an update in progress
 /// shows in a pending manifest, the item's flags or <c>LauncherInstalled.dat</c>, which keeps the old version until then.
 /// </summary>
 /// <param name="fileSystem">Reads the launcher's files.</param>
@@ -12,7 +12,7 @@ namespace JustModIt.Manager.Core.Library.Epic;
 /// <param name="programData">The system's shared application data folder, where the launcher keeps its data.</param>
 internal sealed class EpicLauncherSource(IFileSystem fileSystem, IRegistry registry, string programData) : IInstallSource<EpicInstallRecord>
 {
-    /// <summary>The <see cref="LibraryLocation.Source"/> of the launcher's manifests.</summary>
+    /// <summary>The <see cref="LibraryLocation.Source"/> of the launcher's records, the old one's and the rewritten one's.</summary>
     public const string LibrarySource = "epic-launcher";
 
     internal const string LauncherKey = @"SOFTWARE\Epic Games\EpicGamesLauncher";
@@ -88,9 +88,7 @@ internal sealed class EpicLauncherSource(IFileSystem fileSystem, IRegistry regis
     private static EpicInstallRecord? ToRecord(EpicItem item, FileEntry file, string libraryId,
         Dictionary<string, DateTimeOffset> pendingItems, Dictionary<string, string> versions)
     {
-        var isDlc = Has(item.AppCategories, "addons") && !Has(item.AppCategories, "addons/launchable");
-        var isGame = Has(item.AppCategories, "games") && LauncherJson.NullIfBlank(item.HostInstallationGuid) is null;
-        if (IsEngineContent(item) || !(isDlc || isGame)
+        if (!(item.IsDlc || item.IsGame)
             || LauncherJson.NullIfBlank(item.CatalogNamespace) is not { } catalogNamespace
             || LauncherJson.NullIfBlank(item.AppName) is not { } appName
             || LauncherJson.NullIfBlank(item.InstallLocation) is not { } installLocation)
@@ -106,7 +104,7 @@ internal sealed class EpicLauncherSource(IFileSystem fileSystem, IRegistry regis
             CatalogItemId = catalogItemId,
             Name = LauncherJson.NullIfBlank(item.DisplayName),
             BuildId = LauncherJson.NullIfBlank(item.AppVersionString),
-            IsDlc = isDlc,
+            IsDlc = item.IsDlc,
             Platform = OperatingSystemKind.Windows,
             Launch = LauncherLink(catalogNamespace, catalogItemId, appName),
             Activity = item.IsIncompleteInstall ? GameInstallState.Installing
@@ -118,21 +116,13 @@ internal sealed class EpicLauncherSource(IFileSystem fileSystem, IRegistry regis
         };
     }
 
-    private static LaunchLink? LauncherLink(string catalogNamespace, string? catalogItemId, string appName) =>
+    /// <summary>Creates the link by which the launcher, old or rewritten, starts a game; null without its catalog item.</summary>
+    /// <param name="catalogNamespace">The game's catalog namespace.</param>
+    /// <param name="catalogItemId">The game's catalog item id, when the launcher recorded one.</param>
+    /// <param name="appName">The launcher's id of the installed app.</param>
+    internal static LaunchLink? LauncherLink(string catalogNamespace, string? catalogItemId, string appName) =>
         catalogItemId is null
             ? null
             : LaunchLink.TryCreate($"com.epicgames.launcher://apps/{Uri.EscapeDataString(catalogNamespace)}%3A"
                 + $"{Uri.EscapeDataString(catalogItemId)}%3A{Uri.EscapeDataString(appName)}?action=launch&silent=true");
-
-    // The launcher installs Unreal Engine and its plugins too; none of them is a game.
-    private static bool IsEngineContent(EpicItem item) =>
-        string.Equals(item.CatalogNamespace, "ue", StringComparison.OrdinalIgnoreCase)
-        || (item.CompatibleApps ?? []).Any(app => app.StartsWith("UE_", StringComparison.OrdinalIgnoreCase))
-        || (item.AppCategories ?? []).Concat((item.TechnicalType ?? "").Split(',', StringSplitOptions.TrimEntries))
-            .Select(category => category.Split('/')[0])
-            .Any(kind => kind.Equals("plugins", StringComparison.OrdinalIgnoreCase)
-                || kind.Equals("engines", StringComparison.OrdinalIgnoreCase));
-
-    private static bool Has(IReadOnlyList<string>? categories, string category) =>
-        categories?.Contains(category, StringComparer.OrdinalIgnoreCase) == true;
 }
