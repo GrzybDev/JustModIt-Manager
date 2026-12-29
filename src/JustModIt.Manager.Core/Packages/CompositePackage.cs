@@ -21,6 +21,11 @@ public sealed record CompositePart(int Index, bool IsOptional, IPackage? Package
         CopyStep copy => copy with { Entry = EntryOf(copy.Entry) },
         PatchStep patch => patch with { Entry = EntryOf(patch.Entry) },
         PatchChoiceStep choice => choice with { Alternatives = [.. choice.Alternatives.Select(patch => patch with { Entry = EntryOf(patch.Entry) })] },
+        RunModulesStep run => run with
+        {
+            Payloads = [.. run.Payloads.Select(payload => payload with { Entry = EntryOf(payload.Entry) })],
+            Modules = [.. run.Modules.Select(module => module.Source is { } source ? module with { Source = EntryOf(source) } : module)],
+        },
         _ => step,
     };
 

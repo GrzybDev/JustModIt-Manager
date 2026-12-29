@@ -18,12 +18,15 @@ internal static class ManifestReader
     private const string FoldersProperty = "folders";
     private const string OnlyProperty = "only";
     private const string AlternativesProperty = "alternatives";
+    private const string ModulesProperty = "modules";
 
     /// <summary>Reads a package's manifest, refusing one made for a newer app before anything else.</summary>
     /// <param name="json">The bytes of <c>manifest.json</c>, with or without a byte order mark.</param>
+    /// <param name="supported">What the app can install; null for <see cref="PackageCapabilities.Supported"/>.</param>
     /// <exception cref="InvalidPackageException">The manifest is malformed or made for a newer app.</exception>
-    public static PackageManifest Parse(ReadOnlyMemory<byte> json)
+    public static PackageManifest Parse(ReadOnlyMemory<byte> json, IReadOnlySet<string>? supported = null)
     {
+        supported ??= PackageCapabilities.Supported;
         json = Utf8Json.WithoutByteOrderMark(json);
         // The parser checks UTF-8 only when a string is read, which would otherwise fail with another exception type.
         if (!Utf8.IsValid(json.Span))
@@ -34,12 +37,12 @@ internal static class ManifestReader
         try
         {
             using var document = JsonDocument.Parse(json);
-            CheckVersionAndCapabilities(document.RootElement);
+            CheckVersionAndCapabilities(document.RootElement, supported);
             var manifest = document.RootElement.Deserialize(PackageJsonContext.Default.PackageManifest) ?? throw Invalid("null");
             // The serializer checks the nullability of properties but not of list items.
             return manifest.ThirdPartyNotices is not { } notices
                 || (notices.Count <= ThirdPartyNotice.MaxPerPackage && notices.All(notice => notice?.IsValid() == true))
-                    ? WithCheckedRuntimeFolders(WithCheckedRuntimeFiles(manifest))
+                    ? WithCheckedModules(WithCheckedRuntimeFolders(WithCheckedRuntimeFiles(manifest)), supported)
                     : throw Invalid(ThirdPartyNoticesProperty);
         }
         catch (JsonException exception)
@@ -68,7 +71,7 @@ internal static class ManifestReader
     }
 
     // Runs before full deserialisation, so a package made for a newer app says "update" instead of "damaged".
-    private static void CheckVersionAndCapabilities(JsonElement root)
+    private static void CheckVersionAndCapabilities(JsonElement root, IReadOnlySet<string> supported)
     {
         var required = new HashSet<string>(StringComparer.Ordinal);
         if (root.ValueKind != JsonValueKind.Object
@@ -95,13 +98,14 @@ internal static class ManifestReader
             foreach (var capability in requires.EnumerateArray())
             {
                 var name = capability.ValueKind == JsonValueKind.String ? capability.GetString() : null;
-                RequireSupported(name, RequiresProperty);
+                RequireSupported(name, RequiresProperty, supported);
                 required.Add(name!);
             }
         }
 
         CheckDeclarations(root, RuntimeFilesProperty, PackageCapabilities.RuntimeFiles, required);
         CheckDeclarations(root, RuntimeFoldersProperty, PackageCapabilities.RuntimeFolders, required);
+        CheckDeclarations(root, ModulesProperty, PackageCapabilities.WasiSandbox, required);
 
         // What is no list or no object here is left for the serializer to refuse.
         if (root.TryGetProperty(TargetsProperty, out var targets) && targets.ValueKind == JsonValueKind.Array)
@@ -127,7 +131,7 @@ internal static class ManifestReader
                 throw Invalid(TypeProperty);
             }
 
-            RequireSupported(PackageCapabilities.ForOperation(name), TypeProperty);
+            RequireSupported(PackageCapabilities.ForOperation(name), TypeProperty, supported);
             CheckDeclarations(operation, OnlyProperty, PackageCapabilities.TargetsOnly, required);
             CheckDeclarations(operation, AlternativesProperty, PackageCapabilities.PatchAlternatives, required);
         }
@@ -152,6 +156,26 @@ internal static class ManifestReader
         {
             throw Invalid(RequiresProperty);
         }
+    }
+
+    private static PackageManifest WithCheckedModules(PackageManifest manifest, IReadOnlySet<string> supported)
+    {
+        if (manifest.Modules is not { } modules)
+        {
+            return manifest;
+        }
+
+        if (!modules.All(module => module is not null && StepArguments.IsName(module.Id) && ManifestSteps.IsSha256(module.Sha256)
+                && (module.Source is null || manifest.ThirdPartyNotices?.Any(notice => notice.Name == module.Notice) == true))
+            || modules.DistinctBy(module => module.Id).Count() != modules.Count)
+        {
+            throw Invalid(ModulesProperty);
+        }
+
+        return modules.FirstOrDefault(module =>
+            module.Source is null && !supported.Contains(PackageCapabilities.ForModule(module.Id, module.Sha256))) is { } unknown
+                ? throw new InvalidPackageException(PackageError.UnsupportedCapability, $"module:{unknown.Id}")
+                : manifest with { Modules = [.. modules.Select(module => module with { Sha256 = module.Sha256.ToLowerInvariant() })] };
     }
 
     private static PackageManifest WithCheckedRuntimeFiles(PackageManifest manifest)
@@ -196,14 +220,14 @@ internal static class ManifestReader
                 : throw Invalid(RuntimeFilesProperty);
     }
 
-    private static void RequireSupported(string? capability, string property)
+    private static void RequireSupported(string? capability, string property, IReadOnlySet<string> supported)
     {
         if (string.IsNullOrEmpty(capability))
         {
             throw Invalid(property);
         }
 
-        if (!PackageCapabilities.Supported.Contains(capability))
+        if (!supported.Contains(capability))
         {
             throw new InvalidPackageException(PackageError.UnsupportedCapability, capability);
         }

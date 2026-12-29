@@ -49,3 +49,30 @@ public sealed record RenameStep(string From, string To) : PackageStep;
 /// <summary>Deletes a game file.</summary>
 /// <param name="Path">The game-relative file to delete.</param>
 public sealed record DeleteStep(string Path) : PackageStep;
+
+/// <summary>Makes files of the game by running modules in the sandbox, which is done before the install changes anything.</summary>
+/// <param name="Title">The author's words for the step; null for none.</param>
+/// <param name="Inputs">The game files the modules read, as the steps before this one leave them.</param>
+/// <param name="Payloads">The package files they read, a folder's each on its own.</param>
+/// <param name="Outputs">The files they make and where those go in the game.</param>
+/// <param name="Modules">The modules its runs name, each <see cref="PackageModule.Source"/> naming the archive entry.</param>
+/// <param name="Runs">What runs, in order.</param>
+/// <param name="Results">What each set of originals gives.</param>
+/// <param name="Paths">
+/// Where the modules see the inputs, payloads and outputs, by the variables that name them, for <see cref="StepArguments.Expand"/>.
+/// </param>
+public sealed record RunModulesStep(string? Title, IReadOnlyList<StepFile> Inputs, IReadOnlyList<StepPayload> Payloads,
+    IReadOnlyList<StepFile> Outputs, IReadOnlyList<PackageModule> Modules, IReadOnlyList<ModuleRun> Runs, IReadOnlyList<CustomResult> Results,
+    IReadOnlyDictionary<string, string> Paths) : PackageStep;
+
+/// <summary>A game file that modules read or make.</summary>
+/// <param name="Name">Its name in the step, by which a <see cref="CustomResult"/> tells its content.</param>
+/// <param name="Path">The game-relative file.</param>
+/// <param name="ModulePath">Where the modules see it, e.g. <c>/in/video.mp4</c>.</param>
+public sealed record StepFile(string Name, string Path, string ModulePath);
+
+/// <summary>A package file that modules read.</summary>
+/// <param name="ModulePath">Where the modules see it, e.g. <c>/pkg/fonts/serif.ttf</c>.</param>
+/// <param name="Entry">The archive entry holding the file.</param>
+/// <param name="Size">The file's size in bytes.</param>
+public sealed record StepPayload(string ModulePath, string Entry, long Size);

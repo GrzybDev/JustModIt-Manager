@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO.Enumeration;
-using System.Text.RegularExpressions;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Comparison;
 using JustModIt.Manager.Creator.Planning;
@@ -11,7 +10,7 @@ namespace JustModIt.Manager.Creator.Rules;
 /// Checks a plan against what the site hosts: the team's own work, never game files, store libraries or ways around
 /// copy protection, so game files change only through patches, renames and deletions, which carry none of their content.
 /// </summary>
-internal static partial class HostingRules
+internal static class HostingRules
 {
     // A plugin of the ASI loaders, which load it as a library.
     private const string LoaderPluginExtension = ".asi";
@@ -222,9 +221,8 @@ internal static partial class HostingRules
             ? rules.ProgramExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase)
             : file is not null && comparison.IsElf(file.FullPath, file.Stamp);
 
-    // A Linux library carries its version after its extension, as in libexample.so.1.2.
     internal static bool IsLibrary(string path, HostingRuleSet rules) =>
-        rules.LibraryExtensions.Contains(Path.GetExtension(VersionSuffix().Replace(path, "")), StringComparer.OrdinalIgnoreCase);
+        rules.LibraryExtensions.Contains(ProgramNames.ExtensionOf(path), StringComparer.OrdinalIgnoreCase);
 
     private static PlanFinding WholeGameFile(bool isArchive, string path, long size)
     {
@@ -298,7 +296,4 @@ internal static partial class HostingRules
         patterns.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, name, ignoreCase: true));
 
     private static string[] FoldersOf(string path) => path.Split(PackagePath.Separator)[..^1];
-
-    [GeneratedRegex(@"(\.[0-9]+)+$", RegexOptions.CultureInvariant)]
-    private static partial Regex VersionSuffix();
 }

@@ -54,6 +54,12 @@ public sealed record PackageManifest
     /// </summary>
     public IReadOnlyList<RuntimeFolder>? RuntimeFolders { get; init; }
 
+    /// <summary>
+    /// The modules that the package's custom operations run, whose results depend on the sandbox, so a list that is not empty
+    /// needs <see cref="PackageCapabilities.WasiSandbox"/>.
+    /// </summary>
+    public IReadOnlyList<PackageModule>? Modules { get; init; }
+
     public required IReadOnlyList<PackageOperation> Operations { get; init; }
 
     /// <summary>Where the package's folders lie on a game, as the first target with its store and id names them.</summary>
@@ -78,6 +84,7 @@ public sealed record PackageTarget(StoreId Store, string Id, string? BuildId = n
 [JsonDerivedType(typeof(PatchOperation), PackageCapabilities.Patch)]
 [JsonDerivedType(typeof(RenameOperation), PackageCapabilities.Rename)]
 [JsonDerivedType(typeof(DeleteOperation), PackageCapabilities.Delete)]
+[JsonDerivedType(typeof(CustomOperation), PackageCapabilities.Custom)]
 public abstract record PackageOperation
 {
     /// <summary>

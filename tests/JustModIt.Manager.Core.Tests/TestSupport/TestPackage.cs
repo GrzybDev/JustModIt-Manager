@@ -16,6 +16,7 @@ internal sealed partial class TestPackage
     private readonly List<PackageOperation> _operations = [];
     private readonly List<RuntimeFile> _runtimeFiles = [];
     private readonly List<RuntimeFolder> _runtimeFolders = [];
+    private readonly List<PackageModule> _modules = [];
     private string? _manifest;
     private int _formatVersion = PackageManifest.CurrentFormatVersion;
     private IReadOnlyList<string>? _requires;
@@ -75,6 +76,17 @@ internal sealed partial class TestPackage
     {
         _runtimeFolders.Add(new RuntimeFolder(path));
         return this;
+    }
+
+    /// <summary>Carries a module with its notice, under its id.</summary>
+    /// <param name="id">The id runs give it.</param>
+    /// <param name="content">The module's file.</param>
+    public TestPackage Module(string id, byte[] content)
+    {
+        var source = $"{PackageLayout.FilesFolder}modules/{id}.wasm";
+        _notices = [.. _notices ?? [], new ThirdPartyNotice { Name = id, License = "MIT", SourceUrl = $"https://example.com/{id}/source" }];
+        _modules.Add(new PackageModule(id, Sha256(content), source, content.Length, id));
+        return Entry(source, content);
     }
 
     public TestPackage Operation(PackageOperation operation)
@@ -141,6 +153,7 @@ internal sealed partial class TestPackage
         ThirdPartyNotices = _notices,
         RuntimeFiles = _runtimeFiles.Count > 0 ? [.. _runtimeFiles] : null,
         RuntimeFolders = _runtimeFolders.Count > 0 ? [.. _runtimeFolders] : null,
+        Modules = _modules.Count > 0 ? [.. _modules] : null,
         Operations = [.. _operations],
     };
 
@@ -163,7 +176,7 @@ internal sealed partial class TestPackage
             (PackageCapabilities.TargetsOnly, _operations.Exists(operation => operation.Only is not null)),
             (PackageCapabilities.PatchAlternatives, _operations.Exists(operation => operation is PatchOperation { Alternatives: not null })),
         }.Where(field => field.Item2).Select(field => field.Item1).ToList();
-        return _runtimeFiles.Count > 0 || _runtimeFolders.Count > 0 || fields.Count > 0
+        return _runtimeFiles.Count > 0 || _runtimeFolders.Count > 0 || _modules.Count > 0 || fields.Count > 0
             ? [.. PackageCapabilities.Of(_operations, declaresFiles: _runtimeFiles.Count > 0, declaresFolders: _runtimeFolders.Count > 0), .. fields]
             : null;
     }

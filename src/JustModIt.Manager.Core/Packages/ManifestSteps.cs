@@ -29,10 +29,11 @@ internal static class ManifestSteps
         }
 
         var folders = manifest.FoldersOn(game);
+        var modules = ManifestCustomSteps.Modules(manifest, files);
         // An operation for another store is made into a step as well, so a package is as valid on every store.
         List<PackageStep> steps =
         [
-            .. manifest.Operations.Select(operation => (operation.Only, Step: ToStep(operation, files, folders)))
+            .. manifest.Operations.Select(operation => (operation.Only, Step: ToStep(operation, modules, files, folders)))
                 .Where(item => item.Only is null || game is null || item.Only.Contains(game.Value.Store))
                 .Select(item => item.Step),
         ];
@@ -40,14 +41,15 @@ internal static class ManifestSteps
         return steps.Count > 0 ? steps : throw new InvalidPackageException(PackageError.Empty);
     }
 
-    private static PackageStep ToStep(PackageOperation? operation, IReadOnlyDictionary<string, ZipArchiveEntry> files,
-        IReadOnlyList<FolderRename>? folders) =>
+    private static PackageStep ToStep(PackageOperation? operation, IReadOnlyDictionary<string, PackageModule> modules,
+        IReadOnlyDictionary<string, ZipArchiveEntry> files, IReadOnlyList<FolderRename>? folders) =>
         operation switch
         {
             CopyOperation copy => Copy(copy, files, folders),
             PatchOperation patch => Patch(patch, files, folders),
             RenameOperation rename => new RenameStep(GamePath(rename.From, folders), GamePath(rename.To, folders)),
             DeleteOperation delete => new DeleteStep(GamePath(delete.Path, folders)),
+            CustomOperation custom => ManifestCustomSteps.ToStep(custom, modules, files, folders),
             _ => throw new InvalidPackageException(PackageError.InvalidManifest, "operation"),
         };
 
@@ -109,17 +111,34 @@ internal static class ManifestSteps
             patch.TargetSize, Sha256(patch.TargetSha256));
     }
 
-    private static ZipArchiveEntry Payload(string name, string folder, IReadOnlyDictionary<string, ZipArchiveEntry> files)
+    /// <summary>The archive's entry for a payload.</summary>
+    /// <param name="name">The entry's name as the manifest gives it.</param>
+    /// <param name="folder">The payload folder it has to lie in.</param>
+    /// <param name="files">The archive's file entries by normalised name.</param>
+    /// <exception cref="InvalidPackageException">The name is unsafe or outside the folder, or the archive lacks the entry.</exception>
+    public static ZipArchiveEntry Payload(string name, string folder, IReadOnlyDictionary<string, ZipArchiveEntry> files)
+    {
+        CheckEntryName(name, folder);
+        return files.TryGetValue(name, out var entry) ? entry : throw new InvalidPackageException(PackageError.MissingPayload, name);
+    }
+
+    /// <summary>Refuses a name that is unsafe or lies outside a payload folder.</summary>
+    /// <param name="name">The name of an entry or of a folder, without a '/' at its end.</param>
+    /// <param name="folder">The payload folder it has to lie in.</param>
+    /// <exception cref="InvalidPackageException">The name is refused.</exception>
+    public static void CheckEntryName(string name, string folder)
     {
         if (!name.StartsWith(folder, StringComparison.Ordinal) || !PackagePath.IsValid(name))
         {
             throw new InvalidPackageException(PackageError.InvalidPath, name);
         }
-
-        return files.TryGetValue(name, out var entry) ? entry : throw new InvalidPackageException(PackageError.MissingPayload, name);
     }
 
-    private static string GamePath(string path, IReadOnlyList<FolderRename>? folders)
+    /// <summary>A manifest's game path as it lies on the game.</summary>
+    /// <param name="path">The path as the manifest gives it.</param>
+    /// <param name="folders">The rules of the game's target; null for none.</param>
+    /// <exception cref="InvalidPackageException">The path is unsafe.</exception>
+    public static string GamePath(string path, IReadOnlyList<FolderRename>? folders)
     {
         var mapped = FolderRename.Map(folders, path);
         return PackagePath.IsValid(mapped) ? mapped : throw new InvalidPackageException(PackageError.InvalidPath, path);
@@ -130,6 +149,9 @@ internal static class ManifestSteps
     public static bool IsSha256(string? hash) =>
         hash is { Length: Sha256HexLength } && !hash.AsSpan().ContainsAnyExcept(HexDigits);
 
-    private static string Sha256(string hash) =>
+    /// <summary>A manifest's SHA-256 in lower case.</summary>
+    /// <param name="hash">The text the manifest gives as a hash.</param>
+    /// <exception cref="InvalidPackageException">The text is no SHA-256 in hex.</exception>
+    public static string Sha256(string hash) =>
         IsSha256(hash) ? hash.ToLowerInvariant() : throw new InvalidPackageException(PackageError.InvalidManifest, hash);
 }
