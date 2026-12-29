@@ -6,8 +6,8 @@ using Wasmtime;
 namespace JustModIt.Manager.StepRunner;
 
 /// <summary>
-/// Runs WebAssembly modules for the app, which starts this program without any right of its own: it reads one request and tells
-/// what the modules are that the app opened for it.
+/// Runs WebAssembly modules for the app, which starts this program without any right of its own: it reads one request, works
+/// only on the files the app opened for it and tells how it goes, until its input ends.
 /// </summary>
 internal static class Program
 {
@@ -21,16 +21,28 @@ internal static class Program
             return 0;
         }
 
+        // The app keeps its end open while it waits, so however the app goes, this process goes with it.
+        var watch = new Thread(() =>
+        {
+            input.ReadToEnd();
+            Environment.Exit(0);
+        }) { IsBackground = true };
         using var host = new ModuleHost();
-        foreach (var handle in request.Modules.Values)
+        watch.Start();
+        var modules = new Dictionary<string, Module>(StringComparer.Ordinal);
+        foreach (var (name, handle) in request.Modules)
         {
             try
             {
-                host.Compile(Read(handle)).Dispose();
+                modules.Add(name, host.Compile(Read(handle)));
             }
             catch (ModuleRefusedException exception)
             {
                 Report(new RunnerReport(RunnerReportKind.Refused, Text: exception.Detail, Refusal: exception.Problem));
+                foreach (var (index, _) in request.Jobs.Index().Where(item => item.Item.Stages.Any(stage => stage.Module == name)))
+                {
+                    Report(new RunnerReport(RunnerReportKind.Log, index, Text: exception.Message));
+                }
             }
             catch (WasmtimeException)
             {
@@ -39,6 +51,10 @@ internal static class Program
         }
 
         Report(new RunnerReport(RunnerReportKind.Ready));
+        var temporary = new TemporaryFile(new SafeFileHandle((nint)request.Temporary, ownsHandle: false));
+        List<JobRun> jobs = [.. request.Jobs.Select((job, index) => new JobRun(index, job, new StepFiles(job, temporary)))];
+        new JobScheduler(host, modules, jobs, Report).Run(request.Parallel);
+        watch.Join();
         return 0;
     }
 
@@ -52,6 +68,10 @@ internal static class Program
 
     private static void Report(RunnerReport report)
     {
-        Output.Write([.. JsonSerializer.SerializeToUtf8Bytes(report, RunnerJsonContext.Default.RunnerReport), (byte)'\n']);
+        byte[] line = [.. JsonSerializer.SerializeToUtf8Bytes(report, RunnerJsonContext.Default.RunnerReport), (byte)'\n'];
+        lock (Output)
+        {
+            Output.Write(line);
+        }
     }
 }

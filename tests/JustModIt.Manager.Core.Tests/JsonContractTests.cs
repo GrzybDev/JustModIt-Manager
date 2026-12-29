@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Downloads;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Packages;
@@ -9,10 +10,13 @@ namespace JustModIt.Manager.Core.Tests;
 public sealed class JsonContractTests
 {
     [Fact]
-    public void Every_member_the_engine_leaves_out_of_its_files_is_optional_when_it_reads_them_back()
+    public void Every_member_the_engine_leaves_out_of_what_it_writes_is_optional_when_it_is_read_back()
     {
         JsonSerializerContext[] contexts =
-            [InstallationJsonContext.Default, PackageJsonContext.Default, DownloadJsonContext.Default, CatalogueJsonContext.Default];
+        [
+            InstallationJsonContext.Default, PackageJsonContext.Default, DownloadJsonContext.Default, CatalogueJsonContext.Default,
+            RunnerJsonContext.Default,
+        ];
 
         contexts.SelectMany(JsonContracts.RequiredButLeftOut).Should().BeEmpty();
     }

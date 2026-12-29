@@ -38,5 +38,9 @@ internal static class IOErrors
         ? WindowsCode(exception) is ErrorDiskFull or ErrorHandleDiskFull
         : exception.HResult is NoSpace or QuotaExceeded;
 
+    /// <summary>The error of a full disk, for work that another process did.</summary>
+    public static IOException DiskFull() =>
+        new("The disk is full.", OperatingSystem.IsWindows() ? unchecked((int)0x80070000) | ErrorDiskFull : NoSpace);
+
     private static int WindowsCode(IOException exception) => exception.HResult & 0xFFFF;
 }

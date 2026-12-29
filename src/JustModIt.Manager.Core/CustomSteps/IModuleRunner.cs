@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Packages;
+using JustModIt.Manager.Core.Platform;
 
 namespace JustModIt.Manager.Core.CustomSteps;
 
@@ -26,6 +27,8 @@ public interface IModuleRunner
     /// <summary>What a <c>.wasm</c> file is, without running it.</summary>
     /// <param name="path">The file's full path.</param>
     /// <param name="cancellationToken">Stops the look.</param>
+    /// <exception cref="RunnerBlockedException">The system did not start the program that looks.</exception>
+    /// <exception cref="IOException">The file could not be read, or the program ended without an answer.</exception>
     Task<ModuleInfo> InspectAsync(string path, CancellationToken cancellationToken);
 }
 

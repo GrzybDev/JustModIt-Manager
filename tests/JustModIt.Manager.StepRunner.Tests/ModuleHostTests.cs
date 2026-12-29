@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.StepRunner.Tests.TestSupport;
 using Wasmtime;
@@ -56,6 +57,41 @@ public sealed class ModuleHostTests : IDisposable
         using var wasi = new Wasi(_job.Create(), [], _ => { });
 
         _host.Run(module, wasi, 1 << 20, out _).Should().BeTrue("{0} is as it was", what);
+    }
+
+    [Fact]
+    public void Of_what_a_run_writes_without_a_pause_only_the_end_is_told()
+    {
+        using var tool = _host.Compile(TestModules.Tool);
+        var lines = new ConcurrentQueue<string>();
+        var text = string.Concat(Enumerable.Range(0, 10_000).Select(line => $"{line}\n"));
+        var job = new RunnerJob([], [], [new ModuleStage("tool", [["print", text]])], MemoryLimit: 1 << 20, TemporaryLimit: 0);
+
+        new JobScheduler(_host, new Dictionary<string, Module> { ["tool"] = tool }, [new JobRun(0, job, _job.Create())], report =>
+        {
+            if (report.Kind == RunnerReportKind.Log)
+            {
+                lines.Enqueue(report.Text!);
+            }
+        }).Run(parallel: 1);
+
+        lines.Count.Should().BeInRange(100, 1000);
+        lines.Should().Equal(Enumerable.Range(10_000 - lines.Count, lines.Count).Select(line => $"{line}"));
+    }
+
+    [Fact]
+    public void A_disk_that_takes_no_more_bytes_is_told_and_not_taken_for_the_module_s_fault()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a file on which every write finds the disk full.");
+        using var tool = _host.Compile(TestModules.Tool);
+        using var full = File.OpenHandle("/dev/full", FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+        var job = new RunnerJob([], [], [new ModuleStage("tool", [["write", "/tmp/part", "a part"]])], MemoryLimit: 1 << 20, TemporaryLimit: 1 << 20);
+        var reports = new ConcurrentQueue<RunnerReportKind>();
+
+        new JobScheduler(_host, new Dictionary<string, Module> { ["tool"] = tool }, [new JobRun(0, job, new StepFiles(job, new TemporaryFile(full)))],
+            report => reports.Enqueue(report.Kind)).Run(parallel: 1);
+
+        reports.Should().Contain(RunnerReportKind.DiskFull);
     }
 
     [Theory]
