@@ -246,7 +246,7 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
             return;
         }
 
-        // A copy that names what it overwrites is checked like a patch's source: a file the game changed since stays.
+        // A copy that names what it overwrites leaves a file the game changed since; it carries the whole file, so it needs none there.
         if (step.Originals is { } originals && !await FitsAsync(target, step, originals, cancellationToken).ConfigureAwait(false))
         {
             return;
@@ -457,8 +457,7 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
         progress.StartFile(step.Path);
         if (StateOf(target) is not { } current)
         {
-            Raise(new MissingFileIssue(step.Path));
-            return false;
+            return true;
         }
 
         foreach (var original in originals)

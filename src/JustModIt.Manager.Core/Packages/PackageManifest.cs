@@ -96,7 +96,8 @@ public sealed record CopyOperation(string Path, string Source, long Size, string
 {
     /// <summary>
     /// What the path may hold before the copy, one of at most <see cref="RuntimeFile.MaxOriginals"/>, so a game file that
-    /// changed since the package was made is not overwritten; null for a new file, and older apps copy without the check.
+    /// changed since the package was made is not overwritten, while one that is gone is written anew; null for a new file, and
+    /// older apps copy without the check.
     /// </summary>
     public IReadOnlyList<FileContent>? Originals { get; init; }
 }

@@ -54,23 +54,23 @@ public sealed class PreflightTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Copies_over_a_game_file_only_while_it_holds_what_the_package_was_made_over()
+    public async Task Copies_over_a_game_file_only_while_it_holds_what_the_package_was_made_over_or_is_gone()
     {
         TestPackage Package() => new TestPackage().CopyOver("data/strings.pak", InstallHarness.ChangedPak, InstallHarness.OriginalPak)
-            .CopyOver("data/missing.pak", InstallHarness.ChangedPak, InstallHarness.OriginalPak);
-        _harness.WriteGameFile("data/missing.pak", InstallHarness.OriginalPak);
+            .CopyOver("cache/made by the game.png", InstallHarness.ChangedPak, InstallHarness.OriginalPak);
         var installed = await _harness.InstallAsync(_harness.ManifestPackage(Package()));
+        var made = File.Exists(_harness.GameFile("cache/made by the game.png"));
         await _harness.UninstallAsync(installed.Record.Id);
-        File.Delete(_harness.GameFile("data/missing.pak"));
 
         _harness.WriteGameFile("data/strings.pak", "updated by the store");
         var updated = await _harness.InstallBlockedAsync(_harness.ManifestPackage(Package()));
         _harness.WriteGameFile("data/strings.pak", InstallHarness.ChangedPak);
         var applied = await _harness.InstallBlockedAsync(_harness.ManifestPackage(Package()));
 
-        installed.Record.FileCount.Should().Be(2);
-        updated.Issues.Should().Equal(new FileMismatchIssue("data/strings.pak", AlreadyPatched: false), new MissingFileIssue("data/missing.pak"));
-        applied.Issues.Should().Equal(new FileMismatchIssue("data/strings.pak", AlreadyPatched: true), new MissingFileIssue("data/missing.pak"));
+        (installed.Record.FileCount, made).Should().Be((2, true), "the game makes the file only once it runs, and the copy carries it whole");
+        Directory.Exists(_harness.GameFile("cache")).Should().BeFalse("the uninstall removes what the game did not have");
+        updated.Issues.Should().Equal(new FileMismatchIssue("data/strings.pak", AlreadyPatched: false));
+        applied.Issues.Should().Equal(new FileMismatchIssue("data/strings.pak", AlreadyPatched: true));
     }
 
     [Fact]
