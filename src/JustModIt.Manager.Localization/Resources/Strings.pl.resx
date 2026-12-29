@@ -2925,6 +2925,27 @@
   <data name="Licenses_UseAppImageLibraries" xml:space="preserve">
     <value>Montowanie i odczytywanie pliku AppImage</value>
   </data>
+  <data name="Licenses_UseFfmpeg" xml:space="preserve">
+    <value>Przetwarzanie filmów dla gier</value>
+  </data>
+  <data name="Licenses_UseX264" xml:space="preserve">
+    <value>Zapisywanie filmów H.264</value>
+  </data>
+  <data name="Licenses_UseVpx" xml:space="preserve">
+    <value>Zapisywanie filmów VP8 i VP9</value>
+  </data>
+  <data name="Licenses_UseTheora" xml:space="preserve">
+    <value>Zapisywanie filmów Theora</value>
+  </data>
+  <data name="Licenses_UseSound" xml:space="preserve">
+    <value>Odczyt i zapis dźwięku Opus i Vorbis</value>
+  </data>
+  <data name="Licenses_UseSubtitles" xml:space="preserve">
+    <value>Rysowanie napisów w filmach</value>
+  </data>
+  <data name="Licenses_UseWasiLibraries" xml:space="preserve">
+    <value>Biblioteki, z których korzysta FFmpeg</value>
+  </data>
   <data name="Licenses_UseInter" xml:space="preserve">
     <value>Czcionka interfejsu</value>
   </data>

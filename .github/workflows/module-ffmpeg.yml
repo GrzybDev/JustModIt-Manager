@@ -1,0 +1,73 @@
+name: FFmpeg module
+
+on:
+  push:
+    branches: [main]
+    paths: [modules/ffmpeg/**, .github/workflows/module-ffmpeg.yml]
+  pull_request:
+    paths: [modules/ffmpeg/**, .github/workflows/module-ffmpeg.yml]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Add the module and its sources to the release "modules", which the apps download them from
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: module-ffmpeg-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the module
+        run: |
+          docker build -t ffmpeg-module modules/ffmpeg
+          docker run --rm -v "$RUNNER_TEMP/module:/out" ffmpeg-module
+
+      # The apps take a module by its hash alone, so a recipe that gives other bytes needs a build number and an entry of its own.
+      - name: Check that the apps name this very module
+        working-directory: ${{ runner.temp }}/module
+        run: |
+          module=$(ls ffmpeg-*.wasm)
+          version=${module#ffmpeg-}
+          entry="\"${version%.wasm}\", \"$(sha256sum "$module" | cut -d ' ' -f 1)\", $(stat -c %s "$module"), $(stat -c %s "$module.br")"
+          echo "$entry"
+          tr -d _ < "$GITHUB_WORKSPACE/src/JustModIt.Manager.Core/CustomSteps/ModuleCatalogue.cs" | grep -F "$entry"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffmpeg-module
+          path: |
+            ${{ runner.temp }}/module/*.br
+            ${{ runner.temp }}/module/*.tar
+          if-no-files-found: error
+
+  publish:
+    if: ${{ inputs.publish }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ffmpeg-module
+          path: module
+
+      # A file that is there already fails the upload, since packages name modules by hash and none may ever change.
+      - name: Add the module to the release
+        run: |
+          gh release view modules > /dev/null || gh release create modules --target "$GITHUB_SHA" --prerelease --title Modules \
+            --notes "The WebAssembly modules that the apps download for custom steps, each with its complete source code. Files are only added."
+          gh release upload modules module/*

@@ -14,6 +14,8 @@ using Wasmtime;
 
 namespace JustModIt.Manager.StepRunner.Tests;
 
+// A runner started at the same moment by another test would inherit the files of this one's and hold them open.
+[Collection(nameof(OpenSandbox))]
 public sealed class ModuleRunnerTests : IDisposable
 {
     private static readonly StepLimits Limits = new(64 << 20, 1 << 20, TimeSpan.FromMinutes(5));

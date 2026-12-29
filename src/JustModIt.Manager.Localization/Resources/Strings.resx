@@ -2942,6 +2942,27 @@
   <data name="Licenses_UseAppImageLibraries" xml:space="preserve">
     <value>Mounting and reading the AppImage file</value>
   </data>
+  <data name="Licenses_UseFfmpeg" xml:space="preserve">
+    <value>Processing films for games</value>
+  </data>
+  <data name="Licenses_UseX264" xml:space="preserve">
+    <value>Writing H.264 films</value>
+  </data>
+  <data name="Licenses_UseVpx" xml:space="preserve">
+    <value>Writing VP8 and VP9 films</value>
+  </data>
+  <data name="Licenses_UseTheora" xml:space="preserve">
+    <value>Writing Theora films</value>
+  </data>
+  <data name="Licenses_UseSound" xml:space="preserve">
+    <value>Reading and writing Opus and Vorbis sound</value>
+  </data>
+  <data name="Licenses_UseSubtitles" xml:space="preserve">
+    <value>Drawing subtitles into films</value>
+  </data>
+  <data name="Licenses_UseWasiLibraries" xml:space="preserve">
+    <value>Libraries that FFmpeg works with</value>
+  </data>
   <data name="Licenses_UseInter" xml:space="preserve">
     <value>The interface's typeface</value>
   </data>
