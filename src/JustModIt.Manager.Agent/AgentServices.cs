@@ -105,10 +105,13 @@ public static class AgentServices
         services.AddSingleton<IPackageDownloader>(provider => new PackageDownloader(provider.GetRequiredService<ICatalogueApi>(),
             provider.GetRequiredKeyedService<HttpClient>(StorageClient), locations.DownloadsDirectory, options.PackageExtension,
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<PackageDownloader>>()));
+        services.AddSingleton(provider => new ModuleSource(provider.GetRequiredKeyedService<HttpClient>(StorageClient), options.ModulesAddress,
+            locations.CustomStepsDirectory, provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton(new PackageReader());
         services.AddSingleton(provider => new StepResults(locations.CustomStepsDirectory, provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton(provider => new InstallSteps(provider.GetRequiredService<StepResults>(), provider.GetRequiredService<PackageReader>(),
-            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<InstallSteps>>(), provider.GetService<IModuleRunner>()));
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<InstallSteps>>(), provider.GetService<IModuleRunner>(),
+            (module, progress, token) => provider.GetRequiredService<ModuleSource>().GetAsync(ModuleCatalogue.Find(module.Id, module.Sha256)!, progress, token)));
         services.AddSingleton(provider => new FileLockProbe(provider.GetRequiredService<ILockHolderSource>()));
         services.AddSingleton(InstallEngineOptions.For(options.Identity, locations));
         services.AddSingleton<IInstallEngine, InstallEngine>();

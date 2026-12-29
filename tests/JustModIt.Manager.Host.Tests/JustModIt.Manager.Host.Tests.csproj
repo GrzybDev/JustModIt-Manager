@@ -11,6 +11,7 @@
     <ManagerPackageExtension>.examplemod</ManagerPackageExtension>
     <ManagerCreatorProjectExtension>.exampleproj</ManagerCreatorProjectExtension>
     <ManagerApiUrl>https://api.example.com/</ManagerApiUrl>
+    <ManagerModulesUrl>https://modules.example.com/</ManagerModulesUrl>
     <ManagerTargetLanguage>de</ManagerTargetLanguage>
     <ManagerAppProject>true</ManagerAppProject>
   </PropertyGroup>

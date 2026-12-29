@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -282,6 +283,22 @@ public sealed record DismissUncleanExit : Message;
 /// </summary>
 /// <param name="Path">The report's full path.</param>
 public sealed record SaveDiagnosticReport(string Path) : Message;
+
+/// <summary>
+/// Asks for the newest version of one of the app's own modules, downloaded when it is not kept yet; answered with
+/// <see cref="ModulePrepared"/>.
+/// </summary>
+/// <param name="Id">The module's id, e.g. <see cref="ModuleCatalogue.Ffmpeg"/>.</param>
+public sealed record PrepareModule(string Id) : Message
+{
+    /// <summary>How long the window waits for the answer, since a few megabytes take a slow line longer than any other request.</summary>
+    public static readonly TimeSpan TimeLimit = TimeSpan.FromMinutes(5);
+}
+
+/// <summary>The answer to <see cref="PrepareModule"/>.</summary>
+/// <param name="Path">The module's file; null when it could not be had.</param>
+/// <param name="Failure">Why it could not be had, as a job that needs it would tell; null when it is there.</param>
+public sealed record ModulePrepared(string? Path = null, JobFailureReason? Failure = null) : Message;
 
 /// <summary>Restarts into the downloaded update once the window has agreed to close, or with the window kept.</summary>
 public sealed record ApplyAppUpdate : Message

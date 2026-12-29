@@ -57,6 +57,8 @@ namespace JustModIt.Manager.Protocol.Messages;
 [JsonDerivedType(typeof(RemoveLeftoverBackups), "removeLeftoverBackups")]
 [JsonDerivedType(typeof(DismissUncleanExit), "dismissUncleanExit")]
 [JsonDerivedType(typeof(SaveDiagnosticReport), "saveDiagnosticReport")]
+[JsonDerivedType(typeof(PrepareModule), "prepareModule")]
+[JsonDerivedType(typeof(ModulePrepared), "modulePrepared")]
 [JsonDerivedType(typeof(ApplyAppUpdate), "applyAppUpdate")]
 [JsonDerivedType(typeof(ExitApp), "exitApp")]
 [JsonDerivedType(typeof(GetProjectPage), "getProjectPage")]

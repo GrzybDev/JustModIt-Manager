@@ -1,4 +1,5 @@
 using JustModIt.Manager.Agent.Tests.TestSupport;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -25,6 +26,8 @@ public sealed class CreatorRequestsTests : IAsyncDisposable
             {
                 services.AddSingleton<IInstallEngine>(new FullDiskEngine());
                 services.AddSingleton<ILibraryProvider>(new OneGameLibrary(Game, folder));
+                services.AddSingleton(provider => new ModuleSource(new HttpClient(new Unplugged()), provider.GetRequiredService<AgentOptions>().ModulesAddress,
+                    provider.GetRequiredService<AgentOptions>().Locations.CustomStepsDirectory, TimeProvider.System));
             },
         };
     }
@@ -98,7 +101,36 @@ public sealed class CreatorRequestsTests : IAsyncDisposable
             .Should().Equal(second);
     }
 
+    [Fact]
+    public async Task A_module_that_cannot_be_downloaded_is_told_with_its_reason()
+    {
+        _agent.Start();
+        var window = await _agent.ConnectWindowAsync();
+
+        (await window.RequestAsync(new PrepareModule(ModuleCatalogue.Ffmpeg))).Should().Be(new ModulePrepared(Failure: JobFailureReason.Offline));
+    }
+
+    [Fact]
+    public async Task A_kept_module_is_told_with_its_path_without_a_network()
+    {
+        var module = Environment.GetEnvironmentVariable("MANAGER_FFMPEG_MODULE") ?? "";
+        Assert.SkipWhen(module.Length == 0, "MANAGER_FFMPEG_MODULE does not name the FFmpeg module.");
+        _agent.Start();
+        var kept = Path.Combine(_agent.Options.Locations.CustomStepsDirectory, "modules", ModuleCatalogue.Newest(ModuleCatalogue.Ffmpeg).Sha256);
+        Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+        File.Copy(module, kept);
+        var window = await _agent.ConnectWindowAsync();
+
+        (await window.RequestAsync(new PrepareModule(ModuleCatalogue.Ffmpeg))).Should().Be(new ModulePrepared(kept));
+    }
+
     public ValueTask DisposeAsync() => _agent.DisposeAsync();
+
+    private sealed class Unplugged : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("The network is unreachable.");
+    }
 
     private sealed class FullDiskEngine : StubEngine
     {

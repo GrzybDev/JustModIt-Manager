@@ -134,6 +134,7 @@ internal sealed record HostEnvironment
         SteamShortcutTarget = OperatingSystem.IsLinux() && IntegratesWithShell
             ? DesktopEntry.FileOf(Identity.DesktopId, LibraryEnvironment.ForCurrentUser().DataDirectory)
             : null,
+        ModulesAddress = new Uri(Product.ModulesUrl),
         UpdateUrl = Product.UpdateUrl.Length > 0 ? Product.UpdateUrl : null,
     };
 

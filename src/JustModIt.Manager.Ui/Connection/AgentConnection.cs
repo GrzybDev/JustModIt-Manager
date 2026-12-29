@@ -82,7 +82,7 @@ public sealed partial class AgentConnection : ObservableObject, IAgent, IAsyncDi
     public Func<ShutdownReason, Task<bool>>? ShutdownHandler { get; set; }
 
     public Task<Message?> RequestAsync(Message request, CancellationToken cancellationToken = default) =>
-        _client.RequestAsync(request, cancellationToken: cancellationToken);
+        _client.RequestAsync(request, request is PrepareModule ? PrepareModule.TimeLimit : null, cancellationToken);
 
     public void ReportActivity(bool isActive)
     {

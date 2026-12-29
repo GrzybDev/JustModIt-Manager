@@ -12,6 +12,8 @@
     <ManagerSiteUrl>https://bazaspolszczen.pl/</ManagerSiteUrl>
     <!-- Where the site loads images from: its storage, and the stills of the YouTube films its pages show. -->
     <ManagerImageHosts>storage.bazaspolszczen.pl;i.ytimg.com/vi/</ManagerImageHosts>
+    <!-- The modules the app offers to custom steps, each at a fixed name and never replaced, since packages name them by hash. -->
+    <ManagerModulesUrl>https://github.com/GrzybDev/JustModIt-Manager/releases/download/modules/</ManagerModulesUrl>
     <ManagerUpdateUrl>https://github.com/GrzybDev/JustModIt-Manager</ManagerUpdateUrl>
     <ManagerSourceUrl>https://github.com/GrzybDev/JustModIt-Manager</ManagerSourceUrl>
     <ManagerIssuesUrl>https://github.com/GrzybDev/JustModIt-Manager/issues/new</ManagerIssuesUrl>

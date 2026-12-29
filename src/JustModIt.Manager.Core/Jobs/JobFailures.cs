@@ -28,7 +28,7 @@ internal sealed class JobDeferredException(JobWaitReason reason, ValueList<Runni
 }
 
 /// <summary>Turns what stopped a job into a typed reason the app words in its own language.</summary>
-internal static class JobFailures
+public static class JobFailures
 {
     /// <summary>The typed failure for what stopped a job.</summary>
     /// <param name="exception">What stopped the job.</param>
@@ -57,7 +57,7 @@ internal static class JobFailures
     /// </summary>
     /// <param name="issues">Every problem the engine found.</param>
     /// <param name="warnings">What the same check warned of, which names the build a package was made for.</param>
-    public static JobFailure FromIssues(IReadOnlyList<InstallIssue> issues, IReadOnlyList<InstallWarning>? warnings = null)
+    internal static JobFailure FromIssues(IReadOnlyList<InstallIssue> issues, IReadOnlyList<InstallWarning>? warnings = null)
     {
         if (issues.OfType<GameRunningIssue>().ToList() is { Count: > 0 } running)
         {
@@ -198,7 +198,7 @@ internal static class JobFailures
 
     /// <summary>The typed failure for an error of the site or its storage.</summary>
     /// <param name="exception">The catalogue's or the download's error.</param>
-    public static JobFailure FromCatalogue(CatalogueException exception)
+    internal static JobFailure FromCatalogue(CatalogueException exception)
     {
         return new JobFailure(exception switch
         {

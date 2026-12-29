@@ -44,6 +44,7 @@ internal sealed class AgentHarness : IAsyncDisposable
                 : InstanceNames.ForRuntimeDirectory(identity.InstanceName, Path.GetTempPath()),
             Api = new CatalogueApiOptions(new Uri("https://api.example.com/"), null, "ExampleApp", "1.0.0"),
             PackageExtension = ".examplemod",
+            ModulesAddress = new Uri("https://modules.example.com/"),
             ExecutablePath = Path.Combine(Directory, "app", "ExampleApp.exe"),
             InstallDirectory = Path.Combine(Directory, "app"),
         };

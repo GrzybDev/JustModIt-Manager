@@ -41,6 +41,7 @@ public sealed class OneProjectPerGamePolicyTests
             Names = InstanceNames.ForRuntimeDirectory(product.Identity.InstanceName, data),
             Api = new CatalogueApiOptions(new Uri(product.ApiUrl), null, product.AppId, "1.0.0"),
             PackageExtension = product.PackageExtension,
+            ModulesAddress = new Uri(product.ModulesUrl),
             TargetLanguage = TargetLanguage.FromCode(product.TargetLanguage),
             ExecutablePath = Path.Combine(data, "app", "ExampleApp.exe"),
             InstallDirectory = Path.Combine(data, "app"),

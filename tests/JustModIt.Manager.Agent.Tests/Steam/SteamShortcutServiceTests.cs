@@ -60,6 +60,7 @@ public sealed class SteamShortcutServiceTests : IAsyncDisposable
         Names = InstanceNames.ForRuntimeDirectory("ExampleApp", _folder),
         Api = new CatalogueApiOptions(new Uri("https://api.example.com/"), null, "ExampleApp", "1.0.0"),
         PackageExtension = ".examplemod",
+        ModulesAddress = new Uri("https://modules.example.com/"),
         ExecutablePath = Path.Combine(Home, "Applications", "ExampleApp.AppImage"),
         InstallDirectory = null,
         SteamShortcutTarget = MenuEntry,

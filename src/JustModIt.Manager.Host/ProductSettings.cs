@@ -35,6 +35,9 @@ public sealed record ProductSettings
     /// <summary>The Sentry DSN that error reports go to, with the player's consent; empty offers no reports.</summary>
     public string ErrorReportsDsn { get; init; } = "";
 
+    /// <summary>The address that the files of the app's own modules lie under.</summary>
+    public required string ModulesUrl { get; init; }
+
     /// <summary>Empty turns self-update off.</summary>
     public string UpdateUrl { get; init; } = "";
 

@@ -18,9 +18,6 @@ namespace JustModIt.Manager.Core.Downloads;
 /// </summary>
 public sealed partial class PackageDownloader : IPackageDownloader, IDisposable
 {
-    /// <summary>How long a download may go without receiving a byte; it has no total timeout, since lines differ.</summary>
-    private static readonly TimeSpan StallTimeout = TimeSpan.FromMinutes(1);
-
     /// <summary>How long a partial download is kept for a later attempt to resume.</summary>
     internal static readonly TimeSpan PartialLifetime = TimeSpan.FromDays(7);
 
@@ -347,66 +344,59 @@ public sealed partial class PackageDownloader : IPackageDownloader, IDisposable
             message.Headers.IfRange = new RangeConditionHeaderValue(resume.ETag);
         }
 
-        using var stall = new CancellationTokenSource(StallTimeout, _time);
-        using var watched = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stall.Token);
-        try
+        using var transfer = new StorageTransfer(operation, _time, cancellationToken);
+        using var response = await transfer.SendAsync(_storage, message).ConfigureAwait(false);
+        var offset = await StartOffsetAsync(response, resume, files, record, operation).ConfigureAwait(false);
+        var total = offset > 0 ? response.Content.Headers.ContentRange!.Length : response.Content.Headers.ContentLength;
+        if (request.Size is { } expected && total is { } served && served != expected)
         {
-            using var response = await OverNetworkAsync(
-                () => _storage.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, watched.Token), operation, cancellationToken)
-                .ConfigureAwait(false);
-            var offset = await StartOffsetAsync(response, resume, files, record, operation).ConfigureAwait(false);
-            var total = offset > 0 ? response.Content.Headers.ContentRange!.Length : response.Content.Headers.ContentLength;
-            if (request.Size is { } expected && total is { } served && served != expected)
-            {
-                await ForgetPartialAsync(files, record).ConfigureAwait(false);
-                throw new CatalogueException(CatalogueErrorReason.CorruptDownload, $"{operation} serves {served} bytes, not the {expected} expected.");
-            }
+            await ForgetPartialAsync(files, record).ConfigureAwait(false);
+            throw new CatalogueException(CatalogueErrorReason.CorruptDownload, $"{operation} serves {served} bytes, not the {expected} expected.");
+        }
 
-            total ??= request.Size;
-            var etag = offset > 0 ? resume!.ETag : response.Headers.ETag is { IsWeak: false } strong ? strong : null;
-            if (offset == 0)
-            {
-                // The whole object comes after all, so a prefix hashed for resuming no longer counts.
-                hashes.Reset();
-                record = record with { Size = total, ETag = etag?.Tag };
-                await WriteRecordAsync(files.PartialRecord, record, cancellationToken).ConfigureAwait(false);
-            }
+        total ??= request.Size;
+        var etag = offset > 0 ? resume!.ETag : response.Headers.ETag is { IsWeak: false } strong ? strong : null;
+        if (offset == 0)
+        {
+            // The whole object comes after all, so a prefix hashed for resuming no longer counts.
+            hashes.Reset();
+            record = record with { Size = total, ETag = etag?.Tag };
+            await WriteRecordAsync(files.PartialRecord, record, cancellationToken).ConfigureAwait(false);
+        }
 
-            long size;
-            var file = new FileStream(files.Partial, offset > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None,
-                BufferSize, FileOptions.Asynchronous);
-            await using (file.ConfigureAwait(false))
+        var size = offset;
+        var file = new FileStream(files.Partial, offset > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None,
+            BufferSize, FileOptions.Asynchronous);
+        await using (file.ConfigureAwait(false))
+        {
+            progress?.Report(new DownloadProgress(size, total));
+            var body = await transfer.OpenBodyAsync(response).ConfigureAwait(false);
+            await using (body.ConfigureAwait(false))
             {
-                var body = await OverNetworkAsync(() => response.Content.ReadAsStreamAsync(watched.Token), operation, cancellationToken)
-                    .ConfigureAwait(false);
-                await using (body.ConfigureAwait(false))
+                await transfer.CopyAsync(body, file, chunk =>
                 {
-                    size = await CopyAsync(body, file, hashes, offset, total, stall, progress, operation, watched.Token, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                file.Flush(flushToDisk: true);
+                    hashes.Append(chunk.Span);
+                    size += chunk.Length;
+                    progress?.Report(new DownloadProgress(size, total));
+                }).ConfigureAwait(false);
             }
 
-            var (md5, sha256) = hashes.Finish();
-            if (Mismatch(operation, size, total, md5, sha256, etag, request) is { } problem)
-            {
-                await ForgetPartialAsync(files, record).ConfigureAwait(false);
-                throw new CatalogueException(CatalogueErrorReason.CorruptDownload, problem);
-            }
-
-            File.Move(files.Partial, files.Package, overwrite: true);
-            // The bytes are verified by now; a late cancellation must not throw the download away over its sidecar.
-            await WriteRecordAsync(files.Record, record with { Size = size, ETag = etag?.Tag, Md5 = md5, Sha256 = sha256 },
-                CancellationToken.None).ConfigureAwait(false);
-            TryDelete(files.PartialRecord);
-            return new DownloadedPackage(files.Package, size, md5, sha256, request.Format, FromCache: false);
+            file.Flush(flushToDisk: true);
         }
-        catch (OperationCanceledException exception) when (stall.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+
+        var (md5, sha256) = hashes.Finish();
+        if (Mismatch(operation, size, total, md5, sha256, etag, request) is { } problem)
         {
-            throw new CatalogueException(CatalogueErrorReason.Timeout,
-                $"{operation} received nothing for {StallTimeout.TotalSeconds} s.", exception);
+            await ForgetPartialAsync(files, record).ConfigureAwait(false);
+            throw new CatalogueException(CatalogueErrorReason.CorruptDownload, problem);
         }
+
+        File.Move(files.Partial, files.Package, overwrite: true);
+        // The bytes are verified by now; a late cancellation must not throw the download away over its sidecar.
+        await WriteRecordAsync(files.Record, record with { Size = size, ETag = etag?.Tag, Md5 = md5, Sha256 = sha256 },
+            CancellationToken.None).ConfigureAwait(false);
+        TryDelete(files.PartialRecord);
+        return new DownloadedPackage(files.Package, size, md5, sha256, request.Format, FromCache: false);
     }
 
     private async Task<long> StartOffsetAsync(HttpResponseMessage response, ResumePoint? resume, PackageFiles files, DownloadRecord record,
@@ -435,38 +425,6 @@ public sealed partial class PackageDownloader : IPackageDownloader, IDisposable
         }
 
         return from;
-    }
-
-    // watched is cancelled by the caller or by stall, which every chunk received resets.
-    private static async Task<long> CopyAsync(Stream body, FileStream file, PackageHashes hashes, long offset, long? total,
-        CancellationTokenSource stall, IProgress<DownloadProgress>? progress, string operation, CancellationToken watched,
-        CancellationToken cancellationToken)
-    {
-        var buffer = ArrayPool<byte>.Shared.Rent(BufferSize);
-        try
-        {
-            var position = offset;
-            progress?.Report(new DownloadProgress(position, total));
-            while (true)
-            {
-                var read = await OverNetworkAsync(() => body.ReadAsync(buffer.AsMemory(0, BufferSize), watched).AsTask(), operation,
-                    cancellationToken).ConfigureAwait(false);
-                if (read == 0)
-                {
-                    return position;
-                }
-
-                stall.CancelAfter(StallTimeout);
-                await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                hashes.Append(buffer.AsSpan(0, read));
-                position += read;
-                progress?.Report(new DownloadProgress(position, total));
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
     }
 
     private static string? Mismatch(string operation, long size, long? total, string md5, string? sha256, EntityTagHeaderValue? etag,
@@ -625,20 +583,6 @@ public sealed partial class PackageDownloader : IPackageDownloader, IDisposable
         {
             LogDeleteFailed(Path.GetFileName(path), exception);
             return false;
-        }
-    }
-
-    // Only failures on the network side are catalogue errors; an IOException from the local disk must stay what it is.
-    private static async Task<T> OverNetworkAsync<T>(Func<Task<T>> start, string operation, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await start().ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or IOException
-            && CatalogueErrors.ForTransport(exception, operation, cancellationToken) is { } error)
-        {
-            throw error;
         }
     }
 

@@ -48,6 +48,7 @@ public sealed class ClassicModeTests : IAsyncDisposable
             Names = InstanceNames.ForRuntimeDirectory(Owner, _root),
             Api = new CatalogueApiOptions(new Uri("https://api.example.com/"), null, Owner, "1.4.0"),
             PackageExtension = ".examplemod",
+            ModulesAddress = new Uri("https://modules.example.com/"),
             ExecutablePath = Path.Combine(_root, "ExampleApp.exe"),
             InstallDirectory = _root,
         };

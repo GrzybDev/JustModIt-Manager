@@ -41,6 +41,7 @@
         SiteUrl = SiteUrl,
         ApiKey = ApiKey,
         ErrorReportsDsn = ErrorReportsDsn,
+        ModulesUrl = ModulesUrl,
         UpdateUrl = UpdateUrl,
         SourceUrl = SourceUrl,
         IssuesUrl = IssuesUrl,
@@ -90,6 +91,9 @@ internal static class ProductConfiguration
 
     /// <summary>The Sentry DSN that error reports go to, or empty for none.</summary>
     public const string ErrorReportsDsn = @"$([MSBuild]::Escape($(_ErrorReportsDsn.Replace('"', '""'))))"%3B
+
+    /// <summary>The address, with a slash at its end, that the files of the app's own modules lie under.</summary>
+    public const string ModulesUrl = @"$([MSBuild]::Escape($(ManagerModulesUrl.Replace('"', '""'))))"%3B
 
     /// <summary>An empty address turns self-update off.</summary>
     public const string UpdateUrl = @"$([MSBuild]::Escape($(ManagerUpdateUrl.Replace('"', '""'))))"%3B

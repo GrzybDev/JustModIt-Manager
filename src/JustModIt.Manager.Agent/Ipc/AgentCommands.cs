@@ -5,6 +5,7 @@ using JustModIt.Manager.Agent.Steam;
 using JustModIt.Manager.Agent.Storage;
 using JustModIt.Manager.Agent.Updates;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
@@ -38,6 +39,7 @@ namespace JustModIt.Manager.Agent.Ipc;
 /// <param name="steam">Starts Steam's games through Steam.</param>
 /// <param name="options">The app's folders, the logs among them, the folder it is installed in and its last unclean exit.</param>
 /// <param name="storage">Clears the app's cache.</param>
+/// <param name="modules">Fetches the app's own modules for the package creator.</param>
 /// <param name="time">Dates the player's confirmation of being an adult.</param>
 /// <param name="steamUi">Starts Steam again; null where the app has no way into Steam's interface.</param>
 /// <param name="uninstaller">Uninstalls the app itself; null where the system uninstalls it instead.</param>
@@ -58,6 +60,7 @@ internal sealed class AgentCommands(
     ISteamClient steam,
     AgentOptions options,
     AppStorage storage,
+    ModuleSource modules,
     TimeProvider time,
     ISteamUi? steamUi = null,
     AppUninstaller? uninstaller = null,
@@ -113,6 +116,7 @@ internal sealed class AgentCommands(
             : new BackupFolderChecked(AvailableBytes: volumes.GetAvailableBytes(validate.Folder)),
         DismissUncleanExit => Done(ForgetUncleanExit),
         SaveDiagnosticReport save => await SaveReportAsync(save.Path, cancellationToken).ConfigureAwait(false),
+        PrepareModule prepare => await PrepareModuleAsync(prepare.Id, cancellationToken).ConfigureAwait(false),
         ApplyAppUpdate apply => RestartToUpdate(apply.KeepWindow),
         ExitApp exit => Done(() => _ = lifetime.RequestExitAsync(exit.Mode)),
         _ => throw new RequestFailedException(ErrorCode.Unsupported),
@@ -364,6 +368,18 @@ internal sealed class AgentCommands(
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new RequestFailedException(ErrorCode.Failed, "The report could not be written.");
+        }
+    }
+
+    private async Task<Message> PrepareModuleAsync(string id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new ModulePrepared(await modules.GetAsync(ModuleCatalogue.Newest(id), progress: null, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is CatalogueException or IOException or UnauthorizedAccessException)
+        {
+            return new ModulePrepared(Failure: JobFailures.From(exception).Reason);
         }
     }
 

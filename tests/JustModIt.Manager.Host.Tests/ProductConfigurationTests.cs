@@ -24,6 +24,7 @@ public sealed class ProductConfigurationTests
         ProductConfiguration.PackageExtension.Should().Be(".examplemod");
         ProductConfiguration.CreatorProjectExtension.Should().Be(".exampleproj");
         ProductConfiguration.ApiUrl.Should().Be("https://api.example.com/");
+        ProductConfiguration.ModulesUrl.Should().Be("https://modules.example.com/");
     }
 
     [Fact]
@@ -53,6 +54,7 @@ public sealed class ProductConfigurationTests
             PackageExtension = ".examplemod",
             CreatorProjectExtension = ".exampleproj",
             ApiUrl = "https://api.example.com/",
+            ModulesUrl = "https://modules.example.com/",
             TargetLanguage = "de",
             IsDevelopmentBuild = ProductConfiguration.IsDevelopmentBuild,
         });

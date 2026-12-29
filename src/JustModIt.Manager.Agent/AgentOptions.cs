@@ -53,6 +53,9 @@ public sealed record AgentOptions
     /// </summary>
     public bool LaunchesBecomeWindows { get; init; }
 
+    /// <summary>The address that the files of the app's own modules lie under.</summary>
+    public required Uri ModulesAddress { get; init; }
+
     /// <summary>The app's GitHub repository, whose releases hold its own updates; null turns self-update off.</summary>
     public string? UpdateUrl { get; init; }
 

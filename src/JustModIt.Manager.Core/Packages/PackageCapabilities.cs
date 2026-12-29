@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using JustModIt.Manager.Core.CustomSteps;
 
 namespace JustModIt.Manager.Core.Packages;
 
@@ -40,7 +41,7 @@ public static class PackageCapabilities
     /// <summary>Everything this version of the app can install.</summary>
     public static FrozenSet<string> Supported { get; } = FrozenSet.Create(StringComparer.Ordinal,
         [.. new[] { Copy, Patch, Rename, Delete }.Select(ForOperation), RuntimeFiles, RuntimeFolders, TargetFolders, TargetsOnly,
-            PatchAlternatives]);
+            PatchAlternatives, .. ModuleCatalogue.All.Select(module => ForModule(module.Id, module.Sha256))]);
 
     /// <summary>The capability an operation needs.</summary>
     /// <param name="type">The operation's type as the manifest names it, e.g. <c>patch</c>.</param>
