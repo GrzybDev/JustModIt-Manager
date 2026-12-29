@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.IO;
@@ -70,7 +71,8 @@ public static class CreatorPlanner
         var libraries = findings.Where(finding => finding.Kind == FindingKind.AddedLibrary)
             .Select(finding => (Path: finding.Path!, Notice: project.LibraryNoticeOf(finding.Path!)))
             .Where(library => library.Notice is not null).ToList();
-        var modules = findings.Where(finding => finding.Kind == FindingKind.StepModule).Select(finding => finding.Path!).ToList();
+        var modules = findings.Where(finding => finding.Kind == FindingKind.StepModule)
+            .ToDictionary(finding => finding.Path!, finding => project.LibraryNoticeOf(finding.Path!) is { IsComplete: true } notice ? NoticeOf(finding.Path!, notice) : null);
         // Notices still to be filled in count too: each one blocks the build until it is complete anyway.
         if (tools.Count + libraries.Count + modules.Count > ThirdPartyNotice.MaxPerPackage)
         {
@@ -101,8 +103,9 @@ public static class CreatorPlanner
             [
                 .. tools.Select(tool => NoticeOf(tool, project, options.Rules)).OfType<ThirdPartyNotice>(),
                 .. libraries.Where(library => library.Notice!.IsComplete).Select(library => NoticeOf(library.Path, library.Notice!) with { Paths = [layout.ToGame(library.Path)] }),
-                .. modules.Where(module => project.LibraryNoticeOf(module)?.IsComplete == true).Select(module => NoticeOf(module, project.LibraryNoticeOf(module)!)),
+                .. modules.Values.OfType<ThirdPartyNotice>(),
             ],
+            ModuleNotices = new(modules.Where(module => module.Value is not null).ToImmutableDictionary(module => module.Key, module => module.Value!.Name)),
             Compared = comparison.Files,
             RuntimeFiles = [.. runtime],
             RuntimeFolders = [.. folders],

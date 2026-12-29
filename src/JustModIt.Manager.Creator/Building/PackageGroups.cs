@@ -27,7 +27,7 @@ public static class PackageGroups
 
     /// <summary>Groups a part's versions, each group becoming one package built from its first version's plan.</summary>
     /// <param name="versions">The part's versions, in the project's order.</param>
-    /// <param name="hashes">Hashes the originals of patches.</param>
+    /// <param name="hashes">Hashes the originals of patches and of custom steps.</param>
     /// <param name="progress">Receives how far the hashing got.</param>
     /// <param name="cancellationToken">Stops the hashing.</param>
     internal static async Task<IReadOnlyList<BuildVersion[]>> GroupAsync(IReadOnlyList<BuildVersion> versions, ContentHashes hashes,
@@ -35,15 +35,14 @@ public static class PackageGroups
     {
         var alike = versions.GroupBy(version => Signature.Of(version.Plan)).ToList();
         // The signature made the originals of one group equal in size, and only a group of several has anything to prove.
-        var patches = alike.Where(group => group.Skip(1).Any()).SelectMany(group => group).SelectMany(version => Patches(version.Plan)).ToList();
-        var bytesTotal = patches.Sum(patch => patch.Original!.Stamp.Size);
+        var originals = alike.Where(group => group.Skip(1).Any()).SelectMany(group => group).SelectMany(version => Originals(version.Plan)).ToList();
+        var bytesTotal = originals.Sum(each => each.Original.Stamp.Size);
         long done = 0;
         var held = new Dictionary<string, string>(PathComparison.Comparer);
-        foreach (var (index, patch) in patches.Index())
+        foreach (var (index, (path, original)) in originals.Index())
         {
-            var original = patch.Original!;
             var bytes = new InlineProgress<long>(read =>
-                progress.Report(new BuildProgress(BuildStage.HashingOriginal, patch.Path, index + 1, patches.Count, done += read, bytesTotal)));
+                progress.Report(new BuildProgress(BuildStage.HashingOriginal, path, index + 1, originals.Count, done += read, bytesTotal)));
             // An original that cannot be read proves nothing, so its version stays apart and the build names the file.
             held[original.FullPath] = await hashes.TryHashAsync(new FileRead(original.FullPath, original.Stamp.Size, HashAlgorithmName.SHA256), bytes, cancellationToken).ConfigureAwait(false)
                 ?? original.FullPath;
@@ -52,7 +51,7 @@ public static class PackageGroups
         return
         [
             .. alike.SelectMany(group => group.GroupBy(version =>
-                    string.Join('\n', Patches(version.Plan).Select(patch => held.GetValueOrDefault(patch.Original!.FullPath)))))
+                    string.Join('\n', Originals(version.Plan).Select(each => held.GetValueOrDefault(each.Original.FullPath)))))
                 .SelectMany(group => group.Chunk(NamesOriginals(group.First().Plan) ? RuntimeFile.MaxOriginals : versions.Count)),
         ];
     }
@@ -62,14 +61,22 @@ public static class PackageGroups
         plan.RuntimeFiles.Any(file => file.GameFile is not null)
         || (plan.Format.Kind == PackageKind.Manifest && plan.Operations.Any(operation => operation.ReplacesOriginal));
 
-    private static IEnumerable<PlannedOperation> Patches(PackagePlan plan) =>
-        plan.Operations.Where(operation => operation.Kind == OperationKind.Patch);
+    private static IEnumerable<(string Path, FileReference Original)> Originals(PackagePlan plan) =>
+        plan.Operations.SelectMany(operation => operation.Originals.Select(original => (operation.Path, original)));
 
-    private readonly record struct OperationKey(OperationKind Kind, string Path, string? From, FileReference? Source, long? OriginalSize)
+    private readonly record struct OperationKey(OperationKind Kind, string Path, string? From, FileReference? Source, ValueList<long> OriginalSizes, ItemKey? Item)
     {
         // A rename's original stays out: the operation does not depend on its content.
         public static OperationKey Of(PlannedOperation operation) => new(operation.Kind, operation.Path, operation.From, operation.SourceFile,
-            operation.Kind == OperationKind.Patch ? operation.Original?.Stamp.Size : null);
+            [.. operation.Originals.Select(original => original.Stamp.Size)], operation.Item is { } item ? ItemKey.Of(item) : null);
+    }
+
+    // What a custom operation shares with another beside its originals; an input that another one makes counts as what makes it.
+    private sealed record ItemKey(string Title, ValueList<StepRun> Runs, ValueList<(string, FileReference?)> Files, ValueList<(string, string, ItemKey?)> Paths)
+    {
+        public static ItemKey Of(PlannedItem item) => new(item.Title, item.Step.Runs,
+            [.. item.Payloads.Select(file => (file.ModulePath, file.File)), .. item.Modules.Select(module => (module.Module, module.File))],
+            [.. item.Inputs.Concat(item.Outputs).Select(file => (file.ModulePath, file.Path, file.MadeBy is { } source ? Of(source.Operation.Item!) : null))]);
     }
 
     private sealed record Signature(PackageKind Kind, FolderLayout Layout, ValueList<string> Notices, ValueList<OperationKey> Operations,

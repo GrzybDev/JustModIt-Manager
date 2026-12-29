@@ -139,6 +139,9 @@ public sealed record PackagePlan
     /// <summary>What the manifest names: each tool and library the package carries whose notice the author completed.</summary>
     public ValueList<ThirdPartyNotice> ThirdPartyNotices { get; init; }
 
+    /// <summary>The name in <see cref="ThirdPartyNotices"/> of each module of the author's, by its path in the author's folder.</summary>
+    public ValueDictionary<string, string> ModuleNotices { get; init; }
+
     /// <summary>The game files the package's software writes while the game runs, which the manifest names.</summary>
     public ValueList<PlannedRuntimeFile> RuntimeFiles { get; init; }
 

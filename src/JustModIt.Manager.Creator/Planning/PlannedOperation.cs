@@ -155,11 +155,14 @@ public sealed record PlannedOperation
 
     public bool HasPayload => Kind is OperationKind.Copy or OperationKind.Patch;
 
-    /// <summary>The files on disk whose very content the operation needs: a patch's original or a custom operation's inputs.</summary>
+    /// <summary>
+    /// The files on disk whose very content the operation needs: a patch's original, or a custom operation's inputs and those of the
+    /// operations that make its inputs.
+    /// </summary>
     internal IEnumerable<FileReference> Originals => Kind switch
     {
         OperationKind.Patch when Original is not null => [Original],
-        OperationKind.Custom => Item!.Inputs.Select(input => input.File).OfType<FileReference>(),
+        OperationKind.Custom => Item!.Inputs.SelectMany(input => input.File is { } file ? [file] : input.MadeBy!.Operation.Originals),
         _ => [],
     };
 

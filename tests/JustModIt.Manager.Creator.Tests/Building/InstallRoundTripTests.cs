@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
@@ -7,9 +8,12 @@ using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Patching;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Core.Safety;
+using JustModIt.Manager.Core.Tests.TestSupport;
 using JustModIt.Manager.Creator.Building;
 using JustModIt.Manager.Creator.Comparison;
 using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Creator.Tests.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -97,6 +101,61 @@ public sealed class InstallRoundTripTests : IDisposable
             TestContext.Current.CancellationToken);
 
         uninstalled.KeptFiles.Should().BeEmpty();
+        Snapshot(workspace).Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public async Task Files_of_custom_steps_install_without_running_a_module_and_the_uninstall_leaves_the_game_as_it_was()
+    {
+        const string Hash = "2f27c020ef22a1368b5d6609ae6db32bb7da54ca805f5dd8c4d32d84881960e3";
+        var token = TestContext.Current.CancellationToken;
+        using var workspace = new Workspace();
+        workspace.Game("Movies/intro.mp4", "INTRO");
+        workspace.Author("subs/intro.srt", "[subtitles]");
+        workspace.Author("ffmpeg.wasm", FakeModuleRunner.Module);
+        StepItem Item(string from, string to) => new()
+        {
+            Files = new(ImmutableDictionary<string, string>.Empty.Add("in:film", from).Add("pkg:subtitles", "subs/intro.srt").Add("out:film", to)),
+            Runs = [new StepRun("ffmpeg", ["{in:film}", "{pkg:subtitles}", "{out:film}"])],
+        };
+        var version = await workspace.VersionAsync(Workspace.Project(new ProjectPart
+        {
+            Mode = CreatorMode.Advanced,
+            Steps =
+            [
+                new CustomStep { Title = "Films", Items = [Item("Movies/intro.mp4", "Movies/intro.mp4")] },
+                new RenameFileStep("Movies/intro.mp4", "Movies/intro_pl.mp4"),
+                new CustomStep { Items = [Item("Movies/intro_pl.mp4", "Movies/twice.mp4")] },
+            ],
+        }), Key);
+        using var library = new ProjectLibrary(Path.Combine(workspace.Root, "library"), TimeProvider.System);
+        var results = new StepResults(Path.Combine(workspace.Root, "app-data", "steps"), TimeProvider.System);
+        var maker = new StepMaker(new FakeModuleRunner(), (_, _) => Task.FromResult(workspace.AuthorFile("ffmpeg.wasm")), results, library,
+            Path.Combine(workspace.Root, "work"));
+        var built = (await new ProjectBuilder(new XDelta3Patcher(), Workspace.Options, library, maker: maker).BuildAsync(new ProjectBuildRequest
+        {
+            ProjectId = Guid.NewGuid(),
+            OutputFolder = workspace.OutputDirectory,
+            Parts = [("", [version])],
+            PackageName = (_, _) => "package",
+            FallbackName = "package",
+            ReplaceFiles = _ => Task.FromResult(false),
+        }, null, token)).Single();
+        var before = Snapshot(workspace);
+        await using var engine = Engine(version.Game, workspace, new PackageReader
+        {
+            Supported = PackageCapabilities.Supported.Union([PackageCapabilities.ForOperation(PackageCapabilities.Custom), PackageCapabilities.WasiSandbox,
+                PackageCapabilities.ForModule("ffmpeg", Hash)]).ToHashSet(),
+        });
+
+        var installed = await engine.InstallAsync(new InstallRequest(version.Game, built.Package.Path, BackupChoice.GameFolder), progress: null, token);
+
+        File.Exists(workspace.GamePath("Movies/intro.mp4")).Should().BeFalse();
+        (await File.ReadAllTextAsync(workspace.GamePath("Movies/intro_pl.mp4"), token)).Should().Be("INTRO[subtitles]");
+        (await File.ReadAllTextAsync(workspace.GamePath("Movies/twice.mp4"), token)).Should().Be("INTRO[subtitles][subtitles]");
+
+        await engine.UninstallAsync(installed.Record.Id, replacedBy: null, progress: null, token);
+
         Snapshot(workspace).Should().BeEquivalentTo(before);
     }
 
@@ -364,7 +423,7 @@ public sealed class InstallRoundTripTests : IDisposable
         return changed;
     }
 
-    private InstallEngine Engine(InstalledGame game, Workspace? workspace = null)
+    private InstallEngine Engine(InstalledGame game, Workspace? workspace = null, PackageReader? packages = null)
     {
         var data = Path.Combine((workspace ?? _workspace).Root, "app-data");
         var options = new InstallEngineOptions
@@ -375,7 +434,7 @@ public sealed class InstallRoundTripTests : IDisposable
             LeftoversDirectory = Path.Combine(data, "leftovers"),
             BackupsDirectory = Path.Combine(data, "backups"),
         };
-        return new InstallEngine(options, new PackageReader(), new StepResults(Path.Combine(data, "steps"), TimeProvider.System), new FileLockProbe(new NoHolders()),
+        return new InstallEngine(options, packages ?? new PackageReader(), new StepResults(Path.Combine(data, "steps"), TimeProvider.System), new FileLockProbe(new NoHolders()),
             new FixedProbe(game), PhysicalVolumes.Instance, TimeProvider.System, NullLogger<InstallEngine>.Instance);
     }
 

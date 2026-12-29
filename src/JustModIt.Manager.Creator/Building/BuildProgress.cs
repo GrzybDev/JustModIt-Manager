@@ -16,6 +16,9 @@ public enum BuildStage
     HashingRuntimeFiles,
 
     WritingManifest,
+
+    /// <summary>Making the files of custom steps, before any package is written.</summary>
+    MakingResults,
 }
 
 /// <summary>How far the making of custom steps' files has got.</summary>
@@ -31,9 +34,11 @@ public sealed record StepMakingProgress(string File, int Number, int Count, doub
 /// author's file (encoded).
 /// </summary>
 /// <param name="Stage">What the build is doing.</param>
-/// <param name="CurrentFile">The game path of the copy or patch being written; null while checking or writing the manifest.</param>
-/// <param name="FileNumber">The file being worked on, counting copies and patches from 1.</param>
-/// <param name="FileCount">The copies and patches in all.</param>
+/// <param name="CurrentFile">
+/// The game path of the copy or patch being written, or the name of a custom step's file; null while checking or writing the manifest.
+/// </param>
+/// <param name="FileNumber">The file being worked on, counting copies, patches and custom steps' files from 1.</param>
+/// <param name="FileCount">Those files in all.</param>
 /// <param name="BytesDone">Weighted bytes done so far.</param>
 /// <param name="BytesTotal">Weighted bytes of the whole build.</param>
 public readonly record struct BuildProgress(BuildStage Stage, string? CurrentFile, int FileNumber, int FileCount, long BytesDone,

@@ -1,8 +1,10 @@
+using System.Collections.Immutable;
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Creator.Projects;
 
 namespace JustModIt.Manager.Creator.Building;
 
@@ -24,6 +26,9 @@ public sealed record BuildRequest
 
     /// <summary>Every install the app keeps a record of; one on any of the games refuses the build.</summary>
     public IReadOnlyList<ExistingInstall> Installs { get; init; } = [];
+
+    /// <summary>What made the files of the plan's custom operations, whose hashes the package names.</summary>
+    public IReadOnlyDictionary<PlannedOperation, StepRecord> Made { get; init; } = ImmutableDictionary<PlannedOperation, StepRecord>.Empty;
 
     /// <summary>What the site takes as release files; what it does not say is not checked.</summary>
     public ReleaseFileRules Site { get; init; } = new();

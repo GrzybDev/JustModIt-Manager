@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.Catalog;
@@ -9,7 +10,9 @@ using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Patching;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Creator.Rules;
+using JustModIt.Manager.Creator.Steps;
 
 namespace JustModIt.Manager.Creator.Building;
 
@@ -83,9 +86,10 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
         var output = CheckRequest(plan, request);
         PackagePlan[] plans = [plan, .. request.AlsoFor.Select(version => version.Plan)];
         var payload = plan.Operations.Where(operation => operation.HasPayload).ToList();
+        var stepFiles = PackageFormatDecision.StepEntries(plan.Operations).ToList();
         var originals = OriginalsOf(plans).ToList();
-        var tracker = new Tracker(progress, payload.Count + originals.Count,
-            payload.Sum(PlannedBytes) + originals.Sum(original => original.Stamp.Size));
+        var tracker = new Tracker(progress, payload.Count + stepFiles.Count + originals.Count,
+            payload.Sum(PlannedBytes) + stepFiles.Sum(file => file.File.Stamp.Size) + originals.Sum(original => original.Stamp.Size));
         tracker.Checking();
         CheckFiles(plans);
         if (plan.Format.EntryCount(plan.Operations) > options.Limits.MaxEntries)
@@ -136,7 +140,8 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
     private void CheckFiles(IEnumerable<PackagePlan> plans)
     {
         var changed = plans
-            .SelectMany(plan => plan.Operations.SelectMany(operation => new[] { operation.SourceFile, operation.Original, Replaced(operation) })
+            .SelectMany(plan => plan.Operations.SelectMany(operation => new[] { operation.SourceFile, operation.Original, Replaced(operation) }.Concat(operation.Originals))
+                .Concat(PackageFormatDecision.StepEntries(plan.Operations).Select(file => file.File))
                 .Concat(plan.RuntimeFiles.Select(file => file.GameFile)))
             .OfType<FileReference>()
             .DistinctBy(file => file.FullPath, PathComparison.Comparer)
@@ -157,7 +162,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
         List<PackageOperation> operations = [];
         var zip = await ZipArchive.CreateAsync(stream, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null,
             cancellationToken).ConfigureAwait(false);
-        var run = new ArchiveRun(zip, plan, encoder, options, createdAt, tracker, _fileSystem);
+        var run = new ArchiveRun(zip, plan, encoder, options, createdAt, tracker, _fileSystem, request.Made);
         await using (zip.ConfigureAwait(false))
         {
             for (var i = 0; i < plan.Operations.Count; i++)
@@ -170,7 +175,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             {
                 var runtime = await run.RuntimeFilesAsync(request.AlsoFor, cancellationToken).ConfigureAwait(false);
                 tracker.Manifest();
-                manifest = CreateManifest(plan, request, createdAt, operations, runtime);
+                manifest = CreateManifest(plan, request, createdAt, operations, runtime, run.Modules);
                 await run.WriteManifestAsync(manifest, cancellationToken).ConfigureAwait(false);
             }
         }
@@ -195,7 +200,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
     }
 
     private PackageManifest CreateManifest(PackagePlan plan, BuildRequest request, DateTimeOffset createdAt,
-        List<PackageOperation> operations, List<RuntimeFile> runtime) => new()
+        List<PackageOperation> operations, List<RuntimeFile> runtime, IReadOnlyCollection<PackageModule> modules) => new()
     {
         Id = Guid.NewGuid(),
         Title = plan.Metadata.Title.Trim(),
@@ -210,6 +215,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
         ],
         Requires = PackageCapabilities.Of(operations, declaresFiles: runtime.Count > 0, declaresFolders: plan.RuntimeFolders.Count > 0),
         ThirdPartyNotices = plan.ThirdPartyNotices.Count > 0 ? [.. plan.ThirdPartyNotices] : null,
+        Modules = modules.Count > 0 ? [.. modules] : null,
         RuntimeFiles = runtime.Count > 0 ? runtime : null,
         RuntimeFolders = plan.RuntimeFolders.Count > 0 ? [.. plan.RuntimeFolders.Select(folder => new RuntimeFolder(plan.Layout.ToGame(folder)))] : null,
         Operations = operations,
@@ -219,13 +225,18 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
         (operation.SourceFile?.Stamp.Size ?? 0) + (operation.Kind == OperationKind.Patch ? operation.Original?.Stamp.Size ?? 0 : 0);
 
     private sealed class ArchiveRun(ZipArchive zip, PackagePlan plan, XDelta3Patcher encoder, CreatorOptions options,
-        DateTimeOffset createdAt, Tracker tracker, IFileSystem fileSystem)
+        DateTimeOffset createdAt, Tracker tracker, IFileSystem fileSystem, IReadOnlyDictionary<PlannedOperation, StepRecord> made)
     {
         // Advanced steps may write one path twice, e.g. copy it, rename it away and copy it again, each with its payload.
         private readonly HashSet<string> _entries = new(PackagePath.Comparer);
+
+        // By what the runs of custom steps name them with.
+        private readonly Dictionary<string, PackageModule> _modules = new(PackagePath.Comparer);
         private long _uncompressed;
 
         public List<PlanFinding> Findings { get; } = [];
+
+        public IReadOnlyCollection<PackageModule> Modules => _modules.Values;
 
         public async Task<PackageOperation> WriteAsync(PlannedOperation planned, int index, IReadOnlyList<BuildVersion> alsoFor,
             CancellationToken cancellationToken)
@@ -242,6 +253,8 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
                     return new RenameOperation(operation.From!, operation.Path);
                 case OperationKind.Delete:
                     return new DeleteOperation(operation.Path);
+                case OperationKind.Custom:
+                    return await MakeAsync(planned, cancellationToken).ConfigureAwait(false);
                 case OperationKind.Copy:
                     var copy = await CopyAsync(operation, cancellationToken).ConfigureAwait(false);
                     var replaced = OriginalsAt([plan, .. alsoFor.Select(version => version.Plan)], index);
@@ -305,12 +318,16 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
                 throw new PackageBuildException(BuildFailure.ManifestTooLarge);
             }
 
-            Count(json.Length);
-            var destination = await CreateEntry(PackageLayout.ManifestEntry, CompressionLevel.Optimal).OpenAsync(cancellationToken)
-                .ConfigureAwait(false);
+            await WriteAsync(PackageLayout.ManifestEntry, json, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task WriteAsync(string name, byte[] content, CancellationToken cancellationToken)
+        {
+            Count(content.Length);
+            var destination = await CreateEntry(name, CompressionLevel.Optimal).OpenAsync(cancellationToken).ConfigureAwait(false);
             await using (destination.ConfigureAwait(false))
             {
-                await destination.WriteAsync(json, cancellationToken).ConfigureAwait(false);
+                await destination.WriteAsync(content, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -332,11 +349,62 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
             }
         }
 
+        // Its paths go as the plan has them, since the names its files take in the sandbox follow from them.
+        private async Task<CustomOperation> MakeAsync(PlannedOperation operation, CancellationToken cancellationToken)
+        {
+            var item = operation.Item!;
+            var record = made[operation];
+            var hashes = record.Files.ToDictionary(file => file.Name);
+            foreach (var module in item.Step.Runs.Select(run => run.Module).Distinct(PackagePath.Comparer).Where(module => !_modules.ContainsKey(module)))
+            {
+                _modules[module] = plan.ModuleNotices.TryGetValue(module, out var notice)
+                    ? new PackageModule($"module-{_modules.Count + 1}", hashes[module].Sha256, PlannedItem.EntryOfModule(module), hashes[module].Size, notice)
+                    : new PackageModule(module, hashes[module].Sha256);
+            }
+
+            // Films of one step share their fonts and their module.
+            foreach (var (entry, file) in item.Entries.Where(file => _entries.Add(file.Entry)))
+            {
+                await StoreAsync(Path.GetFileName(entry), entry, file, cancellationToken).ConfigureAwait(false);
+            }
+
+            var payloads = item.Payloads.GroupBy(file => file.Name).ToDictionary(files => files.Key, files =>
+            {
+                var chosen = item.Step.Files[StepItem.PayloadPrefix + files.Key];
+                return PlannedItem.EntryOf(chosen) + (files.First().Path.Length > chosen.Length ? "/" : "");
+            });
+            if (StepParts.TextOf(item.Step) is { } parts)
+            {
+                payloads[StepParts.Name] = Numbered(number => PlannedItem.EntryOf($"parts-{number}.txt"));
+                await WriteAsync(payloads[StepParts.Name], Encoding.UTF8.GetBytes(parts), cancellationToken).ConfigureAwait(false);
+            }
+
+            return new CustomOperation
+            {
+                Title = string.IsNullOrWhiteSpace(item.Title) ? null : item.Title.Trim(),
+                Inputs = item.Inputs.ToDictionary(file => file.Name, file => plan.Layout.ToGame(file.Path)),
+                Payloads = payloads.Count > 0 ? payloads : null,
+                Outputs = item.Outputs.ToDictionary(file => file.Name, file => plan.Layout.ToGame(file.Path)),
+                Runs = [.. item.Step.Runs.Select(run => run.ToModuleRun(_modules[run.Module].Id))],
+                Results =
+                [
+                    new CustomResult(item.Inputs.ToDictionary(file => file.Name, file => new FileContent(hashes[file.ModulePath].Size, hashes[file.ModulePath].Sha256)),
+                        record.Outputs, record.Measured),
+                ],
+            };
+        }
+
         private async Task<CopyOperation> CopyAsync(PlannedOperation operation, CancellationToken cancellationToken)
         {
-            var file = operation.SourceFile!;
-            tracker.StartFile(operation.Path, file.Stamp.Size);
             var name = EntryFor(operation);
+            var (size, sha256) = await StoreAsync(operation.Path, name, operation.SourceFile!, cancellationToken).ConfigureAwait(false);
+            return new CopyOperation(operation.Path, name, size, sha256);
+        }
+
+        // Writes the author's file whole into the package.
+        private async Task<FileContent> StoreAsync(string path, string name, FileReference file, CancellationToken cancellationToken)
+        {
+            tracker.StartFile(path, file.Stamp.Size);
             long done = 0;
             var bytes = new InlineProgress<long>(read => tracker.Report(BuildStage.Copying, done += read));
             var source = OpenSource(file.FullPath);
@@ -354,7 +422,7 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
                     }
 
                     Count(size);
-                    return new CopyOperation(operation.Path, name, size, sha256);
+                    return new FileContent(size, sha256);
                 }
             }
         }
@@ -403,11 +471,13 @@ public sealed class PackageBuilder(XDelta3Patcher encoder, CreatorOptions option
         }
 
         // The reader refuses names that differ only in letter case, so a second payload of a path gets a number.
-        private string EntryFor(PlannedOperation operation)
+        private string EntryFor(PlannedOperation operation) => Numbered(number => plan.Format.EntryFor(operation, number));
+
+        private string Numbered(Func<int, string> nameOf)
         {
             for (var number = 1; ; number++)
             {
-                var name = plan.Format.EntryFor(operation, number);
+                var name = nameOf(number);
                 if (_entries.Add(name))
                 {
                     return name;

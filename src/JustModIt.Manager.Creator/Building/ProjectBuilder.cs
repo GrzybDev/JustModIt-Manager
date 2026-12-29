@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.Catalog;
@@ -8,7 +9,9 @@ using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Patching;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator.Comparison;
+using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Creator.Steps;
 
 namespace JustModIt.Manager.Creator.Building;
 
@@ -63,7 +66,9 @@ public sealed record RunPackage(string Part, IReadOnlyList<GameKey> Versions, st
 /// <param name="Package">The package being built, from 1; 0 while versions are told apart.</param>
 /// <param name="PackageCount">The packages in all; 0 while versions are told apart.</param>
 /// <param name="Packages">The run's packages in the order they are built; empty while versions are told apart.</param>
-public readonly record struct ProjectBuildProgress(BuildProgress Build, int Package, int PackageCount, IReadOnlyList<RunPackage> Packages);
+/// <param name="Making">The files of custom steps being made before the first package; null otherwise.</param>
+public readonly record struct ProjectBuildProgress(BuildProgress Build, int Package, int PackageCount, IReadOnlyList<RunPackage> Packages,
+    StepMakingProgress? Making = null);
 
 /// <summary>
 /// Builds every part and version of a project in one run, one package at a time. A failure or a stop ends the run and leaves
@@ -75,8 +80,9 @@ public readonly record struct ProjectBuildProgress(BuildProgress Build, int Pack
 /// <param name="access">Gives up on opening a folder whose drive does not answer; null waits for it.</param>
 /// <param name="time">Dates the packages; null for the system clock.</param>
 /// <param name="fileSystem">Checks the folders and the plans' files; null for the real file system.</param>
+/// <param name="maker">Makes the files of custom steps; null where the app makes none.</param>
 public sealed class ProjectBuilder(XDelta3Patcher encoder, CreatorOptions options, ProjectLibrary library, LibraryAccess? access = null,
-    TimeProvider? time = null, IFileSystem? fileSystem = null)
+    TimeProvider? time = null, IFileSystem? fileSystem = null, StepMaker? maker = null)
 {
     private readonly PackageBuilder _builder = new(encoder, options, time, fileSystem);
     private readonly LibraryAccess _access = access ?? LibraryAccess.Unlimited;
@@ -163,6 +169,7 @@ public sealed class ProjectBuilder(XDelta3Patcher encoder, CreatorOptions option
             return [];
         }
 
+        var made = await MakeStepsAsync(request, [.. packages.Select(package => (package.Part, package.Versions))], progress, cancellationToken).ConfigureAwait(false);
         var release = plans[0].Metadata.Version.Trim();
         // Reports reach the window later, so each finished package makes a new list rather than changing one a report holds.
         IReadOnlyList<RunPackage> run = [.. packages.Select(package => new RunPackage(package.Part, [.. package.Versions.Select(version => version.Game.Key)], Path.GetFileName(package.Path)))];
@@ -183,13 +190,14 @@ public sealed class ProjectBuilder(XDelta3Patcher encoder, CreatorOptions option
                         OutputPath = path,
                         Game = versions[0].Game,
                         AlsoFor = versions[1..],
+                        Made = made,
                         Installs = request.Installs,
                         Site = request.Site,
                     }, bytes, cancellationToken).ConfigureAwait(false);
                 }
                 catch (PackageBuildException failed)
                 {
-                    throw new PackageBuildException(failed.Failure, failed.Paths) { Part = part.Key, Versions = [.. keys] };
+                    throw failed.For(part.Key, versions);
                 }
 
                 var row = new BuiltPackage(result.OutputPath, result.Kind, result.PackageSize, keys, release, _time.GetUtcNow());
@@ -213,6 +221,15 @@ public sealed class ProjectBuilder(XDelta3Patcher encoder, CreatorOptions option
                 }
             }
 
+            foreach (var file in built.SelectMany(package => package.Versions[0].Plan.Operations).Where(operation => operation.Item is not null)
+                .SelectMany(operation => made[operation].Files))
+            {
+                if (file.Path is { } path)
+                {
+                    carried[path] = file.Sha256;
+                }
+            }
+
             List<FolderBuild> stamps =
             [
                 .. built.SelectMany(package => package.Versions).Select(version => version.Plan)
@@ -226,6 +243,35 @@ public sealed class ProjectBuilder(XDelta3Patcher encoder, CreatorOptions option
         }
 
         return finished;
+    }
+
+    // Every package's before the first is written, the base's first, so a failure leaves no package without its add-ons.
+    private async Task<IReadOnlyDictionary<PlannedOperation, StepRecord>> MakeStepsAsync(ProjectBuildRequest request,
+        IReadOnlyList<(string Part, BuildVersion[] Versions)> packages, IProgress<ProjectBuildProgress>? progress, CancellationToken cancellationToken)
+    {
+        static IEnumerable<PlannedOperation> StepsOf(BuildVersion version) => version.Plan.Operations.Where(operation => operation.Kind == OperationKind.Custom);
+        var steps = packages.SelectMany(package => StepsOf(package.Versions[0])).ToList();
+        if (steps.Count == 0)
+        {
+            return ImmutableDictionary<PlannedOperation, StepRecord>.Empty;
+        }
+
+        var bytes = new InlineProgress<StepMakingProgress>(making => progress?.Report(new ProjectBuildProgress(
+            new BuildProgress(BuildStage.MakingResults, making.File, making.Number, making.Count, 0, 0), 0, 0, [], making)));
+        try
+        {
+            var made = maker is not null ? await maker.MakeAsync(request.ProjectId, steps, bytes, cancellationToken).ConfigureAwait(false)
+                : throw new PackageBuildException(BuildFailure.StepsUnavailable, [steps[0].Path]) { Operation = steps[0] };
+            var definitions = request.Parts.SelectMany(part => part.Versions).SelectMany(StepsOf).Select(step => StepMaker.DefinitionOf(step.Item!)).ToHashSet();
+            await library.UpdateBuildAsync(request.ProjectId, record => record! with { Steps = [.. record.Steps!.Where(step => definitions.Contains(step.Definition))] },
+                CancellationToken.None).ConfigureAwait(false);
+            return made;
+        }
+        catch (PackageBuildException failed)
+        {
+            var (part, versions) = packages.FirstOrDefault(package => failed.Operation is { } step && package.Versions[0].Plan.Operations.Contains(step));
+            throw failed.For(part, versions ?? []);
+        }
     }
 
     // Only the first look at a folder has a time limit, since a build may well outlast it.
