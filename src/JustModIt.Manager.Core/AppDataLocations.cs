@@ -36,6 +36,9 @@ public sealed class AppDataLocations
     /// <summary>The images the window downloaded from the site, such as covers, shown again without the network.</summary>
     public string ImageCacheDirectory => Path.Combine(CacheDirectory, "images");
 
+    /// <summary>What custom steps keep: the files they made for games, the app's own modules and the files of running steps.</summary>
+    public string CustomStepsDirectory => Path.Combine(CacheDirectory, "steps");
+
     /// <summary>The copies of the program that an AppImage's windows run from, one per version, which are no data of the app.</summary>
     public string ProgramCopiesDirectory => Path.Combine(CacheDirectory, "program");
 
