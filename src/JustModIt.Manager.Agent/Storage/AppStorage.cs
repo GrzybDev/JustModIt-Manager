@@ -10,7 +10,7 @@ namespace JustModIt.Manager.Agent.Storage;
 /// <summary>Measures the app's own folders and clears what the app can fetch again.</summary>
 /// <param name="locations">The app's folders.</param>
 /// <param name="pages">Where the saved project pages are.</param>
-/// <param name="jobs">Deletes downloaded packages while no job runs.</param>
+/// <param name="jobs">Deletes downloaded packages and files made for games while no job runs.</param>
 /// <param name="logger">Logs files that could not be deleted.</param>
 public sealed partial class AppStorage(AppDataLocations locations, CatalogueCache pages, JobRunner jobs, ILogger<AppStorage> logger)
 {
@@ -31,16 +31,19 @@ public sealed partial class AppStorage(AppDataLocations locations, CatalogueCach
             .Where(folder => !PathComparison.IsWithin(data, folder)).Sum(Size) - Size(locations.ProgramCopiesDirectory);
         return new AppDataUsage(data, total, Size(locations.DownloadsDirectory),
             Size(locations.ImageCacheDirectory) + Size(locations.CatalogueCacheDirectory), Size(locations.LogsDirectory),
-            locations.CacheDirectory, locations.LogsDirectory);
+            locations.CacheDirectory, locations.LogsDirectory, Size(locations.CustomStepsDirectory));
     }
 
-    /// <summary>Deletes the window's images, the saved project pages and the downloaded packages that installs do not need.</summary>
-    /// <param name="installed">The release file ids of the installs' packages, which stay.</param>
+    /// <summary>
+    /// Deletes the window's images, the saved project pages and the downloaded packages and made files that installs do not need.
+    /// </summary>
+    /// <param name="packages">The release file ids of the installs' packages, which stay.</param>
+    /// <param name="results">The hashes of the files made for installs, which stay.</param>
     /// <param name="cancellationToken">Stops deleting.</param>
     /// <returns>False when a job runs, and nothing was deleted.</returns>
-    public async Task<bool> ClearCacheAsync(IReadOnlySet<Guid> installed, CancellationToken cancellationToken)
+    public async Task<bool> ClearCacheAsync(IReadOnlySet<Guid> packages, IReadOnlySet<string> results, CancellationToken cancellationToken)
     {
-        if (!await jobs.ClearDownloadsAsync(installed, cancellationToken).ConfigureAwait(false))
+        if (!await jobs.ClearAsync(packages, results, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }

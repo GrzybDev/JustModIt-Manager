@@ -125,5 +125,6 @@ public sealed record GetAppDataUsage : Query;
 /// <param name="Logs">The logs.</param>
 /// <param name="CacheFolder">The folder of the packages, the images and the saved catalogue; null from an agent that does not say.</param>
 /// <param name="LogsFolder">The logs' folder; null from an agent that does not say.</param>
+/// <param name="CustomSteps">The files made for games by packages' custom steps, with the app's own modules.</param>
 public sealed record AppDataUsage(string DataFolder, long Total, long Downloads, long ImagesAndCatalogue, long Logs,
-    string? CacheFolder = null, string? LogsFolder = null) : Message;
+    string? CacheFolder = null, string? LogsFolder = null, long CustomSteps = 0) : Message;

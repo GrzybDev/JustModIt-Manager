@@ -259,6 +259,7 @@ public sealed class AutomationPolicyTests
     [Theory]
     [InlineData(JobFailureReason.UnsupportedGameVersion, AutomationAction.Repair)]
     [InlineData(JobFailureReason.NewReleaseIncompatible, AutomationAction.Update)]
+    [InlineData(JobFailureReason.StepFailed, AutomationAction.Update)]
     public void A_package_made_for_another_version_is_tried_again_only_on_another_build(JobFailureReason failure, AutomationAction action)
     {
         var history = AutomationHistory.Empty.RecordAttempt(TestProjects.Game, ReleaseTwo, action, Now)
@@ -268,6 +269,16 @@ public sealed class AutomationPolicyTests
         Decide(game, history: history, now: Now.AddDays(3)).Reason.Should().Be(AutomationReason.RecentlyTried);
         Decide(game with { Game = game.Game! with { BuildId = "101" } }, history: history, now: Now.AddDays(3)).Action
             .Should().Be(action);
+    }
+
+    [Fact]
+    public void Files_this_computer_could_not_make_are_tried_again_after_the_usual_wait()
+    {
+        var history = AutomationHistory.Empty.RecordAttempt(TestProjects.Game, ReleaseTwo, AutomationAction.Update, Now)
+            .RecordFailure(TestProjects.Game, ReleaseTwo, AutomationAction.Update, JobFailureReason.StepNotRun, "100", Now, out _);
+
+        Decide(Game(Two, Record()), history: history, now: Now.AddHours(5)).Reason.Should().Be(AutomationReason.RecentlyTried);
+        Decide(Game(Two, Record()), history: history, now: Now + AutomationHistory.RetryAfter).Action.Should().Be(AutomationAction.Update);
     }
 
     [Fact]

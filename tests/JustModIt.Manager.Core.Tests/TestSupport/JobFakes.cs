@@ -271,16 +271,20 @@ internal sealed class FakeDownloader : IPackageDownloader
                     ? Kept(original, request.Format, request.IsSharedObject) with { CopyOf = original }
                     : null);
 
-    public Task<int> PruneAsync(IReadOnlySet<Guid> keep, bool keepPartial, CancellationToken cancellationToken)
+    /// <summary>Holds up deleting packages, as a slow disk would, until it completes; null deletes at once.</summary>
+    public TaskCompletionSource? PruneGate { get; set; }
+
+    public async Task<int> PruneAsync(IReadOnlySet<Guid> keep, bool keepPartial, CancellationToken cancellationToken)
     {
         Prunes.Enqueue((keep, keepPartial));
+        await (PruneGate?.Task ?? Task.CompletedTask);
         var removed = 0;
         foreach (var file in Cached.Keys.Where(file => !keep.Contains(file)))
         {
             removed += Cached.TryRemove(file, out _) ? 1 : 0;
         }
 
-        return Task.FromResult(removed);
+        return removed;
     }
 
     private bool Keeps(Guid file, bool sharedObject) => (sharedObject ? CachedObjects : Cached).ContainsKey(file);

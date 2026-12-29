@@ -1,7 +1,9 @@
 using JustModIt.Manager.Core.Automation;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Jobs;
+using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Settings;
 using JustModIt.Manager.Core.State;
 using JustModIt.Manager.Core.Tests.TestSupport;
@@ -15,6 +17,8 @@ internal sealed class CoordinatorHarness : IAsyncDisposable
 {
     private readonly CancellationTokenSource _stop = new();
     private readonly TempDirectory _markers = new();
+    private readonly TempDirectory _made = new();
+    private readonly InstallSteps _steps;
     private Task _run = Task.CompletedTask;
 
     /// <summary>Builds the coordinator and the job runner; nothing runs before <see cref="StartAsync"/>.</summary>
@@ -30,8 +34,10 @@ internal sealed class CoordinatorHarness : IAsyncDisposable
     {
         Settings = new FakeSettings(settings ?? AppSettings.Default);
         History = history ?? new InMemoryDocumentStore<AutomationHistory>(afterFirstLook ? AutomationHistory.Empty.WithBaseline(Now.AddDays(-1)) : null);
+        Results = new StepResults(_made.Path, Time);
+        _steps = new InstallSteps(Results, new PackageReader(), Time, NullLogger<InstallSteps>.Instance);
         Jobs = new JobRunner(Engine, Catalogue, Downloader, Library, RunningGames, Settings,
-            new ReplacementMarkers(_markers.Path, Time, NullLogger<ReplacementMarkers>.Instance), Time, NullLogger<JobRunner>.Instance, policy);
+            new ReplacementMarkers(_markers.Path, Time, NullLogger<ReplacementMarkers>.Instance), _steps, Time, NullLogger<JobRunner>.Instance, policy);
         Coordinator = new StateCoordinator(Library, Catalogue, Settings, Engine, Jobs, RunningGames, Failures, History, LaunchOptions,
             new StateCoordinatorOptions { TargetLanguage = language ?? TargetLanguage.None }, Time, NullLogger<StateCoordinator>.Instance,
             SteamUi);
@@ -50,6 +56,9 @@ internal sealed class CoordinatorHarness : IAsyncDisposable
     public FakeInstallEngine Engine { get; } = new();
 
     public FakeSettings Settings { get; }
+
+    /// <summary>The files that custom steps made.</summary>
+    public StepResults Results { get; }
 
     public FakeSteamUi SteamUi { get; } = new();
 
@@ -128,6 +137,14 @@ internal sealed class CoordinatorHarness : IAsyncDisposable
     public async Task<AutomationNotice> NoticeAsync() =>
         await Coordinator.Notices.ReadAsync(Token).AsTask().WaitAsync(TimeSpan.FromSeconds(10), Token);
 
+    /// <summary>Keeps a file as if a custom step had made it.</summary>
+    /// <param name="content">What the file holds.</param>
+    public async Task<FileContent> KeepResultAsync(string content)
+    {
+        (await Results.AddAsync(_made.Write("work/made", content), TestPackage.ContentOf(content), Token)).Should().BeNull();
+        return TestPackage.ContentOf(content);
+    }
+
     public async Task<JobResult> RunJobAsync(JobRequest request) =>
         await Jobs.Start(request).Completion.WaitAsync(TimeSpan.FromSeconds(10), Token);
 
@@ -145,6 +162,8 @@ internal sealed class CoordinatorHarness : IAsyncDisposable
         await Coordinator.DisposeAsync();
         await Jobs.DisposeAsync();
         _stop.Dispose();
+        _steps.Dispose();
         _markers.Dispose();
+        _made.Dispose();
     }
 }

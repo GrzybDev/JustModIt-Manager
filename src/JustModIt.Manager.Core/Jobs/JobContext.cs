@@ -95,8 +95,9 @@ internal sealed class JobContext
     }
 
     public IProgress<DownloadProgress> DownloadProgress =>
-        new InlineProgress<DownloadProgress>(progress => Report(progress.BytesReceived, progress.TotalBytes,
-            progress.TotalBytes is > 0 and var total ? (double)progress.BytesReceived / total : null, JobStage.Downloading));
+        new InlineProgress<DownloadProgress>(progress => Report(JobStage.Downloading,
+            progress.TotalBytes is > 0 and var total ? (double)progress.BytesReceived / total : null,
+            snapshot => snapshot with { BytesDone = progress.BytesReceived, BytesTotal = progress.TotalBytes }));
 
     public IProgress<InstallProgress> InstallProgress => new InlineProgress<InstallProgress>(OnInstallProgress);
 
@@ -109,6 +110,13 @@ internal sealed class JobContext
             _protected.Add(fileId);
         }
     }
+
+    /// <summary>Shows how far the job is with the files that custom steps make.</summary>
+    /// <param name="step">The file it makes now.</param>
+    /// <param name="fraction">How much of the work on all files is done, from 0 to 1.</param>
+    /// <param name="timeLeft">How long the rest takes.</param>
+    public void ReportStep(StepProgress step, double fraction, TimeSpan timeLeft) =>
+        Report(JobStage.Preparing, fraction, snapshot => snapshot with { Step = step, TimeLeft = timeLeft });
 
     /// <summary>Cancels the job.</summary>
     /// <param name="byPlayer">Whether the player cancelled it, rather than the app's exit.</param>
@@ -173,7 +181,17 @@ internal sealed class JobContext
     };
 
     private static JobSnapshot Fresh(JobSnapshot snapshot, JobStage stage) =>
-        snapshot with { Stage = stage, WaitReason = null, RunningProcesses = [], Fraction = null, BytesDone = 0, BytesTotal = null };
+        snapshot with
+        {
+            Stage = stage,
+            WaitReason = null,
+            RunningProcesses = [],
+            Fraction = null,
+            BytesDone = 0,
+            BytesTotal = null,
+            Step = null,
+            TimeLeft = null,
+        };
 
     private static JobStage StageOf(InstallStage stage) => stage switch
     {
@@ -190,22 +208,23 @@ internal sealed class JobContext
         double? fraction = progress.BytesTotal > 0 ? (double)progress.BytesDone / progress.BytesTotal
             : progress.FileCount > 0 ? (double)progress.FilesDone / progress.FileCount
             : null;
-        Report(progress.BytesDone, progress.BytesTotal > 0 ? progress.BytesTotal : null, fraction, StageOf(progress.Stage));
+        Report(StageOf(progress.Stage), fraction,
+            snapshot => snapshot with { BytesDone = progress.BytesDone, BytesTotal = progress.BytesTotal > 0 ? progress.BytesTotal : null });
     }
 
-    // A restore keeps showing that it restores whatever stage the engine reports.
-    private void Report(long bytesDone, long? bytesTotal, double? fraction, JobStage stage)
+    // A restore keeps showing that it restores whatever stage is reported.
+    private void Report(JobStage stage, double? fraction, Func<JobSnapshot, JobSnapshot> change)
     {
         JobSnapshot published;
         bool stepChanged;
         lock (_gate)
         {
             var current = _snapshot;
-            var next = stage != current.Stage && !_restoring && current.Stage != JobStage.Waiting ? Fresh(current, stage) : current;
+            var clamped = fraction is { } value ? Math.Clamp(value, 0, 1) : (double?)null;
+            var next = change(stage != current.Stage && !_restoring && current.Stage != JobStage.Waiting ? Fresh(current, stage) : current)
+                with { Fraction = clamped };
             stepChanged = !next.HasSameStep(current);
             var now = _time.GetTimestamp();
-            var clamped = fraction is { } value ? Math.Clamp(value, 0, 1) : (double?)null;
-            next = next with { Fraction = clamped, BytesDone = bytesDone, BytesTotal = bytesTotal };
             var due = stepChanged || (clamped >= 1 && current.Fraction < 1) || (clamped is null) != (current.Fraction is null)
                 || _time.GetElapsedTime(_lastPublished, now) >= ProgressInterval;
             if (!due || next == current)

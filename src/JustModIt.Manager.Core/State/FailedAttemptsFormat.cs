@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
@@ -122,6 +123,9 @@ public sealed class FailedAttemptsFormat : IJsonDocumentFormat<FailedAttempts>
         AvailableBytes = failure.GetInt64OrNull("availableBytes"),
         Location = failure.GetTextOrNull("location"),
         OtherApp = failure.GetTextOrNull("otherApp"),
+        Step = failure.GetOrNull("step", JsonValueKind.Object) is { } step && step.GetEnumOrNull<StepProblem>("problem") is { } problem
+            ? new StepFailure(problem, step.GetTextOrNull("file") ?? "")
+            : null,
     };
 
     private static void WriteFailure(Utf8JsonWriter writer, JobFailure failure)
@@ -154,5 +158,12 @@ public sealed class FailedAttemptsFormat : IJsonDocumentFormat<FailedAttempts>
         writer.WriteIfSet("availableBytes", failure.AvailableBytes);
         writer.WriteIfSet("location", failure.Location);
         writer.WriteIfSet("otherApp", failure.OtherApp);
+        if (failure.Step is { } step)
+        {
+            writer.WriteStartObject("step");
+            writer.WriteString("problem", step.Problem.ToString());
+            writer.WriteString("file", step.File);
+            writer.WriteEndObject();
+        }
     }
 }

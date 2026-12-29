@@ -187,7 +187,12 @@ public sealed record InstalledLaunchOptions(ValueList<string> Required)
 /// <param name="Name">Its name, shown offline.</param>
 /// <param name="Reason">Why it was left out.</param>
 /// <param name="Step">Why its files could not be made on this computer, which earlier versions read as another version of the game.</param>
-public sealed record LeftOutFeature(string Key, string Name, PartLeftOutReason Reason, StepProblem? Step = null);
+public sealed record LeftOutFeature(string Key, string Name, PartLeftOutReason Reason, StepProblem? Step = null)
+{
+    /// <summary>Whether another try on this computer could install it.</summary>
+    [JsonIgnore]
+    public bool MayPass => Step is { } problem && new StepFailure(problem, Name).MayPass;
+}
 
 /// <summary>Where a package came from on the site, supplied by the caller so an install can be shown offline.</summary>
 public sealed record InstallSource

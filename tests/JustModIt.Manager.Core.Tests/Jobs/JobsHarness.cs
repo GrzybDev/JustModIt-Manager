@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Downloads;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
+using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Tests.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -13,11 +15,15 @@ namespace JustModIt.Manager.Core.Tests.Jobs;
 internal sealed class JobsHarness : IAsyncDisposable
 {
     private readonly TempDirectory _markers = new();
+    private readonly TempDirectory _made = new();
+    private readonly InstallSteps _steps;
 
-    private JobsHarness(IInstallPolicy? policy, IInstallEngine? engine, IPackageDownloader? downloader)
+    private JobsHarness(IInstallPolicy? policy, IInstallEngine? engine, IPackageDownloader? downloader, StepResults? results)
     {
         Markers = new ReplacementMarkers(_markers.Path, Time, NullLogger<ReplacementMarkers>.Instance);
-        Runner = new JobRunner(engine ?? Engine, Catalogue, downloader ?? Downloader, Library, RunningGames, Settings, Markers, Time,
+        _steps = new InstallSteps(results ?? new StepResults(_made.Path, Time), new PackageReader { Supported = TestPackage.SupportedWithSteps }, Time,
+            NullLogger<InstallSteps>.Instance, Modules);
+        Runner = new JobRunner(engine ?? Engine, Catalogue, downloader ?? Downloader, Library, RunningGames, Settings, Markers, _steps, Time,
             NullLogger<JobRunner>.Instance, policy);
         Runner.Changed += (_, job) => Changes.Enqueue(job);
         Runner.Progressed += (_, job) => Progress.Enqueue(job);
@@ -41,6 +47,9 @@ internal sealed class JobsHarness : IAsyncDisposable
 
     public FakeSettings Settings { get; } = new();
 
+    /// <summary>What runs the custom steps of packages.</summary>
+    public FakeModuleRunner Modules { get; } = new();
+
     public ReplacementMarkers Markers { get; }
 
     /// <summary>The markers of the replacements under way, as files in their folder.</summary>
@@ -61,10 +70,11 @@ internal sealed class JobsHarness : IAsyncDisposable
     /// <param name="policy">The app's install policy; null for the platform's, which lets projects share a game.</param>
     /// <param name="engine">The engine jobs run on; null for <see cref="Engine"/>, which keeps installs in memory.</param>
     /// <param name="downloader">What jobs download with; null for <see cref="Downloader"/>, which keeps nothing on disk.</param>
+    /// <param name="results">The files custom steps made, which the engine reads too; null for a folder of the harness's own.</param>
     public static async Task<JobsHarness> CreateAsync(bool recover = true, IInstallPolicy? policy = null, IInstallEngine? engine = null,
-        IPackageDownloader? downloader = null)
+        IPackageDownloader? downloader = null, StepResults? results = null)
     {
-        var harness = new JobsHarness(policy, engine, downloader);
+        var harness = new JobsHarness(policy, engine, downloader, results);
         if (recover)
         {
             await harness.Runner.RecoverAsync(Token);
@@ -110,6 +120,8 @@ internal sealed class JobsHarness : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Runner.DisposeAsync();
+        _steps.Dispose();
         _markers.Dispose();
+        _made.Dispose();
     }
 }

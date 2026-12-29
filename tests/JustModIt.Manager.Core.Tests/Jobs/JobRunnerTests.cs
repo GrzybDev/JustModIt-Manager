@@ -511,12 +511,12 @@ public sealed class JobRunnerTests
         jobs.Catalogue.PageGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handle = jobs.Runner.Start(JobsHarness.Install());
 
-        (await jobs.Runner.PruneDownloadsAsync(new HashSet<Guid>(), Token)).Should().Be(0);
+        (await jobs.Runner.PruneAsync(new HashSet<Guid>(), new HashSet<string>(), Token)).Should().Be(0);
         jobs.Downloader.Prunes.Should().BeEmpty();
         jobs.Catalogue.PageGate.SetResult();
         await handle.Completion;
 
-        (await jobs.Runner.PruneDownloadsAsync(new HashSet<Guid> { FileOne }, Token)).Should().Be(1);
+        (await jobs.Runner.PruneAsync(new HashSet<Guid> { FileOne }, new HashSet<string>(), Token)).Should().Be(1);
         jobs.Downloader.Cached.Keys.Should().Equal(FileOne);
     }
 
@@ -528,14 +528,33 @@ public sealed class JobRunnerTests
         jobs.Catalogue.PageGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handle = jobs.Runner.Start(JobsHarness.Install());
 
-        (await jobs.Runner.ClearDownloadsAsync(new HashSet<Guid>(), Token)).Should().BeFalse("a job may be about to use a package");
+        (await jobs.Runner.ClearAsync(new HashSet<Guid>(), new HashSet<string>(), Token)).Should().BeFalse("a job may be about to use a package");
         jobs.Downloader.Prunes.Should().BeEmpty();
         jobs.Catalogue.PageGate.SetResult();
         (await handle.Completion).IsSuccess.Should().BeTrue();
 
-        (await jobs.Runner.ClearDownloadsAsync(new HashSet<Guid>(), Token)).Should().BeTrue();
+        (await jobs.Runner.ClearAsync(new HashSet<Guid>(), new HashSet<string>(), Token)).Should().BeTrue();
         jobs.Downloader.Cached.Keys.Should().Equal([FileOne], "the install that just finished needs its package, which the list may not know of yet");
         jobs.Downloader.Prunes.Single().KeepPartial.Should().BeFalse("clearing the cache drops partial downloads too");
+    }
+
+    [Fact]
+    public async Task A_job_that_starts_while_files_are_being_deleted_waits_for_it()
+    {
+        await using var jobs = await JobsHarness.CreateAsync();
+        jobs.Downloader.Cached[FileOne] = true;
+        jobs.Downloader.PruneGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clearing = jobs.Runner.ClearAsync(new HashSet<Guid>(), new HashSet<string>(), Token);
+        await Eventually.HoldsAsync(() => !jobs.Downloader.Prunes.IsEmpty, "the packages are being deleted");
+
+        var handle = jobs.Runner.Start(JobsHarness.Install());
+        await Eventually.SettleAsync();
+
+        jobs.Catalogue.PageRequests.Should().BeEmpty("the job would find a package that is about to go");
+        jobs.Downloader.PruneGate.SetResult();
+        (await clearing).Should().BeTrue();
+        (await handle.Completion).Outcome.Should().Be(JobOutcome.Succeeded);
+        jobs.Downloader.Downloads.Should().Equal(FileOne);
     }
 
     [Fact]
@@ -547,10 +566,10 @@ public sealed class JobRunnerTests
         jobs.Downloader.Failure = null;
         jobs.Downloader.Cached[FileOne] = true;
 
-        await jobs.Runner.PruneDownloadsAsync(new HashSet<Guid>(), Token);
+        await jobs.Runner.PruneAsync(new HashSet<Guid>(), new HashSet<string>(), Token);
         jobs.Downloader.Cached.Keys.Should().Equal(FileOne);
 
-        await jobs.Runner.PruneDownloadsAsync(new HashSet<Guid>(), Token);
+        await jobs.Runner.PruneAsync(new HashSet<Guid>(), new HashSet<string>(), Token);
         jobs.Downloader.Cached.Should().BeEmpty();
     }
 

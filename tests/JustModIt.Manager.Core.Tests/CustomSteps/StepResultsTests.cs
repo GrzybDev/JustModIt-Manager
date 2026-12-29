@@ -30,6 +30,19 @@ public sealed class StepResultsTests : IDisposable
         new[] { installed, used, unused }.Select(results.Has).Should().Equal(true, true, false);
     }
 
+    [Fact]
+    public async Task Clearing_keeps_only_what_installs_list_and_drops_the_app_s_modules()
+    {
+        var results = new StepResults(_temp.Path, _time);
+        var installed = await AddAsync(results, "installed film");
+        var other = await AddAsync(results, "film of a job that failed");
+        var module = _temp.Write("modules/" + new string('a', 64), "module");
+
+        await results.ClearAsync(new HashSet<string> { installed.Sha256 }, Token);
+
+        (results.Has(installed), results.Has(other), File.Exists(module)).Should().Be((true, false, false));
+    }
+
     [Theory]
     [InlineData(35, true)]
     [InlineData(25, false)]

@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -26,6 +27,17 @@ public sealed class AppStateViewTests
         view.Activity.IsChecking.Should().BeTrue();
         view.Update.Should().Be(new AppUpdateView { State = AppUpdateState.Ready, Version = "1.1.0" });
         view.Jobs.Should().ContainSingle().Which.Should().BeEquivalentTo(view.Games[0].Job);
+    }
+
+    [Theory]
+    [InlineData(JobFailureReason.StepFailed, StepProblem.ResultDiffers)]
+    [InlineData(JobFailureReason.StepNotRun, StepProblem.OutOfMemory)]
+    public void A_failed_custom_step_reads_as_a_failed_install_in_a_window_that_knows_none(JobFailureReason reason, StepProblem problem)
+    {
+        var step = new StepFailure(problem, "intro.mp4");
+
+        JobFailureView.From(new JobFailure(reason) { Step = step }).Should()
+            .BeEquivalentTo(new JobFailureView(JobFailureReason.InstallFailed) { Step = step });
     }
 
     [Fact]

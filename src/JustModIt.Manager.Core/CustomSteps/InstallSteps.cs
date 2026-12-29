@@ -15,11 +15,12 @@ namespace JustModIt.Manager.Core.CustomSteps;
 /// </summary>
 /// <param name="results">Keeps the finished files, beside which the steps work.</param>
 /// <param name="packages">Opens the install's packages.</param>
+/// <param name="time">Measures how fast the work goes.</param>
 /// <param name="logger">Logs what failed, with the end of the module's log.</param>
 /// <param name="runner">Runs the modules; null where the app has no sandbox for them.</param>
 /// <param name="appModules">Gives the file of one of the app's own modules, downloaded when it is not kept; null for an app without any.</param>
-public sealed partial class InstallSteps(StepResults results, PackageReader packages, ILogger<InstallSteps> logger, IModuleRunner? runner = null,
-    Func<PackageModule, IProgress<DownloadProgress>, CancellationToken, Task<string>>? appModules = null) : IDisposable
+public sealed partial class InstallSteps(StepResults results, PackageReader packages, TimeProvider time, ILogger<InstallSteps> logger,
+    IModuleRunner? runner = null, Func<PackageModule, IProgress<DownloadProgress>, CancellationToken, Task<string>>? appModules = null) : IDisposable
 {
     /// <summary>The most steps made in one go, whose files lie on the disk together.</summary>
     internal const int MaxAtOnce = 8;
@@ -34,6 +35,9 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
     // One game's files keep the processor busy already, and a job of the player's never waits behind one of the automation's.
     private readonly SemaphoreSlim _playersSlot = new(1, 1);
     private readonly SemaphoreSlim _automaticSlot = new(1, 1);
+
+    /// <summary>The files that custom steps made.</summary>
+    internal StepResults Results => results;
 
     public void Dispose()
     {
@@ -81,6 +85,37 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
         }
     }
 
+    /// <summary>
+    /// Copies the files custom steps made for an install back from its game before the install is replaced, where the kept ones are
+    /// gone or damaged, so neither putting it back nor a new release that keeps them has to make them again; files changed since are
+    /// passed over.
+    /// </summary>
+    /// <param name="record">The install.</param>
+    /// <param name="files">Its files.</param>
+    /// <param name="cancellationToken">Stops the copies.</param>
+    /// <exception cref="InstallBlockedException">Another program holds one of the files, which would keep it from being replaced too.</exception>
+    /// <exception cref="JobFailedException">The disk with the app's cache is full or fails.</exception>
+    internal Task KeepInstalledAsync(InstallRecord record, InstalledFiles files, CancellationToken cancellationToken) =>
+        InFolderAsync(record.Game, async folder =>
+        {
+            foreach (var (index, file) in files.Files.Index())
+            {
+                if (file.Installed is not { } installed || record.StepResults?.Contains(installed.Sha256) != true)
+                {
+                    continue;
+                }
+
+                var content = new FileContent(installed.Size, installed.Sha256);
+                var path = PackagePath.ToFullPath(record.InstallDirectory, file.Path);
+                if (!await results.HasWholeAsync(content, cancellationToken).ConfigureAwait(false) && File.Exists(path))
+                {
+                    var copy = Path.Combine(folder, index.ToString(CultureInfo.InvariantCulture));
+                    await StepInputs.CopyFromGameAsync(path, copy, file.Path, cancellationToken).ConfigureAwait(false);
+                    await results.AddAsync(copy, content, cancellationToken).ConfigureAwait(false);
+                }
+            }
+        });
+
     // Gives the work a folder that goes however it ends. What keeps a file of the game from being read is an issue by then, so
     // an error is one of the disk with the app's cache.
     private async Task InFolderAsync(GameKey game, Func<string, Task> work)
@@ -125,6 +160,7 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
             // First, so a computer without a network learns of it before any file of the game is copied.
             var modules = await GetModulesAsync(job, steps, inputs, cancellationToken).ConfigureAwait(false);
             var outcomes = attempts.Outcomes;
+            var progress = new StepsProgress(job, steps, time);
             InstallBlockedException? inTheWay = null;
             // The base's steps come first, and a step waits for the files that others make, also for its own that an equal step makes.
             while (steps.Where(step => !attempts.HasFailed(request, step) && !step.IsMade(results) && step.Inputs.All(IsAtHand))
@@ -144,6 +180,7 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
                     {
                         // The other films of a game that holds one can be made all the same.
                         inTheWay ??= blocked;
+                        progress.Report(step, 1);
                     }
                 }
 
@@ -153,11 +190,12 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
                     var used = ready.SelectMany(item => item.Job.Stages).Select(stage => stage.Module).Distinct();
                     var work = new ModuleWork(used.ToDictionary(module => module, module => modules[module]), [.. ready.Select(item => item.Job)],
                         StepLimits.RunsAtOnce(ready.Max(item => item.Step.Result.Measured.MemoryBytes), isBackground), isBackground, directory);
-                    await runner.RunAsync(work, progress: null, (index, outcome) => FinishAsync(ready[index].Step, ready[index].Job, outcome),
-                        cancellationToken).ConfigureAwait(false);
+                    await runner.RunAsync(work, new InlineProgress<ModuleProgress>(made => progress.Report(ready[made.Job].Step, made.Fraction)),
+                        (index, outcome) => FinishAsync(ready[index].Step, ready[index].Job, outcome), cancellationToken).ConfigureAwait(false);
                 }
 
                 DeleteWork(directory);
+                steps.Where(step => attempts.HasFailed(request, step) || step.IsMade(results)).ToList().ForEach(step => progress.Report(step, 1));
             }
 
             attempts.EmptyRounds = attempts.Outcomes > outcomes ? 0 : attempts.EmptyRounds + 1;
@@ -177,6 +215,8 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
                 {
                     attempts.Succeed(step);
                 }
+
+                progress.Report(step, 1);
             }
         }
     }

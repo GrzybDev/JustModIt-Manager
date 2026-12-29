@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Downloads;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
@@ -18,6 +19,7 @@ public sealed partial class JobRunner : IAsyncDisposable
     private readonly IInstallEngine _engine;
     private readonly IPackageDownloader _downloader;
     private readonly ReplacementMarkers _markers;
+    private readonly InstallSteps _steps;
     private readonly TimeProvider _time;
     private readonly ILogger<JobRunner> _logger;
     private readonly JobPipeline _pipeline;
@@ -33,6 +35,7 @@ public sealed partial class JobRunner : IAsyncDisposable
 
     private readonly HashSet<Guid> _recentlyFinished = [];
     private TaskCompletionSource _idle = CompletedSignal();
+    private Task _cleaning = Task.CompletedTask;
     private bool _shutDown;
 
     /// <summary>Creates the runner, whose jobs wait for <see cref="RecoverAsync"/>.</summary>
@@ -43,21 +46,23 @@ public sealed partial class JobRunner : IAsyncDisposable
     /// <param name="runningGames">Waits for a game's processes to exit.</param>
     /// <param name="settings">Where new installs keep their backups.</param>
     /// <param name="markers">Keeps the replacements under way, so a start after a stop puts back what they removed.</param>
+    /// <param name="steps">Makes and keeps the files of custom steps.</param>
     /// <param name="time">The clock for waits and progress.</param>
     /// <param name="logger">Logs every job and what went wrong.</param>
     /// <param name="installPolicy">The app's rule for installs of several projects on one game; by default they share it.</param>
     public JobRunner(IInstallEngine engine, ICatalogue catalogue, IPackageDownloader downloader, ILibraryService library,
-        IRunningGameDetector runningGames, ISettingsService settings, ReplacementMarkers markers, TimeProvider time,
+        IRunningGameDetector runningGames, ISettingsService settings, ReplacementMarkers markers, InstallSteps steps, TimeProvider time,
         ILogger<JobRunner> logger, IInstallPolicy? installPolicy = null)
     {
         _engine = engine;
         _downloader = downloader;
         _markers = markers;
+        _steps = steps;
         _time = time;
         _logger = logger;
         InstallPolicy = installPolicy ?? SideBySideInstallPolicy.Instance;
-        _pipeline = new JobPipeline(engine, catalogue, downloader, library, runningGames, settings, InstallPolicy, markers, _downloadSlot,
-            time, logger, _halting.Token);
+        _pipeline = new JobPipeline(engine, catalogue, downloader, library, runningGames, settings, InstallPolicy, markers, steps,
+            _downloadSlot, time, logger, _halting.Token);
     }
 
     public IInstallPolicy InstallPolicy { get; }
@@ -116,6 +121,7 @@ public sealed partial class JobRunner : IAsyncDisposable
         try
         {
             var recovered = await _engine.RecoverAsync(cancellationToken).ConfigureAwait(false);
+            _steps.DeleteWork();
             await StartRestoresAsync(cancellationToken).ConfigureAwait(false);
             _recovered.TrySetResult(recovered);
             return recovered;
@@ -167,7 +173,8 @@ public sealed partial class JobRunner : IAsyncDisposable
             _active[request.Game] = job;
             // Taken before the job runs, since a job that started may have left the queue by the time Start returns.
             var handle = new JobHandle(job.Snapshot, job.Completion.Task);
-            job.Execution = Task.Run(() => RunAsync(job));
+            var cleaning = _cleaning;
+            job.Execution = Task.Run(() => RunAsync(job, cleaning));
             return handle;
         }
     }
@@ -223,56 +230,40 @@ public sealed partial class JobRunner : IAsyncDisposable
     }
 
     /// <summary>
-    /// Deletes downloaded packages, only while no job runs, since a job may be about to use a package it has not claimed
-    /// yet.
+    /// Deletes downloaded packages, and files made by custom steps that nothing used for a while, only while no job runs.
     /// </summary>
-    /// <param name="keep">
+    /// <param name="packages">
     /// The release file ids of the packages to keep, besides those of jobs that finished since the last prune, whose retry
     /// the caller may not know of yet.
     /// </param>
+    /// <param name="results">The hashes of the files made for installs.</param>
     /// <param name="cancellationToken">Stops deleting.</param>
-    /// <returns>How many files were deleted; none while a job runs.</returns>
-    public Task<int> PruneDownloadsAsync(IReadOnlySet<Guid> keep, CancellationToken cancellationToken)
+    /// <returns>How many downloaded files were deleted; none while a job runs.</returns>
+    public async Task<int> PruneAsync(IReadOnlySet<Guid> packages, IReadOnlySet<string> results, CancellationToken cancellationToken)
     {
-        HashSet<Guid> kept;
-        lock (_gate)
+        var deleted = 0;
+        await CleanAsync(packages, forget: true, async kept =>
         {
-            if (_active.Count > 0)
-            {
-                return Task.FromResult(0);
-            }
-
-            kept = [.. keep, .. _recentlyFinished];
-            _recentlyFinished.Clear();
-        }
-
-        return _downloader.PruneAsync(kept, keepPartial: true, cancellationToken);
+            deleted = await _downloader.PruneAsync(kept, keepPartial: true, cancellationToken).ConfigureAwait(false);
+            await _steps.Results.PruneAsync(results, cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        return deleted;
     }
 
     /// <summary>
-    /// Deletes every downloaded package but the kept ones, partial downloads too, as the player asked; only while no job
-    /// runs, since a job may be about to use a package it has not claimed yet.
+    /// Deletes every downloaded package but the kept ones, partial downloads too, the files made by custom steps that no
+    /// install lists and the app's own modules, as the player asked; only while no job runs.
     /// </summary>
-    /// <param name="keep">The release file ids of the packages that installs need.</param>
+    /// <param name="packages">The release file ids of the packages that installs need.</param>
+    /// <param name="results">The hashes of the files made for installs.</param>
     /// <param name="cancellationToken">Stops deleting.</param>
     /// <returns>False when a job runs, and nothing was deleted.</returns>
-    public async Task<bool> ClearDownloadsAsync(IReadOnlySet<Guid> keep, CancellationToken cancellationToken)
-    {
-        HashSet<Guid> kept;
-        lock (_gate)
+    public Task<bool> ClearAsync(IReadOnlySet<Guid> packages, IReadOnlySet<string> results, CancellationToken cancellationToken) =>
+        CleanAsync(packages, forget: false, async kept =>
         {
-            if (_active.Count > 0)
-            {
-                return false;
-            }
-
-            // A job that finished since may have installed a package the caller's list does not know of yet.
-            kept = [.. keep, .. _recentlyFinished];
-        }
-
-        await _downloader.PruneAsync(kept, keepPartial: false, cancellationToken).ConfigureAwait(false);
-        return true;
-    }
+            await _downloader.PruneAsync(kept, keepPartial: false, cancellationToken).ConfigureAwait(false);
+            await _steps.Results.ClearAsync(results, cancellationToken).ConfigureAwait(false);
+        });
 
     public async ValueTask DisposeAsync()
     {
@@ -289,6 +280,37 @@ public sealed partial class JobRunner : IAsyncDisposable
         _downloadSlot.Dispose();
     }
 
+    // Runs only while no job does, and a job that starts meanwhile waits for it, since a job may be about to use a file it has
+    // not claimed yet. False when a job runs.
+    private async Task<bool> CleanAsync(IReadOnlySet<Guid> packages, bool forget, Func<IReadOnlySet<Guid>, Task> clean)
+    {
+        Task cleaning;
+        lock (_gate)
+        {
+            if (_active.Count > 0)
+            {
+                return false;
+            }
+
+            // A job that finished since may have used a package the caller's list does not know of yet.
+            HashSet<Guid> kept = [.. packages, .. _recentlyFinished];
+            if (forget)
+            {
+                _recentlyFinished.Clear();
+            }
+
+            var before = _cleaning;
+            _cleaning = cleaning = Task.Run(async () =>
+            {
+                await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await clean(kept).ConfigureAwait(false);
+            });
+        }
+
+        await cleaning.ConfigureAwait(false);
+        return true;
+    }
+
     private static TaskCompletionSource CompletedSignal()
     {
         var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -296,13 +318,15 @@ public sealed partial class JobRunner : IAsyncDisposable
         return signal;
     }
 
-    private async Task RunAsync(JobContext job)
+    private async Task RunAsync(JobContext job, Task cleaning)
     {
         JobResult result;
         try
         {
             job.PublishQueued();
             LogStarted(job.Kind, job.Game, job.Origin);
+            await cleaning.WaitAsync(job.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            job.Token.ThrowIfCancellationRequested();
             // Recovery itself starts the jobs that put back what a stop left removed, once the engine has recovered.
             if (job.Request is not RestoreJobRequest && !_recovered.Task.IsCompleted)
             {

@@ -550,7 +550,7 @@ public sealed partial class StateCoordinator(ILibraryService library, ICatalogue
         CheckBackups();
         ForgetGoneInstalls();
         IndexNewGames();
-        PruneDownloads();
+        Prune();
         return changed;
     }
 
@@ -836,9 +836,9 @@ public sealed partial class StateCoordinator(ILibraryService library, ICatalogue
         }
     }
 
-    // Packages of installs and of failed jobs are kept, since a retry must not count a new download. The runner keeps what
-    // jobs that finished meanwhile used, which this list may not know yet.
-    private void PruneDownloads()
+    // Packages of installs and of failed jobs are kept, since a retry must not count a new download, and so are the files that
+    // custom steps made for installs. The runner keeps what jobs that finished meanwhile used, which this list may not know yet.
+    private void Prune()
     {
         if (!_pruneWanted || _activeJobs.Count > 0)
         {
@@ -849,14 +849,14 @@ public sealed partial class StateCoordinator(ILibraryService library, ICatalogue
         var keep = _records.Values.SelectMany(record => record.PackageFileIds)
             .Concat(_failures.Values.SelectMany(failure => failure.PackageFileIds))
             .ToHashSet();
-        _ = PruneAsync(keep);
+        _ = PruneAsync(keep, _records.Values.SelectMany(record => record.StepResults ?? []).ToHashSet());
     }
 
-    private async Task PruneAsync(HashSet<Guid> keep)
+    private async Task PruneAsync(HashSet<Guid> packages, HashSet<string> results)
     {
         try
         {
-            await jobs.PruneDownloadsAsync(keep, _stopping).ConfigureAwait(false);
+            await jobs.PruneAsync(packages, results, _stopping).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
         {

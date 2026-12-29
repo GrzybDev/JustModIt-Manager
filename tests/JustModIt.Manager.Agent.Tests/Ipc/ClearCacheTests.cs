@@ -15,6 +15,8 @@ public sealed class ClearCacheTests : IAsyncDisposable
     private static readonly Guid VoicesFile = Guid.Parse("a0000000-0000-4000-8000-000000000002");
     private static readonly Guid VoicesOriginal = Guid.Parse("a0000000-0000-4000-8000-000000000003");
 
+    private static readonly string MadeFile = new('a', 64);
+
     private static readonly InstallRecord Record = new()
     {
         Id = Guid.NewGuid(),
@@ -32,24 +34,37 @@ public sealed class ClearCacheTests : IAsyncDisposable
         Source = new InstallSource { ReleaseFileId = BaseFile.ToString("D") },
         Backup = new BackupFolder(BackupLocation.GameFolder, Path.Combine(Folder, ".example-app", "backups")),
         FileCount = 3,
+        StepResults = [MadeFile],
     };
 
     private readonly AgentHarness _agent = new() { Configure = services => services.AddSingleton<IInstallEngine>(new InstalledEngine()) };
 
     [Fact]
-    public async Task Clearing_the_cache_keeps_the_download_of_every_package_of_an_install()
+    public async Task Clearing_the_cache_keeps_the_packages_of_an_install_and_the_files_made_for_it_and_counts_the_rest_as_freed()
     {
         var downloads = _agent.Options.Locations.DownloadsDirectory;
-        string[] kept = [Write(downloads, $"{BaseFile:D}.zip"), Write(downloads, $"{VoicesOriginal:D}.examplemod")];
-        var other = Write(downloads, $"{Guid.NewGuid():D}.zip");
+        var steps = _agent.Options.Locations.CustomStepsDirectory;
+        string[] kept =
+        [
+            Write(downloads, $"{BaseFile:D}.zip"), Write(downloads, $"{VoicesOriginal:D}.examplemod"),
+            Write(Path.Combine(steps, "results"), MadeFile),
+        ];
+        string[] others =
+        [
+            Write(downloads, $"{Guid.NewGuid():D}.zip"), Write(Path.Combine(steps, "results"), new string('b', 64)),
+            Write(Path.Combine(steps, "modules"), new string('c', 64)),
+        ];
         _agent.Start();
         var window = await _agent.ConnectWindowAsync();
         await window.StateAsync(state => state.Games.Any(game => game.Installs.Any(install => install.Id == Record.Id)));
 
+        var before = (AppDataUsage)(await window.RequestAsync(new GetAppDataUsage()))!;
         await window.RequestAsync(new ClearCache());
+        var after = (AppDataUsage)(await window.RequestAsync(new GetAppDataUsage()))!;
 
-        kept.Should().AllSatisfy(file => File.Exists(file).Should().BeTrue("putting the install back must download nothing"));
-        File.Exists(other).Should().BeFalse();
+        kept.Should().AllSatisfy(file => File.Exists(file).Should().BeTrue("putting the install back must download and make nothing"));
+        others.Should().AllSatisfy(file => File.Exists(file).Should().BeFalse());
+        (before.CustomSteps, after.CustomSteps).Should().Be((300, 100));
     }
 
     public ValueTask DisposeAsync() => _agent.DisposeAsync();

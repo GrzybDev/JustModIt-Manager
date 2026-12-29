@@ -22,6 +22,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>Runs before a job; what it returns is the job's problem.</summary>
     public Func<ModuleJob, CancellationToken, Task<StepProblem?>>? OnJob { get; set; }
 
+    /// <summary>Runs once every job of a call has ended and its files were taken.</summary>
+    public Action? OnEnd { get; set; }
+
     public async Task RunAsync(ModuleWork work, IProgress<ModuleProgress>? progress, Func<int, ModuleOutcome, Task> finished,
         CancellationToken cancellationToken)
     {
@@ -48,6 +51,8 @@ internal sealed class FakeModuleRunner : IModuleRunner
             progress?.Report(new ModuleProgress(index, 1));
             await finished(index, new ModuleOutcome(problem, "the module's log", CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
         }
+
+        OnEnd?.Invoke();
     }
 
     public Task<ModuleInfo> InspectAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();

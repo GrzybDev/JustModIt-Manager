@@ -88,7 +88,7 @@ public sealed class AutomationHistory
 
     /// <summary>
     /// Whether the action on the release may be tried now: at most once per <see cref="RetryAfter"/>, not on a build its
-    /// package did not fit, and never once the package turned out to be made for another game.
+    /// package did not fit or made no files on, and never once the package turned out to be made for another game.
     /// </summary>
     /// <param name="game">The game the action is for.</param>
     /// <param name="release">The release the history tracks the action by.</param>
@@ -102,9 +102,10 @@ public sealed class AutomationHistory
             return true;
         }
 
-        // Each try would download the whole package again only to find it still does not fit the same game files.
-        var madeForAnotherBuild = attempt.Reason is JobFailureReason.UnsupportedGameVersion or JobFailureReason.NewReleaseIncompatible;
-        return attempt.Reason != JobFailureReason.OtherGame && !(madeForAnotherBuild && attempt.Build == build)
+        // Each try would download the whole package, or make its files, again only to find the same on the same game files.
+        var endsTheSame = attempt.Reason is JobFailureReason.UnsupportedGameVersion or JobFailureReason.NewReleaseIncompatible
+            or JobFailureReason.StepFailed;
+        return attempt.Reason != JobFailureReason.OtherGame && !(endsTheSame && attempt.Build == build)
             && now - attempt.At >= RetryAfter;
     }
 

@@ -340,7 +340,7 @@ public sealed class JobsWithEngineTests
 
     private static async Task<JobsHarness> JobsAsync(InstallHarness game, bool recover = true)
     {
-        var jobs = await JobsHarness.CreateAsync(recover, engine: game.Engine);
+        var jobs = await JobsHarness.CreateAsync(recover, engine: game.Engine, results: game.Results);
         jobs.Library.Publish(game.Game);
         jobs.Downloader.Folder = Path.Join(game.Packages, "downloads");
         Directory.CreateDirectory(jobs.Downloader.Folder);

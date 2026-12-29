@@ -107,6 +107,8 @@ public static class AgentServices
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<PackageDownloader>>()));
         services.AddSingleton(new PackageReader());
         services.AddSingleton(provider => new StepResults(locations.CustomStepsDirectory, provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(provider => new InstallSteps(provider.GetRequiredService<StepResults>(), provider.GetRequiredService<PackageReader>(),
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<InstallSteps>>(), provider.GetService<IModuleRunner>()));
         services.AddSingleton(provider => new FileLockProbe(provider.GetRequiredService<ILockHolderSource>()));
         services.AddSingleton(InstallEngineOptions.For(options.Identity, locations));
         services.AddSingleton<IInstallEngine, InstallEngine>();

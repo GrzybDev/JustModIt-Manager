@@ -109,7 +109,8 @@ public sealed partial class AppDataViewModel : ObservableObject
         if (await AgentRequests.SendAsync(_services, new ClearCache(), Strings.Settings_ClearCacheBusy).ConfigureAwait(true)
             && await MeasureAsync().ConfigureAwait(true) is { } after && before is not null)
         {
-            var freed = before.Downloads + before.ImagesAndCatalogue - after.Downloads - after.ImagesAndCatalogue;
+            var freed = before.Downloads + before.ImagesAndCatalogue + before.CustomSteps
+                - after.Downloads - after.ImagesAndCatalogue - after.CustomSteps;
             ClearText = Text.Format(Strings.Settings_CacheCleared, ("size", Formats.FileSize(Math.Max(0, freed))));
         }
     }

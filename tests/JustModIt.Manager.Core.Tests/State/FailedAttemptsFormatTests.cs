@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
@@ -38,6 +39,7 @@ public sealed class FailedAttemptsFormatTests : IDisposable
             AvailableBytes = 1024,
             Location = Path.Join("D:", "Games"),
             OtherApp = "OtherApp",
+            Step = new StepFailure(StepProblem.OutOfMemory, "intro.mp4"),
         };
         var failures = new FailedAttempts(new ValueDictionary<FailureKey, FailedAttempt>(ImmutableDictionary<FailureKey, FailedAttempt>.Empty
             .Add(new FailureKey(Game, Guid.NewGuid()), new FailedAttempt(JobKind.Update, JobOrigin.Automatic, Now, locked)

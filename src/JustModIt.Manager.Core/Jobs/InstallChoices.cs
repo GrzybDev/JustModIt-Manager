@@ -15,20 +15,27 @@ public static class InstallChoices
     /// <param name="project">The project's id.</param>
     /// <param name="record">The project's install on the game; null for a new install.</param>
     /// <param name="gameBuild">The game's build now, against which the add-ons the install went without hold.</param>
-    public static FeatureChoices For(GamePreferences preferences, Guid project, InstallRecord? record, string? gameBuild)
+    /// <param name="retriesSteps">
+    /// An add-on whose files this computer could not make may be tried again, as for a job of the player's; the state and the
+    /// automation would otherwise see an update in it that installs the project anew again and again.
+    /// </param>
+    public static FeatureChoices For(GamePreferences preferences, Guid project, InstallRecord? record, string? gameBuild,
+        bool retriesSteps = false)
     {
         var chosen = preferences.FeaturesOf(project);
         // A variant chosen before add-ons existed was the game's choice, which only its project's variants follow.
         var variant = chosen.Count == 0 && (preferences.ProjectId is null || preferences.ProjectId == project) ? preferences.VariantName : null;
-        var leftOut = record is { LeftOutFeatures: { Count: > 0 } features } && record.GameBuildId == gameBuild ? features : null;
+        List<LeftOutFeature> leftOut = record is { LeftOutFeatures: { } features } && record.GameBuildId == gameBuild
+            ? [.. features.Where(feature => !retriesSteps || !feature.MayPass)]
+            : [];
         return new FeatureChoices
         {
             Chosen = chosen,
             ChosenVariant = variant,
             Installed = record is null ? [] : [.. FeaturesOf(record).Select(feature => feature.Key)],
             InstalledVariant = record?.Source?.VariantName,
-            LeftOut = leftOut is null ? [] : [.. leftOut.Select(feature => feature.Key)],
-            LeftOutRelease = leftOut is null ? null : record!.Source?.ReleaseUuid,
+            LeftOut = [.. leftOut.Select(feature => feature.Key)],
+            LeftOutRelease = leftOut.Count == 0 ? null : record!.Source?.ReleaseUuid,
         };
     }
 

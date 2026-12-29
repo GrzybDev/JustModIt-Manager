@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -35,6 +36,12 @@ public sealed record JobView
 
     public long? BytesTotal { get; init; }
 
+    /// <inheritdoc cref="JobSnapshot.Step"/>
+    public StepProgress? Step { get; init; }
+
+    /// <summary>How many seconds making the files still takes; null while the job makes none.</summary>
+    public int? SecondsLeft { get; init; }
+
     public long Sequence { get; init; }
 
     /// <summary>Maps a job as it is now.</summary>
@@ -55,6 +62,8 @@ public sealed record JobView
             Fraction = job.Fraction,
             BytesDone = job.BytesDone,
             BytesTotal = job.BytesTotal,
+            Step = job.Step,
+            SecondsLeft = job.TimeLeft is { } left ? (int)Math.Ceiling(left.TotalSeconds) : null,
             Sequence = job.Sequence,
         };
     }
@@ -97,11 +106,15 @@ public sealed record JobFailureView(JobFailureReason Reason)
 
     public string? OtherApp { get; init; }
 
+    /// <summary>The custom step that gave no file, which left the game unchanged; null for any other failure.</summary>
+    public StepFailure? Step { get; init; }
+
     /// <summary>Maps the failure a job ended with.</summary>
     /// <param name="failure">The failure with its details.</param>
     public static JobFailureView From(JobFailure failure)
     {
-        return new JobFailureView(failure.Reason)
+        // A window of an earlier version closes its connection over a reason it does not know, and passes over the step.
+        return new JobFailureView(failure.Step is null ? failure.Reason : JobFailureReason.InstallFailed)
         {
             Files = [.. failure.Files],
             Mismatches = [.. failure.Mismatches],
@@ -117,6 +130,7 @@ public sealed record JobFailureView(JobFailureReason Reason)
             AvailableBytes = failure.AvailableBytes,
             Location = failure.Location,
             OtherApp = failure.OtherApp,
+            Step = failure.Step,
         };
     }
 }

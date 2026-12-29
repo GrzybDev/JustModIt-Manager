@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Downloads;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
@@ -32,6 +33,7 @@ internal sealed record PreparedPackage(IReadOnlyList<InstallPart> Parts, Guid Re
 /// <param name="settings">Where new installs keep their backups.</param>
 /// <param name="policy">The app's rule for installs of several projects on one game.</param>
 /// <param name="markers">Keeps a replacement's removed install until the new one commits or it is put back.</param>
+/// <param name="steps">Makes the files of custom steps before an install.</param>
 /// <param name="downloadSlot">The single download slot that all jobs share.</param>
 /// <param name="time">The clock for waits.</param>
 /// <param name="logger">Logs what a job did besides its outcome.</param>
@@ -45,6 +47,7 @@ internal sealed partial class JobPipeline(
     ISettingsService settings,
     IInstallPolicy policy,
     ReplacementMarkers markers,
+    InstallSteps steps,
     SemaphoreSlim downloadSlot,
     TimeProvider time,
     ILogger logger,
@@ -165,6 +168,13 @@ internal sealed partial class JobPipeline(
         {
             var removed = await WhenSafeAsync(job, detected: true, canDefer: false, async current =>
             {
+                if (record.StepResults is not null)
+                {
+                    // While the installed release still has them: putting it back must not depend on a module that may not run by then.
+                    await steps.KeepInstalledAsync(record, await engine.LoadFilesAsync(record.Id, job.Token).ConfigureAwait(false), job.Token)
+                        .ConfigureAwait(false);
+                }
+
                 var prediction = await EnsureReplaceableAsync(job, record, package, current!).ConfigureAwait(false);
                 // Before anything is removed, so a stop before the new install commits leaves the start to put this one back.
                 await markers.SaveAsync(marker, job.Token).ConfigureAwait(false);
@@ -309,6 +319,11 @@ internal sealed partial class JobPipeline(
                 LogInUse(job.Game);
                 await Task.Delay(InUseRetryDelay, time, cancellationToken).ConfigureAwait(false);
             }
+            catch (StepsPendingException pending)
+            {
+                // The game is unchanged and may be played meanwhile, so the operation looks at it anew afterwards.
+                await steps.MakeAsync(job, pending, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 
@@ -436,7 +451,8 @@ internal sealed partial class JobPipeline(
         }
 
         // An add-on the site added since the state was made follows its author's default and is remembered nowhere.
-        var choices = InstallChoices.For(settings.Current.GetGame(game.Key), detail.Uuid, record, game.BuildId);
+        var choices = InstallChoices.For(settings.Current.GetGame(game.Key), detail.Uuid, record, game.BuildId,
+            retriesSteps: job.Origin == JobOrigin.User);
         var plan = selection.Plan(choices) ?? throw new JobFailedException(new JobFailure(JobFailureReason.NoPackage)
         {
             Unavailability = selection.Unavailable,
@@ -503,6 +519,7 @@ internal sealed partial class JobPipeline(
                 LaunchOptions = launchOptions,
                 NotConfirmedOnSite = confirming?.NotConfirmedOnSite ?? false,
                 AsksAboutOtherVersion = confirming is not null && !AcceptsOtherVersion(job, game!, confirming.ReleaseId),
+                StepFailures = job.Steps.Failures,
                 LeftOutBefore = previous is { LeftOutFeatures: { } leftOut } && previous.GameBuildId == game!.BuildId
                     && previous.Source?.ReleaseId == source?.ReleaseId
                         ? [.. leftOut.Where(feature => parts.All(part => part.FeatureKey != feature.Key))]
@@ -534,9 +551,8 @@ internal sealed partial class JobPipeline(
     private async Task<PreflightReport> EnsureReplaceableAsync(JobContext job, InstallRecord record, PreparedPackage package,
         InstalledGame game)
     {
-        var report = await engine.PredictReplacementAsync(record.Id,
-            new InstallRequest(game, package.Parts, BackupChoice.From(settings.Current), package.Source), job.InstallProgress, job.Token)
-            .ConfigureAwait(false);
+        var request = new InstallRequest(game, package.Parts, BackupChoice.From(settings.Current), package.Source) { StepFailures = job.Steps.Failures };
+        var report = await engine.PredictReplacementAsync(record.Id, request, job.InstallProgress, job.Token).ConfigureAwait(false);
         if (report.CanProceed)
         {
             if (UnconfirmedVersionIssue.Of(report.Warnings, package.NotConfirmedOnSite) is { } unconfirmed
@@ -548,10 +564,14 @@ internal sealed partial class JobPipeline(
             // An automatic update must not cost the player an add-on, so a new release whose add-on no longer fits waits for
             // the player, who may update without it.
             var installed = InstallChoices.FeaturesOf(record).Select(feature => feature.Key).ToHashSet(StringComparer.Ordinal);
-            return job is { Kind: JobKind.Update, Origin: JobOrigin.Automatic }
-                && report.LeftOut.Any(part => part.Part.FeatureKey is { } key && installed.Contains(key))
-                ? throw new JobFailedException(new JobFailure(JobFailureReason.NewReleaseIncompatible))
-                : report;
+            if (job is { Kind: JobKind.Update, Origin: JobOrigin.Automatic }
+                && report.LeftOut.FirstOrDefault(part => part.Part.FeatureKey is { } key && installed.Contains(key)) is { } lost)
+            {
+                throw new JobFailedException(lost.Step is null ? new JobFailure(JobFailureReason.NewReleaseIncompatible)
+                    : JobFailures.OfStep(job.Steps.Failures[lost.Part.PackagePath]));
+            }
+
+            return report.PendingSteps.Count == 0 ? report : throw new StepsPendingException(request, report.PendingSteps);
         }
 
         if (SafetyGate.IsOnlyInUse(report.Issues))

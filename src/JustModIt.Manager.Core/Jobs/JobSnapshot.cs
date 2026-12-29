@@ -42,7 +42,10 @@ public enum JobStage
     /// <summary>See <see cref="JobSnapshot.WaitReason"/>.</summary>
     Waiting,
 
-    /// <summary>Reading the project's current release from the site.</summary>
+    /// <summary>
+    /// Reading the project's current release from the site, or making files that the package's custom steps give, see
+    /// <see cref="JobSnapshot.Step"/>.
+    /// </summary>
     Preparing,
 
     Downloading,
@@ -86,6 +89,13 @@ public enum JobWaitReason
     Download,
 }
 
+/// <summary>The file a job makes with a custom step of its package, before it changes the game.</summary>
+/// <param name="File">The file's name.</param>
+/// <param name="Number">Its place among the files the job makes, from 1.</param>
+/// <param name="Count">How many files the job makes.</param>
+/// <param name="Title">The author's words for the step; null when the package gives none.</param>
+public sealed record StepProgress(string File, int Number, int Count, string? Title = null);
+
 /// <summary>A job as it is at one moment; every change publishes a new snapshot.</summary>
 public sealed record JobSnapshot
 {
@@ -117,14 +127,22 @@ public sealed record JobSnapshot
 
     public long? BytesTotal { get; init; }
 
+    /// <summary>The file the job makes; null while it makes none.</summary>
+    public StepProgress? Step { get; init; }
+
+    /// <summary>
+    /// How long making the files still takes, by the author's measurement until the job's own pace tells; null while it makes none.
+    /// </summary>
+    public TimeSpan? TimeLeft { get; init; }
+
     /// <summary>Grows with every snapshot of the job, so one that arrives late can be told apart and dropped.</summary>
     public long Sequence { get; init; }
 
-    /// <summary>Whether the stage, the wait and what it waits for are the same, so the two differ in progress at most.</summary>
+    /// <summary>Whether the stage, the wait, what it waits for and the file made are the same, so the two differ in progress at most.</summary>
     /// <param name="other">Another snapshot of the job.</param>
     public bool HasSameStep(JobSnapshot other)
     {
-        return Stage == other.Stage && WaitReason == other.WaitReason && RunningProcesses == other.RunningProcesses;
+        return Stage == other.Stage && WaitReason == other.WaitReason && RunningProcesses == other.RunningProcesses && Step == other.Step;
     }
 }
 

@@ -248,12 +248,13 @@ internal sealed class AgentCommands(
         return null;
     }
 
-    // Installs keep their packages, so putting a release back after a failed update or repair downloads nothing.
+    // Installs keep their packages and the files made for them, so putting a release back after a failed update or repair
+    // downloads and makes nothing.
     private async Task<Message?> ClearCacheAsync(CancellationToken cancellationToken)
     {
-        var installed = coordinator.Current.Games.SelectMany(game => game.Installs)
-            .SelectMany(install => install.Record.PackageFileIds).ToHashSet();
-        return await storage.ClearCacheAsync(installed, cancellationToken).ConfigureAwait(false)
+        var installed = coordinator.Current.Games.SelectMany(game => game.Installs).Select(install => install.Record).ToList();
+        return await storage.ClearCacheAsync(installed.SelectMany(record => record.PackageFileIds).ToHashSet(),
+            installed.SelectMany(record => record.StepResults ?? []).ToHashSet(), cancellationToken).ConfigureAwait(false)
             ? null
             : throw new RequestFailedException(ErrorCode.Failed, "A job is running.");
     }

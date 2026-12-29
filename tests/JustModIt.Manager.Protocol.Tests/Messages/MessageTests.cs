@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using JustModIt.Manager.Core.Automation;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -39,6 +40,11 @@ public sealed class MessageTests
         {
             KeptFiles = [new KeptFilesView(KeptReason.GameUpdatedSinceInstall, 1), new KeptFilesView(KeptReason.OriginalUnknown, 1)],
         },
+        new JobProgress([JobView.From(RunningJob with { Step = new StepProgress("intro.mp4", 2, 4), TimeLeft = TimeSpan.FromSeconds(118) })]),
+        new JobEnded(JobView.From(RunningJob), JobOutcome.Failed, JobFailureView.From(new JobFailure(JobFailureReason.StepNotRun)
+        {
+            Step = new StepFailure(StepProblem.OutOfMemory, "intro.mp4"),
+        })),
         new JobEnded(JobView.From(RunningJob), JobOutcome.Succeeded) { Forgotten = true },
         new JobEnded(JobView.From(RunningJob), JobOutcome.Succeeded) { RemovedLaunchOptions = ["-fileopenlog"] },
         new JobEnded(JobView.From(RunningJob), JobOutcome.Succeeded) { Warnings = [InstallWarningKind.OtherStore, InstallWarningKind.UnfinishedStoreDownload] },
@@ -157,7 +163,7 @@ public sealed class MessageTests
         new GetAppDataUsage(),
         new AppDataUsage(@"C:\Users\Example\AppData\Local\ExampleVendor\ExampleApp", 317_718_528, 224_395_264, 90_177_536, 3_355_443,
             @"C:\Users\Example\AppData\Local\ExampleVendor\ExampleApp\cache",
-            @"C:\Users\Example\AppData\Local\ExampleVendor\ExampleApp\logs"),
+            @"C:\Users\Example\AppData\Local\ExampleVendor\ExampleApp\logs", CustomSteps: 48_213_504),
         new GetAchievementTexts(Game),
         new AchievementTextsResult(new AchievementTexts
         {

@@ -469,6 +469,23 @@ public sealed class StateCoordinatorTests
     }
 
     [Fact]
+    public async Task Keeps_the_files_custom_steps_made_for_installs_and_drops_others_a_week_after_their_last_use()
+    {
+        await using var app = new CoordinatorHarness().WithGameAndProject();
+        var installed = await app.KeepResultAsync("installed film");
+        var stranger = await app.KeepResultAsync("film of a job that failed");
+        app.Library.Publish(Installed(), Installed(OtherGame));
+        app.Engine.Add(Record(OtherGame) with { StepResults = [installed.Sha256] });
+        app.Time.Advance(TimeSpan.FromDays(8));
+        await app.StartAsync();
+
+        await app.RunJobAsync(JobsHarness.Install());
+
+        await Eventually.HoldsAsync(() => !app.Results.Has(stranger), "the old file is removed");
+        app.Results.Has(installed).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Keeps_the_download_of_every_package_of_an_install_by_the_download_it_came_from()
     {
         await using var app = new CoordinatorHarness().WithGameAndProject();

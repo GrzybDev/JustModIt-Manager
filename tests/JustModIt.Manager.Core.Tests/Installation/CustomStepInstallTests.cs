@@ -242,7 +242,7 @@ public sealed class CustomStepInstallTests
 
     private static async Task MakeAsync(InstallHarness harness, StepsPendingException pending)
     {
-        using var steps = new InstallSteps(harness.Results, harness.Reader, NullLogger<InstallSteps>.Instance, new FakeModuleRunner());
+        using var steps = new InstallSteps(harness.Results, harness.Reader, harness.Time, NullLogger<InstallSteps>.Instance, new FakeModuleRunner());
         using var cancellation = new CancellationTokenSource();
         await steps.MakeAsync(new JobContext(new TestInstallJobRequest(TestProjects.Game, "Example Game", []), cancellation, (_, _) => { },
             TimeProvider.System), pending, Token);

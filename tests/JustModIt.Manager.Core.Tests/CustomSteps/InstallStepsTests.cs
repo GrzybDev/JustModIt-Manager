@@ -22,7 +22,7 @@ public sealed class InstallStepsTests : IDisposable
     public InstallStepsTests()
     {
         _results = new StepResults(_temp.Combine("steps"), TimeProvider.System);
-        _steps = new InstallSteps(_results, _packages, NullLogger<InstallSteps>.Instance, _runner);
+        _steps = new InstallSteps(_results, _packages, TimeProvider.System, NullLogger<InstallSteps>.Instance, _runner);
         _job = Job(JobOrigin.User);
     }
 
@@ -185,7 +185,7 @@ public sealed class InstallStepsTests : IDisposable
         var hash = new string('a', 64);
         var packages = new PackageReader { Supported = TestPackage.SupportedWithSteps.Append(PackageCapabilities.ForModule("join", hash)).ToHashSet() };
         List<string> copied = [];
-        using var steps = new InstallSteps(_results, packages, NullLogger<InstallSteps>.Instance, _runner, (module, _, _) =>
+        using var steps = new InstallSteps(_results, packages, TimeProvider.System, NullLogger<InstallSteps>.Instance, _runner, (module, _, _) =>
         {
             copied.AddRange(Directory.EnumerateFiles(_results.Root, "*", SearchOption.AllDirectories));
             throw new CatalogueException(CatalogueErrorReason.Offline, module.Id + " cannot be fetched.");

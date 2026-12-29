@@ -307,7 +307,7 @@ public sealed class SettingsTests
     {
         var folder = TestPaths.Rooted('C', "Users", "Example", "AppData", "Local", "ExampleVendor", "ExampleApp");
         var measured = new AppDataUsage(folder, 317_718_528, 224_395_264, 90_177_536, 3_355_443, Path.Join(folder, "cache"),
-            Path.Join(folder, "logs"));
+            Path.Join(folder, "logs"), CustomSteps: 104_857_600);
         var state = State();
         // As on Windows, the cache lies inside the data folder.
         using var ui = await OpenAsync(state, context => context with { ImageCacheDirectory = Path.Join(measured.DataFolder, "cache", "images") },
@@ -320,7 +320,7 @@ public sealed class SettingsTests
 
         Message? Clear()
         {
-            measured = measured with { Total = 4_194_304, Downloads = 0, ImagesAndCatalogue = 838_861 };
+            measured = measured with { Total = 4_194_304, Downloads = 0, ImagesAndCatalogue = 838_861, CustomSteps = 0 };
             return null;
         }
 
@@ -347,7 +347,7 @@ public sealed class SettingsTests
         await UiHarness.WaitUntilAsync(() => data.Downloads == "0\u00A0B");
 
         ui.Agent.Requests.OfType<ClearCache>().Should().ContainSingle();
-        data.ClearText.Should().Be("Pamięć podręczna została wyczyszczona. Zwolniono 299,2\u00A0MB.");
+        data.ClearText.Should().Be("Pamięć podręczna została wyczyszczona. Zwolniono 399,2\u00A0MB.");
         data.Usage.Should().Be("Folder danych aplikacji na dysku C: zajmuje 4,0\u00A0MB.");
     }
 

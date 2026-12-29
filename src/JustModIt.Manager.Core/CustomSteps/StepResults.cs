@@ -26,6 +26,26 @@ public sealed class StepResults(string directory, TimeProvider time, long maxByt
     /// <param name="content">The file's content, with a lower-case hash.</param>
     public bool Has(FileContent content) => new FileInfo(PathOf(content.Sha256)) is { Exists: true } file && file.Length == content.Size;
 
+    /// <summary>Whether a file is kept with the very bytes it should have; one that lost them is deleted.</summary>
+    /// <param name="content">The file's content, with a lower-case hash.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    public async Task<bool> HasWholeAsync(FileContent content, CancellationToken cancellationToken)
+    {
+        if (!Has(content))
+        {
+            return false;
+        }
+
+        if (FileHash.Matches(await FileHash.ComputeAsync(PathOf(content.Sha256), HashAlgorithmName.SHA256, null, cancellationToken)
+            .ConfigureAwait(false), content.Sha256))
+        {
+            return true;
+        }
+
+        Remove(content.Sha256);
+        return false;
+    }
+
     /// <summary>Opens a kept file for reading, which counts as its use.</summary>
     /// <param name="sha256">The file's hash in lower-case hex.</param>
     /// <exception cref="FileNotFoundException">The file is not kept any more.</exception>
@@ -90,14 +110,29 @@ public sealed class StepResults(string directory, TimeProvider time, long maxByt
     /// </summary>
     /// <param name="keep">The hashes that installs list, in lower-case hex.</param>
     /// <param name="cancellationToken">Stops between two files.</param>
-    public Task PruneAsync(IReadOnlySet<string> keep, CancellationToken cancellationToken) => Task.Run(() =>
+    public Task PruneAsync(IReadOnlySet<string> keep, CancellationToken cancellationToken) =>
+        DeleteAsync(keep, time.GetUtcNow().UtcDateTime - PackageDownloader.PartialLifetime, maxBytes, cancellationToken);
+
+    /// <summary>Deletes every file that no install lists, as the player asked, and the app's own modules, which it can download again.</summary>
+    /// <param name="keep">The hashes that installs list, in lower-case hex.</param>
+    /// <param name="cancellationToken">Stops between two files.</param>
+    public async Task ClearAsync(IReadOnlySet<string> keep, CancellationToken cancellationToken)
+    {
+        await DeleteAsync(keep, DateTime.MaxValue, long.MaxValue, cancellationToken).ConfigureAwait(false);
+        var modules = Path.Combine(directory, "modules");
+        foreach (var module in Directory.Exists(modules) ? Directory.EnumerateFiles(modules) : [])
+        {
+            AtomicFile.TryDelete(module);
+        }
+    }
+
+    private Task DeleteAsync(IReadOnlySet<string> keep, DateTime lastUse, long limit, CancellationToken cancellationToken) => Task.Run(() =>
     {
         if (!Directory.Exists(_directory))
         {
             return;
         }
 
-        var lastUse = time.GetUtcNow().UtcDateTime - PackageDownloader.PartialLifetime;
         var files = new DirectoryInfo(_directory).EnumerateFiles()
             .Select(file => (File: file, IsExpired: file.LastWriteTimeUtc < lastUse && !keep.Contains(file.Name)))
             .OrderByDescending(item => item.IsExpired).ThenBy(item => item.File.LastWriteTimeUtc).ToList();
@@ -105,7 +140,7 @@ public sealed class StepResults(string directory, TimeProvider time, long maxByt
         foreach (var (file, isExpired) in files)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (isExpired || bytes > maxBytes)
+            if (isExpired || bytes > limit)
             {
                 bytes -= file.Length;
                 AtomicFile.TryDelete(file.FullName);

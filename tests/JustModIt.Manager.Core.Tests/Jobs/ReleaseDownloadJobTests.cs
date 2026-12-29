@@ -96,7 +96,7 @@ public sealed class ReleaseDownloadJobTests
         jobs.PublishReleaseTwo(File(FileTwo) with { CopiedFrom = FileOne });
 
         (await jobs.RunAsync(JobsHarness.Install())).Outcome.Should().Be(JobOutcome.Succeeded);
-        (await jobs.Runner.ClearDownloadsAsync(new HashSet<Guid>(), JobsHarness.Token)).Should().BeTrue();
+        (await jobs.Runner.ClearAsync(new HashSet<Guid>(), new HashSet<string>(), JobsHarness.Token)).Should().BeTrue();
 
         jobs.Downloader.Cached.Keys.Should().Equal([FileOne], "the install that just finished needs it, which the list may not know of yet");
     }
@@ -114,7 +114,7 @@ public sealed class ReleaseDownloadJobTests
         jobs.Engine.Installs.Last().Parts.Single().PackagePath.Should().Be(jobs.Downloader.PathOf(FileOne));
         result.Installed!.Parts.Should().ContainSingle().Which.Should().Match<InstalledPart>(part =>
             part.ReleaseFileId == FileTwo.ToString("D") && part.CachedFileId == FileOne.ToString("D"));
-        (await jobs.Runner.ClearDownloadsAsync(new HashSet<Guid>(), JobsHarness.Token)).Should().BeTrue();
+        (await jobs.Runner.ClearAsync(new HashSet<Guid>(), new HashSet<string>(), JobsHarness.Token)).Should().BeTrue();
         jobs.Downloader.Cached.Keys.Should().Equal([FileOne]);
 
         await jobs.RunAsync(new RepairJobRequest(result.Installed));
