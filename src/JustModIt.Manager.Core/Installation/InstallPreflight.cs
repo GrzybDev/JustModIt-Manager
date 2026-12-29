@@ -67,7 +67,7 @@ internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, lo
     {
         var tracker = new ProgressTracker(progress, InstallStage.Checking, package.Steps.Count,
             InstallSimulation.BytesToHash(package.Steps));
-        var simulation = new InstallSimulation(game, tracker, baseline);
+        var simulation = new InstallSimulation(package, game, tracker, baseline);
         simulation.Reuse(knownHashes ?? new Dictionary<string, DiskHash>());
         var issues = knownIssues.ToList();
         var warnings = new List<InstallWarning>();

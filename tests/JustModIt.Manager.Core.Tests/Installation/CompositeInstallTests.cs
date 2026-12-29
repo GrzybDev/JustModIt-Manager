@@ -134,6 +134,22 @@ public sealed class CompositeInstallTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_add_on_patches_the_file_that_a_plain_base_copies()
+    {
+        var patch = await TestPatch.CreateAsync("Text"u8.ToArray(), "Text with voices"u8.ToArray());
+        var basePackage = _harness.Zip(new TestPackage().Entry("data/lang/text.txt", "Text"));
+        var addOn = _harness.ManifestPackage(new TestPackage().Patch("data/lang/text.txt", patch));
+
+        var result = await _harness.Engine.InstallAsync(_harness.Request(new InstallPart(basePackage), InstallHarness.AddOn(addOn)), null,
+            Token);
+
+        result.LeftOut.Should().BeEmpty();
+        _harness.ReadGameFile("data/lang/text.txt").Should().Be("Text with voices");
+        await _harness.UninstallAsync(result.Record.Id);
+        _harness.Snapshot().Should().BeEquivalentTo(_before);
+    }
+
+    [Fact]
     public async Task A_failure_in_a_later_package_undoes_the_earlier_ones()
     {
         var patch = await TestPatch.CreateAsync(InstallHarness.OriginalPak, InstallHarness.ChangedPak);

@@ -159,7 +159,7 @@ public sealed class PackageVersionTests : IAsyncDisposable
                 held => new SimulatedFile(held.GetProperty("size").GetInt64(), held.GetProperty("sha256").GetString(), DiskPath: null),
                 PathComparison.Comparer);
             await using var opened = await new PackageReader().OpenAsync(file, key, null, InstallHarness.Token);
-            var simulation = new InstallSimulation(game, new ProgressTracker(null, InstallStage.Checking, 0, 0), path => holds.GetValueOrDefault(path));
+            var simulation = new InstallSimulation(opened, game, new ProgressTracker(null, InstallStage.Checking, 0, 0), path => holds.GetValueOrDefault(path));
 
             await simulation.RunAsync(opened.Steps, InstallHarness.Token);
 

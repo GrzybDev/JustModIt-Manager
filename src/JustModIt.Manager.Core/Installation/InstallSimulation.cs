@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
 
@@ -9,6 +10,9 @@ namespace JustModIt.Manager.Core.Installation;
 /// <param name="DiskPath">The file on disk that holds the content; null for content the install writes.</param>
 internal sealed record SimulatedFile(long Size, string? Sha256, string? DiskPath)
 {
+    /// <summary>The step that writes the content; null for content on disk.</summary>
+    public PackageStep? WrittenBy { get; init; }
+
     /// <summary>The file on disk at a path; null when there is none.</summary>
     /// <param name="path">A full path.</param>
     public static SimulatedFile? OnDisk(string path)
@@ -49,10 +53,12 @@ internal sealed record DeclaredFile(RuntimeFile Declaration, string FullPath, st
 /// Plays a package's steps over the game folder without changing it, only hashing patch sources, so a wrong game version
 /// is found before any change together with every other problem.
 /// </summary>
+/// <param name="package">The package, whose copied files are hashed where it does not say their hashes.</param>
 /// <param name="game">The game folder.</param>
 /// <param name="progress">Counts steps and hashed bytes.</param>
 /// <param name="baseline">What a path holds before the install; the file on disk unless told otherwise.</param>
-internal sealed class InstallSimulation(GameFolder game, ProgressTracker progress, Func<string, SimulatedFile?>? baseline = null)
+internal sealed class InstallSimulation(IPackage package, GameFolder game, ProgressTracker progress,
+    Func<string, SimulatedFile?>? baseline = null)
 {
     private readonly Func<string, SimulatedFile?> _baseline = baseline ?? SimulatedFile.OnDisk;
 
@@ -254,7 +260,7 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
 
         Touch(target, step.Path);
         PlanParents(target);
-        _overlay[target] = new SimulatedFile(step.Size, step.Sha256, DiskPath: null);
+        _overlay[target] = new SimulatedFile(step.Size, step.Sha256, DiskPath: null) { WrittenBy = step };
         CopiedBytes += step.Size;
     }
 
@@ -480,9 +486,24 @@ internal sealed class InstallSimulation(GameFolder game, ProgressTracker progres
             return false;
         }
 
-        var actual = file.Sha256
-            ?? (file.DiskPath is { } disk ? await HashOnDiskAsync(disk, cancellationToken).ConfigureAwait(false) : null);
+        var actual = file switch
+        {
+            { Sha256: { } known } => known,
+            { DiskPath: { } disk } => await HashOnDiskAsync(disk, cancellationToken).ConfigureAwait(false),
+            // A plain archive says no hashes, and a later package may still change what it copies.
+            { WrittenBy: CopyStep copy } => await HashEntryAsync(copy.Entry, cancellationToken).ConfigureAwait(false),
+            _ => null,
+        };
         return actual is not null && FileHash.Matches(actual, sha256);
+    }
+
+    private async Task<string> HashEntryAsync(string entry, CancellationToken cancellationToken)
+    {
+        var content = await package.OpenEntryAsync(entry, cancellationToken).ConfigureAwait(false);
+        await using (content.ConfigureAwait(false))
+        {
+            return await FileHash.ComputeAsync(content, HashAlgorithmName.SHA256, progress.Bytes, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<string> HashOnDiskAsync(string path, CancellationToken cancellationToken)
