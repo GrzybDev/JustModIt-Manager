@@ -265,7 +265,7 @@ public sealed partial class ReviewViewModel
                 var file => file.Difference.ToString(),
             }), ("from", CreatorWording.GameIndexName(entry.File.RenameFrom ?? "")));
         row.EditNote = entry?.Choices.Contains(FileChoice.Patch) == true ? Strings.Creator_WholeFileNote : "";
-        List<FindingLine> lines = [.. findings.Select(Line)];
+        List<FindingLine> lines = [.. findings.Select(finding => Line(finding))];
         if (entry?.File.ExpectedFolder is { } expected)
         {
             lines.Add(new FindingLine(Text.Format(Strings.Creator_ExpectedFolder, ("folder", expected)), Tone.Warning));

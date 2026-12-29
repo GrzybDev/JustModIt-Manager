@@ -202,7 +202,7 @@ public sealed partial class ReviewViewModel
             ? Text.Format(Strings.Creator_RuntimeFromPreset, ("tool", rule.Name))
             : "";
         row.Reason = file.FromChoice ? Strings.Creator_RuntimeWhy : "";
-        List<FindingLine> lines = [.. findings.Select(Line)];
+        List<FindingLine> lines = [.. findings.Select(finding => Line(finding))];
         if (!lines.SequenceEqual(row.Findings))
         {
             row.Findings = lines;

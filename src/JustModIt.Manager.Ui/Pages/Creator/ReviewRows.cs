@@ -25,6 +25,7 @@ public sealed record FindingLine(string Text, Tone Tone, string? Acknowledgement
     {
         Tone.Danger => Theme.Icons.CircleX,
         Tone.Success => Theme.Icons.CircleCheck,
+        Tone.Neutral => Theme.Icons.Ellipsis,
         _ => Theme.Icons.TriangleAlert,
     };
 }

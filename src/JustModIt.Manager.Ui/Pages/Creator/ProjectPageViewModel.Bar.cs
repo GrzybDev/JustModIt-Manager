@@ -17,13 +17,18 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 /// <param name="IsPending">Under way, such as a comparison, which holds the build back without having failed.</param>
 public sealed record BeforeItem(string Text, bool IsMet, bool IsReminder = false, bool IsPending = false)
 {
+    /// <summary>The build does it itself, so it holds nothing back; its words say all.</summary>
+    public bool IsWork { get; init; }
+
     /// <summary>Gets the item done, e.g. by choosing a folder; null for an item it cannot do here.</summary>
     public IRelayCommand? Command { get; init; }
 
-    public bool IsMissing => !IsMet && !IsReminder && !IsPending;
+    public bool IsMissing => !IsMet && !IsReminder && !IsPending && !IsWork;
+
+    public bool IsTold => IsPending || IsWork;
 
     /// <summary>The item with how it stands, which only its icon shows, as a screen reader says it.</summary>
-    public string Spoken => JustModIt.Manager.Localization.Text.Format(Strings.Creator_BeforeItemState, ("item", Text),
+    public string Spoken => IsWork ? Text : JustModIt.Manager.Localization.Text.Format(Strings.Creator_BeforeItemState, ("item", Text),
         ("state", IsMet ? "Met" : IsMissing ? "Missing" : IsPending ? "Pending" : "Reminder"));
 }
 
@@ -174,6 +179,11 @@ public sealed partial class ProjectPageViewModel
             {
                 items.Add(new(Strings.Creator_BeforeRuntime, false, IsReminder: true));
             }
+        }
+
+        if (plans.All(each => each.CanBuild) && FilesToMake() is { } files)
+        {
+            items.Add(files);
         }
 
         if (!HasOutput)

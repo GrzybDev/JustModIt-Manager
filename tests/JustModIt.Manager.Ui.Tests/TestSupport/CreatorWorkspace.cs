@@ -1,5 +1,6 @@
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Protocol.Messages;
@@ -139,10 +140,12 @@ public sealed class CreatorWorkspace : IDisposable
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="creatorDirectory">The library's folder; null for the harness's own.</param>
-    public async Task<UiHarness> OpenAsync(AppStateView? state = null, IFileSystem? files = null, double width = 1280, double height = 800, string? creatorDirectory = null)
+    /// <param name="steps">Runs the modules of custom steps; null for a system without the sandbox.</param>
+    public async Task<UiHarness> OpenAsync(AppStateView? state = null, IFileSystem? files = null, double width = 1280, double height = 800, string? creatorDirectory = null,
+        IModuleRunner? steps = null)
     {
         var ui = new UiHarness(state ?? TestStates.Idle(creatorMode: true), Compose(files), width, height,
-            context: creatorDirectory is null ? null : context => context with { CreatorDirectory = creatorDirectory });
+            context: context => context with { CreatorDirectory = creatorDirectory ?? context.CreatorDirectory, Steps = steps });
         ui.Agent.Answer = Answer;
         ui.Shell.Navigator.Navigate(new CreatorRoute());
         await UiHarness.WaitUntilAsync(() => ui.Find<CreatorPage>().Any(page => page.IsEffectivelyVisible));

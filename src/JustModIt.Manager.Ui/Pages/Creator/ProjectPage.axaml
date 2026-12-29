@@ -103,8 +103,11 @@
 
       <StackPanel Grid.Row="2" Spacing="12" IsVisible="{Binding HasVersion}">
         <!-- A build's failure stands above the bar. -->
-        <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}"
-                    Title="{Binding Build.ProblemTitle}" Message="{Binding Build.ProblemText}" IsVisible="{Binding Build.HasProblem}" theme:Motion.Enter="True" />
+        <ScrollViewer x:Name="ProblemScroll" IsVisible="{Binding Build.HasProblem}">
+          <ui:Callout x:Name="BuildProblem" Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}"
+                      Title="{Binding Build.ProblemTitle}" Message="{Binding Build.ProblemText}" Content="{Binding Build.StepFailure}"
+                      ContentTemplate="{StaticResource StepLog}" IsVisible="{Binding Build.HasProblem}" theme:Motion.Enter="True" />
+        </ScrollViewer>
 
         <!-- The bar: what the build needs, where the packages go, the release's version and the build itself. -->
         <Border x:Name="BuildBar" Classes="buildBar">
@@ -140,7 +143,7 @@
                             <ui:Icon Data="{x:Static theme:Icons.X}" Width="14" Height="14" Classes="dangerText" IsVisible="{Binding IsMissing}" />
                             <ui:Icon Data="{x:Static theme:Icons.CircleHelp}" Width="14" Height="14" Foreground="{StaticResource InfoTextBrush}" IsVisible="{Binding IsReminder}" />
                             <ui:Icon Data="{x:Static theme:Icons.Ellipsis}" Width="14" Height="14" Foreground="{StaticResource InfoTextBrush}" IsVisible="{Binding IsPending}" />
-                            <TextBlock Classes="rowText" Classes.dangerText="{Binding IsMissing}" Classes.infoText="{Binding IsPending}" Text="{Binding Text}" VerticalAlignment="Center"
+                            <TextBlock Classes="rowText" Classes.dangerText="{Binding IsMissing}" Classes.infoText="{Binding IsTold}" Text="{Binding Text}" VerticalAlignment="Center"
                                        AutomationProperties.Name="{Binding Spoken}" />
                           </StackPanel>
                           <Button Classes="link" FontSize="13" Content="{Binding Text}" Command="{Binding Command}" AutomationProperties.Name="{Binding Spoken}"
@@ -213,10 +216,13 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </ScrollViewer>
-              <!-- Before the run knows its packages: the check, or the versions being told apart. -->
+              <!-- Before the run knows its packages: the check, the versions being told apart, or the custom steps' files being made. -->
               <StackPanel Spacing="4" IsVisible="{Binding !Build.HasRunRows}">
                 <ProgressBar Classes="thin" Maximum="100" Value="{Binding Build.Progress}" AutomationProperties.Name="{x:Static loc:Strings.Creator_BuildingTitle}" />
-                <TextBlock Classes="caption" Text="{Binding Build.Stage}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Classes="caption" Text="{Binding Build.Stage}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                  <TextBlock Grid.Column="1" Classes="caption" Text="{Binding Build.TimeLeft}" />
+                </Grid>
               </StackPanel>
             </StackPanel>
           </Panel>

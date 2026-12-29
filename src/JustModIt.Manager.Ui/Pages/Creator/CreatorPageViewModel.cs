@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Ui.Connection;
@@ -36,6 +38,8 @@ public sealed partial class CreatorPageViewModel : PageViewModel, IDisposable
         Log = services.Context.Loggers.CreateLogger<CreatorPageViewModel>();
         Library = new ProjectLibrary(services.Context.CreatorDirectory, services.Clock);
         Access = new LibraryAccess(services.Clock, fileSystem ?? PhysicalFileSystem.Instance);
+        Maker = new StepMaker(services.Context.Steps, GetModuleAsync, new StepResults(services.Context.CustomStepsDirectory, services.Clock), Library, services.Context.CreatorWorkDirectory,
+            services.Clock, fileSystem);
         Services.Agent.PropertyChanged += OnAgentChanged;
     }
 

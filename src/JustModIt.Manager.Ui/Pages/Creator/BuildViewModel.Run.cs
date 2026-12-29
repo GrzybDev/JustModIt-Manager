@@ -40,6 +40,8 @@ public sealed partial class RunRow(string name, string details) : ObservableObje
 // How far the run has got, which the bar shows while it builds: the package it is at and each package of the run.
 public sealed partial class BuildViewModel
 {
+    private bool _isMakingFiles;
+
     /// <summary>Which package of the run is being built, or that one is, for a run of one.</summary>
     [ObservableProperty]
     public partial string Heading { get; private set; } = "";
@@ -68,6 +70,10 @@ public sealed partial class BuildViewModel
     [ObservableProperty]
     public partial double Progress { get; private set; }
 
+    /// <summary>How far the making of custom steps' files is and how long the rest takes; empty during any other work.</summary>
+    [ObservableProperty]
+    public partial string TimeLeft { get; private set; } = "";
+
     /// <summary>The file being worked on, by its path in the game; empty while there is none.</summary>
     [ObservableProperty]
     public partial string FileLine { get; private set; } = "";
@@ -80,12 +86,15 @@ public sealed partial class BuildViewModel
         }
 
         var progress = run.Build;
+        _isMakingFiles = run.Making is not null;
         Heading = run.PackageCount > 1 ? Text.Format(Strings.Creator_BuildingOf, ("number", run.Package), ("count", run.PackageCount)) : Strings.Creator_BuildingTitle;
-        Progress = progress.BytesTotal > 0 ? 100.0 * progress.BytesDone / progress.BytesTotal : 0;
+        Progress = run.Making is { } making ? 100 * making.Fraction : progress.BytesTotal > 0 ? 100.0 * progress.BytesDone / progress.BytesTotal : 0;
         Percent = Formats.Percent(progress.BytesDone, progress.BytesTotal);
+        TimeLeft = run.Making is null ? "" : GameWording.Join([Formats.Percent((int)Math.Min(99, Progress)), GameWording.TimeLeft(run.Making.Left)]);
         Stage = GameWording.Join(
         [
             Text.Format(Strings.Creator_BuildStage, ("stage", progress.Stage.ToString())),
+            run.Making?.File ?? "",
             progress.FileNumber > 0 ? Text.Format(Strings.Creator_FileOf, ("number", progress.FileNumber), ("count", progress.FileCount)) : "",
             progress.BytesTotal > 0 ? Text.Format(Strings.GamePage_BytesOf, ("done", Formats.FileSize(progress.BytesDone)),
                 ("total", Formats.FileSize(progress.BytesTotal))) : "",

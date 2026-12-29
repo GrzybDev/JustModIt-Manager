@@ -61,6 +61,11 @@ public sealed partial class ProjectPageViewModel
             Build.Show();
         }
 
+        if (e.PropertyName == nameof(CreatorSession.Review))
+        {
+            _ = LookAtStepsAsync();
+        }
+
         ShowSession();
         ShowBar();
     }

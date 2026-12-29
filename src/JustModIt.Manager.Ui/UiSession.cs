@@ -1,4 +1,5 @@
 using Avalonia;
+using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Ui.Connection;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Diagnostics;
@@ -60,6 +61,7 @@ public sealed class UiSession : IDisposable
         Screens.Register(composition);
         context.Compose?.Invoke(composition);
 
+        _ = Task.Run(() => StepMaker.EmptyWorkFolder(context.CreatorWorkDirectory));
         var cache = images is null ? ImageCache.For(context) : null;
         var gameModeSteam = context.InGameMode ? steam ?? new RunningSteam(context.Loggers.CreateLogger<RunningSteam>()) : null;
         UiServices? services = null;

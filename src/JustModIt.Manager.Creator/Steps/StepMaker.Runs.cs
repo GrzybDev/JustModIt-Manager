@@ -118,6 +118,17 @@ public sealed partial class StepMaker
         }
     }
 
+    /// <summary>Deletes what the runs of an earlier window left, as the window starts and before any run of its own.</summary>
+    /// <param name="workDirectory">Where running steps work.</param>
+    public static void EmptyWorkFolder(string workDirectory)
+    {
+        if (Directory.Exists(workDirectory))
+        {
+            // Listed at once, so a run that starts meanwhile keeps its folder.
+            Array.ForEach(Directory.GetDirectories(workDirectory), DeleteWork);
+        }
+    }
+
     /// <summary>Deletes the folder of ended runs; what cannot be deleted goes at the next start of the window.</summary>
     /// <param name="folder">The folder.</param>
     internal static void DeleteWork(string folder)
@@ -232,7 +243,9 @@ public sealed partial class StepMaker
                 : await results.AddAsync(file.HostPath, content, cancellationToken).ConfigureAwait(false);
             if (content.Size == 0 || problem is not null)
             {
-                throw Failed(BuildFailure.StepFailed, work.Operation, outcome with { Problem = problem }, output.Path);
+                // The store of results refuses only programs this way.
+                throw Failed(problem == StepProblem.ModuleFailed ? BuildFailure.StepResultIsProgram : BuildFailure.StepFailed, work.Operation,
+                    outcome with { Problem = problem }, output.Path);
             }
 
             outputs[output.Name] = content;

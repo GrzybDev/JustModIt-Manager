@@ -16,7 +16,7 @@
             <Border Classes="stepRow" Classes.problem="{Binding HasProblem}" Padding="10,10,16,10">
               <StackPanel Spacing="10">
                 <!-- One line: the step's paths, under them a copy's size or a patch's originals, and the versions it runs on. -->
-                <Grid ColumnDefinitions="20,28,124,*,Auto,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="20,28,134,*,Auto,Auto" ColumnSpacing="12">
                   <Border Classes="grip" AutomationProperties.Name="{Binding DragName}" ToolTip.Tip="{x:Static loc:Strings.Creator_StepDragTip}"
                           VerticalAlignment="Center" Background="Transparent">
                     <ui:Icon Data="{x:Static theme:Icons.GripVertical}" Width="16" Height="16" Foreground="{StaticResource TextMutedBrush}" />
@@ -33,7 +33,14 @@
                   </Border>
                   <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
                     <TextBlock Classes="rowTitle" Text="{Binding Summary}" ToolTip.Tip="{Binding Summary}" />
-                    <TextBlock Classes="caption" Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <WrapPanel ItemSpacing="10">
+                      <TextBlock Classes="caption" Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <!-- Whether a custom step's files are made. -->
+                      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding MadeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <ui:Icon Data="{x:Static theme:Icons.Check}" Width="13" Height="13" Classes="successText" IsVisible="{Binding IsMade}" />
+                        <TextBlock Classes="caption" Classes.successText="{Binding IsMade}" Text="{Binding MadeText}" />
+                      </StackPanel>
+                    </WrapPanel>
                   </StackPanel>
                   <Border Grid.Column="4" Classes="kind" Classes.limited="{Binding IsLimited}" VerticalAlignment="Center" IsVisible="{Binding HasVersions}">
                     <TextBlock Text="{Binding VersionsText}" />
@@ -44,8 +51,8 @@
                   </Button>
                 </Grid>
                 <!-- The step's fields, opened by the pencil or by a problem, with the versions it runs on and its order. -->
-                <StackPanel Margin="196,0,0,0" Spacing="12" IsVisible="{Binding IsEditing}" theme:Motion.Enter="True">
-                  <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+                <StackPanel Margin="206,0,0,0" Spacing="12" IsVisible="{Binding IsEditing}" theme:Motion.Enter="True">
+                  <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" IsVisible="{Binding HasPaths}">
                     <StackPanel Spacing="4" Grid.ColumnSpan="{Binding HasSecond, Converter={x:Static creator:ReviewRows.SpanWhenAlone}}">
                       <TextBlock Classes="rowTitle" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{Binding FirstLabel}" />
                       <TextBox Text="{Binding First}" FontSize="14" AutomationProperties.Name="{Binding FirstLabel}"
@@ -97,7 +104,7 @@
                     </StackPanel>
                   </Grid>
                 </StackPanel>
-                <StackPanel Margin="196,0,0,0" IsVisible="{Binding HasFindings}">
+                <StackPanel Margin="206,0,0,0" IsVisible="{Binding HasFindings}">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                     <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}" />
                     <Button Grid.Column="1" Classes="outline small" VerticalAlignment="Bottom" Content="{Binding SuggestionText}"

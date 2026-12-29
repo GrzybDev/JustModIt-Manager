@@ -54,7 +54,8 @@ public sealed partial class ReviewViewModel
     [RelayCommand]
     private async Task ToSimpleAsync()
     {
-        if (IsAdvanced && await _page.Services.Dialogs.ShowAsync(new ConfirmDialogViewModel(Strings.Creator_ToSimpleTitle, Strings.Creator_ToSimple,
+        var losses = _session.Part.Steps.Any(step => step is CustomStep) ? $"{Strings.Creator_ToSimple} {Strings.Creator_ToSimpleCustom}" : Strings.Creator_ToSimple;
+        if (IsAdvanced && await _page.Services.Dialogs.ShowAsync(new ConfirmDialogViewModel(Strings.Creator_ToSimpleTitle, losses,
                 Strings.Creator_ToSimpleConfirm, Icons.Undo, DialogTone.Danger)
             {
                 ConfirmIcon = Icons.Undo,
@@ -181,6 +182,8 @@ public sealed partial class ReviewViewModel
     // The cells of the part shown, one per version.
     private IEnumerable<CellKey> PartCells() => _session.Cells.Where(cell => cell.Part == _session.Part.Name);
 
+    private IEnumerable<PackagePlan> PartPlans() => PartCells().Select(_session.ReviewOf).OfType<CreatorReview>().Select(review => review.Plan);
+
     // A row is kept by its place, so the fields open in a row follow the step that moves, goes or comes back.
     private void Reopen(int? from, int? to)
     {
@@ -209,23 +212,24 @@ public sealed partial class ReviewViewModel
         var findings = plan.Findings.Where(finding => finding.StepIndex is not null && !IsHosting(finding.Kind))
             .ToLookup(finding => finding.StepIndex!.Value);
         // What every version's plan makes of each step, e.g. the originals a patch meets on them.
-        var operations = PartCells().Select(_session.ReviewOf).OfType<CreatorReview>().SelectMany(each => each.Plan.Operations)
-            .Where(operation => operation.StepIndex is not null).ToLookup(operation => operation.StepIndex!.Value);
-        var own = plan.Operations.Where(operation => operation.StepIndex is not null).ToDictionary(operation => operation.StepIndex!.Value);
+        var operations = PartPlans().SelectMany(each => each.Operations).Where(operation => operation.StepIndex is not null).ToLookup(operation => operation.StepIndex!.Value);
+        var own = plan.Operations.Where(operation => operation.StepIndex is not null).ToLookup(operation => operation.StepIndex!.Value);
         _steps = [.. Enumerable.Range(0, part.Steps.Count).Select(i => _stepRows.GetValueOrDefault(StepKey(i)) ?? new StepRow(StepKey(i)))];
         ReviewRows.Remember(_stepRows, _steps);
         for (var i = 0; i < _steps.Count; i++)
         {
-            Fill(_steps[i], i, part.Steps, findings[i]);
+            Fill(_steps[i], i, part.Steps, plan, findings[i]);
             var row = _steps[i];
             var originals = operations[i].Where(operation => operation is { Kind: OperationKind.Patch, Original: not null })
                 .Select(operation => operation.Original!.Stamp.Size).Distinct().Count();
-            row.Detail = originals > 1 ? Text.Format(Strings.Creator_PatchVariants, ("count", originals))
-                : own.GetValueOrDefault(i) is { Kind: OperationKind.Copy, SourceFile: { } source } ? Formats.FileSize(source.Stamp.Size)
+            row.Detail = part.Steps[i] is CustomStep custom ? DetailOf(custom)
+                : originals > 1 ? Text.Format(Strings.Creator_PatchVariants, ("count", originals))
+                : own[i].FirstOrDefault() is { Kind: OperationKind.Copy, SourceFile: { } source } ? Formats.FileSize(source.Stamp.Size)
                 : "";
         }
 
         SyncSteps();
+        ShowMade();
     }
 
     // A long tail of copies and patches without problems folds under one line, past its first step; only a tail, so a row's
@@ -238,7 +242,7 @@ public sealed partial class ReviewViewModel
         MoreSteps = folded > 0 ? Text.Format(Strings.Creator_MoreSteps, ("count", folded)) : "";
     }
 
-    private void Fill(StepRow row, int index, ValueList<ProjectStep> steps, IEnumerable<PlanFinding> findings)
+    private void Fill(StepRow row, int index, ValueList<ProjectStep> steps, PackagePlan plan, IEnumerable<PlanFinding> findings)
     {
         row.Edited = null;
         var (kind, first, second) = steps[index] switch
@@ -247,6 +251,7 @@ public sealed partial class ReviewViewModel
             PatchFileStep patch => (OperationKind.Patch, patch.Source, patch.Path),
             RenameFileStep rename => (OperationKind.Rename, rename.From, rename.To),
             DeleteFileStep delete => (OperationKind.Delete, delete.Path, ""),
+            CustomStep custom => (OperationKind.Custom, NameOf(custom), ""),
             _ => throw new ArgumentOutOfRangeException(nameof(steps)),
         };
         var number = (index + 1).ToString(Text.Culture);
@@ -255,8 +260,9 @@ public sealed partial class ReviewViewModel
         (row.CanMoveUp, row.CanMoveDown) = (index > 0, index < steps.Count - 1);
         FillVersions(row, steps[index].Only);
         List<PlanFinding> found = [.. findings];
-        // The row says this one in words of its own, with the move that solves it.
-        List<FindingLine> lines = [.. found.Where(finding => finding.MoveBefore is null).Select(Line)];
+        // The row says one that a move solves in words of its own.
+        List<FindingLine> lines = steps[index] is CustomStep step ? LinesOf(step, plan, found)
+            : [.. found.Where(finding => finding.MoveBefore is null).Select(finding => Line(finding))];
         if (!lines.SequenceEqual(row.Findings))
         {
             row.Findings = lines;
@@ -317,13 +323,6 @@ public sealed partial class ReviewViewModel
 
     private void Edit(StepRow row)
     {
-        ProjectStep step = row.Kind switch
-        {
-            OperationKind.Copy => new CopyFileStep(row.First.Trim(), row.Second.Trim()),
-            OperationKind.Patch => new PatchFileStep(row.First.Trim(), row.Second.Trim()),
-            OperationKind.Rename => new RenameFileStep(row.First.Trim(), row.Second.Trim()),
-            _ => new DeleteFileStep(row.First.Trim()),
-        };
         var index = row.Index;
         var steps = _session.Part.Steps;
         if (index >= steps.Count)
@@ -331,6 +330,14 @@ public sealed partial class ReviewViewModel
             return;
         }
 
+        var step = row.Kind switch
+        {
+            OperationKind.Copy => new CopyFileStep(row.First.Trim(), row.Second.Trim()),
+            OperationKind.Patch => new PatchFileStep(row.First.Trim(), row.Second.Trim()),
+            OperationKind.Rename => new RenameFileStep(row.First.Trim(), row.Second.Trim()),
+            OperationKind.Custom => steps[index],
+            _ => new DeleteFileStep(row.First.Trim()),
+        };
         // Every version on is no limit, and a project of one version shows no pills, so its steps keep what they had.
         var edited = step with
         {

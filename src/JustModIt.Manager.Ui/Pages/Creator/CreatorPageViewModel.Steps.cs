@@ -1,0 +1,26 @@
+using Avalonia.Threading;
+using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Core.Jobs;
+using JustModIt.Manager.Creator.Steps;
+using JustModIt.Manager.Protocol.Messages;
+using JustModIt.Manager.Ui.Pages.Library;
+
+namespace JustModIt.Manager.Ui.Pages.Creator;
+
+// What the projects' custom steps run with: the app's own modules, which the agent keeps, and what makes the files.
+public sealed partial class CreatorPageViewModel
+{
+    /// <summary>Makes the files of custom steps.</summary>
+    internal StepMaker Maker { get; }
+
+    /// <summary>Asks the agent for one of the app's own modules, which it downloads when it is not on this computer.</summary>
+    /// <param name="id">The module's id.</param>
+    internal async Task<ModulePrepared> PrepareModuleAsync(string id) =>
+        await AgentRequests.AskQuietlyAsync(Agent, new PrepareModule(id)).ConfigureAwait(true) as ModulePrepared ?? new ModulePrepared(Failure: JobFailureReason.ServerError);
+
+    // The files are made on the thread pool, and the agent is asked from the window's.
+    private async Task<string> GetModuleAsync(string id, CancellationToken cancellationToken) =>
+        (await Dispatcher.UIThread.InvokeAsync(() => PrepareModuleAsync(id)).WaitAsync(cancellationToken).ConfigureAwait(false)).Path
+            ?? throw new CatalogueException(CatalogueErrorReason.ServerError, $"The agent could not give the module {id}.");
+}

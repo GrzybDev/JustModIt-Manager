@@ -70,6 +70,12 @@ public sealed record UiContext
     /// <summary>Where the package creator keeps its projects, which only this process reads and writes.</summary>
     public required string CreatorDirectory { get; init; }
 
+    /// <summary>What custom steps keep, where a test install finds the files the package creator made (<see cref="StepResults"/>).</summary>
+    public required string CustomStepsDirectory { get; init; }
+
+    /// <summary>Where the package creator's custom steps work, on the drive of <see cref="CustomStepsDirectory"/>.</summary>
+    public required string CreatorWorkDirectory { get; init; }
+
     /// <summary>
     /// The only hosts the window loads images from, the ones the site loads them from: each alone or with the path its
     /// images are under, e.g. <c>images.example.com/vi/</c>.

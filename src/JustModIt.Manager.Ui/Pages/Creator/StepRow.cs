@@ -47,6 +47,13 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
     [RelayCommand]
     private void ToggleEdit() => IsEditing = !IsEditing;
 
+    /// <summary>Whether a custom step's files are made; empty for the other steps and while a problem says more.</summary>
+    [ObservableProperty]
+    public partial string MadeText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool IsMade { get; set; }
+
     public string EditName => Text.Format(Strings.Creator_EditStep, ("number", Number));
 
     /// <summary>The step's paths on one line; a file that keeps its path is named once.</summary>
@@ -79,7 +86,7 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KindText), nameof(KindIcon), nameof(KindTone), nameof(FirstLabel), nameof(SecondLabel), nameof(HasSecond),
-        nameof(PicksAuthorFile), nameof(Summary))]
+        nameof(HasPaths), nameof(PicksAuthorFile), nameof(Summary))]
     public partial OperationKind Kind { get; set; }
 
     public string KindText => CreatorWording.Kind(Kind).Text;
@@ -106,7 +113,10 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
     [NotifyPropertyChangedFor(nameof(Summary))]
     public partial string Second { get; set; } = "";
 
-    public bool HasSecond => Kind != OperationKind.Delete;
+    /// <summary>The step's paths can be typed here; the files of a custom step are its results' own.</summary>
+    public bool HasPaths => Kind != OperationKind.Custom;
+
+    public bool HasSecond => Kind is not (OperationKind.Delete or OperationKind.Custom);
 
     /// <summary>The first path is the author's file, which a dialog can pick.</summary>
     public bool PicksAuthorFile => Kind is OperationKind.Copy or OperationKind.Patch;

@@ -1,0 +1,65 @@
+using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Creator.Steps;
+using JustModIt.Manager.Localization;
+using JustModIt.Manager.Ui.Pages.Library;
+
+namespace JustModIt.Manager.Ui.Pages.Creator;
+
+// The project's custom steps: which of their files are made.
+public sealed partial class ProjectPageViewModel
+{
+    private Dictionary<PlannedOperation, StepRecord> _made = [];
+    private int _looks;
+
+    /// <summary>What made an operation's files; null while they are still to be made.</summary>
+    /// <param name="operation">A custom operation of one of the project's plans.</param>
+    internal StepRecord? MadeOf(PlannedOperation operation) => _made.GetValueOrDefault(operation);
+
+    // A record is told by hashes of what each step runs, so the look runs off the UI thread, the newest one winning.
+    private async Task LookAtStepsAsync()
+    {
+        var look = ++_looks;
+        var record = Record;
+        List<PlannedOperation> operations = [.. CustomOperations()];
+        if (operations.Count == 0 && _made.Count == 0)
+        {
+            return;
+        }
+
+        var made = await Task.Run(() => operations.Select(operation => (Operation: operation, Row: StepMaker.Find(operation, record))).Where(found => found.Row is not null)
+            .DistinctBy(found => found.Operation).ToDictionary(found => found.Operation, found => found.Row!)).ConfigureAwait(true);
+        if (look == _looks)
+        {
+            _made = made;
+            Review.ShowMade();
+            ShowBar();
+        }
+    }
+
+    private IEnumerable<PlannedOperation> CustomOperations() =>
+        Cells.Select(cell => cell.Review?.Plan).OfType<PackagePlan>().SelectMany(plan => plan.Operations).Where(operation => operation.Item is not null);
+
+    // What a build makes first. Two versions that ship one film make it once, and the time is told once an earlier make of every file
+    // tells it, whatever its arguments were.
+    private BeforeItem? FilesToMake()
+    {
+        List<PlannedOperation> missing = [.. CustomOperations().Where(operation => MadeOf(operation) is null)
+            .DistinctBy(operation => (operation.Item!.Step, string.Join('|', operation.Item.Inputs.Select(input => input.File?.Stamp.Size))))];
+        if (missing.Count == 0)
+        {
+            return null;
+        }
+
+        List<StepCost> costs = [.. missing.Select(CostOf).OfType<StepCost>()];
+        var time = StepTime.Estimate(StepCost.Total(costs), Environment.ProcessorCount);
+        return new BeforeItem(Text.Format(Strings.Creator_BeforeResults, ("count", missing.Count), ("hasTime", costs.Count == missing.Count ? "true" : "false"),
+            ("time", GameWording.MakingTime(time))), false) { IsWork = true };
+    }
+
+    private StepCost? CostOf(PlannedOperation operation) =>
+        operation.Item!.Inputs.Select(input => input.File?.FullPath).FirstOrDefault() is { } original
+            && Record?.Steps?.FirstOrDefault(row => row.Files.Count > 0 && row.Files[0].Path == original) is { } earlier
+            ? StepCost.Of(earlier.Measured.CpuSeconds, operation.Item.Step.Runs.Select(run => run.ToModuleRun(run.Module))) : null;
+}

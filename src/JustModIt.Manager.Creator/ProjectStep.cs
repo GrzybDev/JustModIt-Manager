@@ -104,8 +104,12 @@ public sealed record CustomStep : ProjectStep
 public sealed record StepItem
 {
     internal const string InputPrefix = "in:";
-    internal const string PayloadPrefix = "pkg:";
-    internal const string OutputPrefix = "out:";
+
+    /// <summary>What the variables of the author's files and folders begin with.</summary>
+    public const string PayloadPrefix = "pkg:";
+
+    /// <summary>What the variables of the step's results begin with.</summary>
+    public const string OutputPrefix = "out:";
 
     /// <summary>
     /// Game paths, files or folders of the author and result paths, by the variable that names them, e.g. <c>in:video</c>; an empty

@@ -15,6 +15,9 @@ public sealed partial class ProjectPage : UserControl
     // Below this width the table and the bar keep too little room beside the panel, so the panel stands over them.
     private const double OverlayBelow = 1000;
 
+    // Below this height a step's log above the bar would push the bar out of the window, so the failure scrolls.
+    private const double ShortBelow = 700;
+
     private const string AnswerEach = "answerEach";
 
     // The buttons of a rule or a warning that go once they are pressed, each with the one that takes its press back.
@@ -31,7 +34,19 @@ public sealed partial class ProjectPage : UserControl
     public ProjectPage()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => Lay(e.NewSize.Width < OverlayBelow);
+        SizeChanged += (_, e) =>
+        {
+            Lay(e.NewSize.Width < OverlayBelow);
+            Classes.Set("short", e.NewSize.Height < ShortBelow);
+        };
+        // A step's log that unfolds in a short window comes into sight.
+        BuildProblem.SizeChanged += (_, e) =>
+        {
+            if (e.PreviousSize.Height > 0 && e.NewSize.Height > e.PreviousSize.Height)
+            {
+                ProblemScroll.ScrollToEnd();
+            }
+        };
         // A click on another cell picks it rather than closing the panel.
         LightDismiss.Connect(this, Aside, TabContent, () => _page is { IsPanelOpen: true, IsOverlay: true }, () => _page!.IsPanelOpen = false);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);

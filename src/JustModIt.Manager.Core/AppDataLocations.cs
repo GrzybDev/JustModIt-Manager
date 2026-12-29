@@ -39,6 +39,9 @@ public sealed class AppDataLocations
     /// <summary>What custom steps keep: the files they made for games, the app's own modules and the files of running steps.</summary>
     public string CustomStepsDirectory => Path.Combine(CacheDirectory, "steps");
 
+    /// <summary>Where the package creator's custom steps work, which the window empties as it starts.</summary>
+    public string CreatorWorkDirectory => Path.Combine(CacheDirectory, "creator");
+
     /// <summary>The copies of the program that an AppImage's windows run from, one per version, which are no data of the app.</summary>
     public string ProgramCopiesDirectory => Path.Combine(CacheDirectory, "program");
 

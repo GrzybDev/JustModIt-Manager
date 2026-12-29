@@ -152,8 +152,8 @@ public sealed class StepBuildTests : IDisposable
         }), stop.Token);
 
         await run.Should().ThrowAsync<OperationCanceledException>();
-        reports.Select(making => (making.File, making.Number, making.Count)).Should().Equal(("intro.mp4", 1, 2), ("ending.mp4", 2, 2));
-        reports.Select(making => making.Fraction).Should().BeInAscendingOrder();
+        reports.Select(making => (making.File, making.Number, making.Count)).Distinct().Should().Equal(("intro.mp4", 1, 2), ("ending.mp4", 2, 2));
+        reports.Select(making => making.Fraction).Should().BeInAscendingOrder().And.StartWith(0, "a file is named before its modules are compiled");
         Directory.EnumerateFiles(_shop.Steam.OutputDirectory).Should().BeEmpty();
 
         _shop.Runner.Works.Clear();

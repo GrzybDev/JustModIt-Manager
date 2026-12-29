@@ -37,6 +37,9 @@ public enum BuildFailure
     /// </summary>
     StepFailed,
 
+    /// <summary>A file that a custom step made is a program by its first bytes, whatever its name says.</summary>
+    StepResultIsProgram,
+
     /// <summary>A film cut into pieces has fewer frames than its original.</summary>
     FramesLost,
 
@@ -80,11 +83,11 @@ public sealed class PackageBuildException : Exception
     public string Log { get; init; } = string.Empty;
 
     /// <summary>The operation whose files could not be made.</summary>
-    internal PlannedOperation? Operation { get; init; }
+    public PlannedOperation? Operation { get; init; }
 
     /// <summary>The failure with the package of a project that it belongs to.</summary>
     /// <param name="part">The package's part; null when none is known.</param>
     /// <param name="versions">The versions of the game it serves.</param>
     internal PackageBuildException For(string? part, IEnumerable<BuildVersion> versions) =>
-        new(Failure, Paths) { Part = part, Versions = [.. versions.Select(version => version.Game.Key)], Problem = Problem, Log = Log };
+        new(Failure, Paths) { Part = part, Versions = [.. versions.Select(version => version.Game.Key)], Problem = Problem, Log = Log, Operation = Operation };
 }

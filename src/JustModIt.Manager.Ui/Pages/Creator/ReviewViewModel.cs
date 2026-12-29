@@ -131,7 +131,7 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         var excluded = review.Entries.Count(entry => entry.IsChangedByAuthor && entry.Choice == FileChoice.Skip);
         Counts = CreatorWording.Counts(plan.Operations, IsAdvanced, excluded);
         Problems = [.. plan.Findings.Where(finding => finding.OperationIndex is null && finding.RuntimeIndex is null && !IsHosting(finding.Kind)
-            && !IsMetadata(finding.Kind) && finding.Kind != FindingKind.RuntimeWithoutCode).Select(Line)];
+            && !IsMetadata(finding.Kind) && finding.Kind != FindingKind.RuntimeWithoutCode).Select(finding => Line(finding))];
         NoStoreList = comparison.Game.StoreFiles is null && plan.Operations.Any(operation => operation.Kind == OperationKind.Patch)
             ? Text.Format(Strings.Creator_NoStoreList, ("store", _page.GameStoreName), ("storeId", CheckStore))
             : "";
@@ -144,8 +144,9 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         IdenticalCount = Text.Format(Strings.Creator_IdenticalLeftOut, ("count", IdenticalFiles.Count));
     }
 
-    private static FindingLine Line(PlanFinding finding) =>
-        new(CreatorWording.Finding(finding), finding.Severity == FindingSeverity.Error ? Tone.Danger : finding.IsAcknowledged ? Tone.Success : Tone.Warning,
+    // A finding as a line beside what it is about, which may be a custom step.
+    private static FindingLine Line(PlanFinding finding, bool isStep = false) =>
+        new(CreatorWording.Finding(finding, isStep), finding.Severity == FindingSeverity.Error ? Tone.Danger : finding.IsAcknowledged ? Tone.Success : Tone.Warning,
             finding.AcknowledgementKey, finding.IsAcknowledged);
 
     /// <summary>Whether a finding stands among the rules rather than beside the operation or the package it is about.</summary>
@@ -153,7 +154,8 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
     internal static bool IsHosting(FindingKind kind) => kind is FindingKind.StoreLibrary or FindingKind.CircumventionFile
         or FindingKind.CopyOfGameFile or FindingKind.WholeGameExecutable or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
         or FindingKind.ThirdPartyTool or FindingKind.AddedLibrary or FindingKind.RuntimeCode
-        or FindingKind.RuntimeSettings or FindingKind.RuntimeSave or FindingKind.ChangedStoreFile || IsInformation(kind);
+        or FindingKind.RuntimeSettings or FindingKind.RuntimeSave or FindingKind.ChangedStoreFile
+        or FindingKind.StepResultIsProgram or FindingKind.StepModule || IsInformation(kind);
 
     /// <summary>Whether a finding among the rules only tells the author something, with nothing to fix, answer or accept.</summary>
     /// <param name="kind">The finding's kind.</param>

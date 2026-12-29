@@ -1,7 +1,9 @@
 using Avalonia.Media;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Building;
 using JustModIt.Manager.Creator.Comparison;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
@@ -47,6 +49,7 @@ internal static class CreatorWording
         OperationKind.Copy => (Strings.Creator_KindCopy, Icons.Copy, Tone.Neutral),
         OperationKind.Patch => (Strings.Creator_KindPatch, Icons.FileDiff, Tone.Neutral),
         OperationKind.Rename => (Strings.Creator_KindRename, Icons.FilePen, Tone.Neutral),
+        OperationKind.Custom => (Strings.Creator_KindCustom, Icons.WandSparkles, Tone.Neutral),
         _ => (Strings.Creator_KindDelete, Icons.FileX, Tone.Danger),
     };
 
@@ -58,10 +61,15 @@ internal static class CreatorWording
 
     /// <summary>A finding as a sentence beside what it is about.</summary>
     /// <param name="finding">The finding.</param>
-    /// <param name="tool">The tool's name, for a third-party tool.</param>
-    public static string Finding(PlanFinding finding, string tool = "")
+    /// <param name="isStep">It is about a custom step, which some sentences word otherwise.</param>
+    public static string Finding(PlanFinding finding, bool isStep = false)
     {
-        var sentence = Text.Format(Strings.Creator_Finding, Arguments(finding, tool));
+        if (finding.Kind == FindingKind.StepModuleTooLarge)
+        {
+            return Text.Format(Strings.Creator_ModuleProblem, ("problem", nameof(ModuleProblem.TooLarge)), ("file", GameIndexName(finding.Path!)), ("detail", ""));
+        }
+
+        var sentence = Text.Format(Strings.Creator_Finding, [.. Arguments(finding, ""), ("step", isStep ? "true" : "false")]);
         return finding.SuggestedPath is { } suggested
             ? Text.Format(Strings.Creator_FindingSuggestion, ("finding", sentence), ("path", suggested))
             : sentence;
@@ -113,20 +121,42 @@ internal static class CreatorWording
             && tool.Folders.Contains(segments[0], StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>What a custom step's modules wrote, folded.</summary>
+    /// <param name="isOwn">The module is the author's own rather than FFmpeg.</param>
+    /// <param name="log">What it wrote.</param>
+    public static StepLogView StepLog(bool isOwn, string log) => new(Text.Format(Strings.Creator_StepLog, ("own", isOwn ? "true" : "false")), log);
+
     /// <summary>The counts of a list of operations or steps, e.g. "8 operations · 1 rename · 6 copies".</summary>
     /// <param name="operations">The operations, in order.</param>
     /// <param name="advanced">Whether they are an advanced project's steps.</param>
     /// <param name="excluded">The files the author left out.</param>
-    public static string Counts(IReadOnlyList<PlannedOperation> operations, bool advanced, int excluded) =>
-        GameWording.Join(
+    public static string Counts(IReadOnlyList<PlannedOperation> operations, bool advanced, int excluded)
+    {
+        // A custom step has an operation for each of its results.
+        operations = advanced ? [.. operations.DistinctBy(operation => operation.StepIndex)] : operations;
+        return GameWording.Join(
         [
             Text.Format(advanced ? Strings.Creator_CountSteps : Strings.Creator_CountOperations, ("count", operations.Count)),
             Count(operations, OperationKind.Rename, Strings.Creator_CountRenames),
             Count(operations, OperationKind.Patch, Strings.Creator_CountPatches),
             Count(operations, OperationKind.Copy, Strings.Creator_CountCopies),
             Count(operations, OperationKind.Delete, Strings.Creator_CountDeletes),
+            Count(operations, OperationKind.Custom, Strings.Creator_CountCustom),
             excluded > 0 ? Text.Format(Strings.Creator_CountExcluded, ("count", excluded)) : "",
         ]);
+    }
+
+    /// <summary>Why a custom step gave no file, as sentences.</summary>
+    /// <param name="failed">The failure.</param>
+    /// <param name="file">The file it is about, as the author knows it.</param>
+    public static string StepFailure(PackageBuildException failed, string file) => failed.Failure != BuildFailure.StepFailed
+        ? Text.Format(Strings.Creator_BuildFailed, ("failure", failed.Failure.ToString()), ("files", failed.Paths.Count), ("file", file))
+        : Text.Format(Strings.Creator_TrialProblem, ("problem", failed.Problem switch
+            {
+                null => "NotWritten",
+                StepProblem.ResultDiffers => "Differs",
+                var problem => problem.ToString(),
+            }), ("name", failed.Operation?.Item?.Outputs.FirstOrDefault(output => output.Path == failed.Paths[0]) is { } output ? $"{{{StepItem.OutputPrefix}{output.Name}}}" : file));
 
     /// <summary>Items as a list within a sentence, e.g. "2, 3 and 5".</summary>
     /// <param name="items">At least one, in the order the sentence names them.</param>

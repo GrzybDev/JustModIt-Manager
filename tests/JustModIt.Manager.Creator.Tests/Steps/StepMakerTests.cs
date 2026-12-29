@@ -78,7 +78,7 @@ public sealed class StepMakerTests : IDisposable
     [InlineData("more memory", BuildFailure.StepFailed, StepProblem.OutOfMemory)]
     [InlineData("more room", BuildFailure.StepFailed, StepProblem.ModuleFailed)]
     [InlineData("no file", BuildFailure.StepFailed, null)]
-    [InlineData("a program", BuildFailure.StepFailed, StepProblem.ModuleFailed)]
+    [InlineData("a program", BuildFailure.StepResultIsProgram, StepProblem.ModuleFailed)]
     [InlineData("changed input", BuildFailure.FilesChanged, null)]
     [InlineData("lost frames", BuildFailure.FramesLost, null)]
     [InlineData("no sandbox", BuildFailure.StepsUnavailable, null)]
@@ -120,7 +120,7 @@ public sealed class StepMakerTests : IDisposable
 
         (failed.Failure, failed.Problem).Should().Be((failure, problem));
         failed.Paths.Should().Equal(how == "changed input" ? Path.Combine(version.Plan.GameDirectory, "Data", "intro.mp4") : "Data/intro.mp4");
-        failed.Log.Should().Be(failure is BuildFailure.StepFailed or BuildFailure.FramesLost ? "the module's log" : "");
+        failed.Log.Should().Be(failure is BuildFailure.StepFailed or BuildFailure.StepResultIsProgram or BuildFailure.FramesLost ? "the module's log" : "");
         (await _shop.Library.ReadBuildAsync(_id, Token))?.Steps.Should().BeNull();
         Directory.EnumerateFileSystemEntries(Directory.CreateDirectory(_shop.Work).FullName).Should().BeEmpty();
     }
@@ -135,7 +135,7 @@ public sealed class StepMakerTests : IDisposable
         var made = await _shop.Maker().MakeAsync(_id, version.Plan.Operations, new InlineProgress<StepMakingProgress>(progress => told.Add((_shop.Runner.Works.Count,
             _shop.Library.ReadBuildAsync(_id, Token).GetAwaiter().GetResult() is not null, progress.Fraction))), Token);
 
-        told.Should().Equal((1, false, 0.5), (2, true, 1));
+        told.Should().Equal((0, false, 0), (1, false, 0.5), (2, true, 1));
         made.Values.Should().ContainSingle().Which.Measured.CpuSeconds.Should().Be(2, "players count no frames");
         _shop.Runner.Works.Last().Jobs.Should().ContainSingle().Which.Inputs.Should().ContainSingle().Which.ModulePath.Should().Be("/in/video.mp4");
     }

@@ -14,6 +14,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
 
     public bool IsAvailable { get; set; } = true;
 
+    /// <summary>What every job's modules wrote.</summary>
+    public string Log { get; set; } = "the module's log";
+
     public ConcurrentQueue<ModuleWork> Works { get; } = new();
 
     /// <summary>What each job saw, by module path.</summary>
@@ -52,7 +55,7 @@ internal sealed class FakeModuleRunner : IModuleRunner
 
             progress?.Report(new ModuleProgress(index, 0.5));
             progress?.Report(new ModuleProgress(index, 1));
-            await finished(index, new ModuleOutcome(problem, "the module's log", CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
+            await finished(index, new ModuleOutcome(problem, Log, CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
         }
 
         OnEnd?.Invoke();

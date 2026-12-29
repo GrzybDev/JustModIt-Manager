@@ -25,6 +25,9 @@ public enum RuleKind
     /// <summary>A library the package adds, which is the author's own code or, when the author says so, a tool.</summary>
     Library,
 
+    /// <summary>A module of the author's that a custom step runs, which needs its licence and source.</summary>
+    Module,
+
     /// <summary>Worth knowing: it holds nothing back, and the author may leave its files out or put them in.</summary>
     Information,
 }
@@ -36,7 +39,7 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     public string Key { get; } = key;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsTool), nameof(IsLibrary), nameof(IsLibraryGroup), nameof(NeedsNotice),
+    [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsTool), nameof(IsLibrary), nameof(IsLibraryGroup), nameof(NeedsNotice), nameof(IsNamed),
         nameof(OffersNotice), nameof(CanRemoveNotice), nameof(HasActions), nameof(CanAnswerEach), nameof(IncludeText))]
     public partial RuleKind Kind { get; set; }
 
@@ -58,8 +61,8 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     [NotifyPropertyChangedFor(nameof(NeedsNotice), nameof(OffersNotice), nameof(CanRemoveNotice))]
     public partial bool HasNotice { get; set; }
 
-    /// <summary>The row asks for the tool's or the library's licence and source.</summary>
-    public bool NeedsNotice => IsTool || (IsLibrary && HasNotice);
+    /// <summary>The row asks for the licence and source of a tool, a module or a library.</summary>
+    public bool NeedsNotice => IsTool || Kind == RuleKind.Module || (IsLibrary && HasNotice);
 
     /// <summary>The author's own library, which may carry a licence and source once the author adds them.</summary>
     public bool OffersNotice => IsLibrary && !HasNotice && !IsGroup;
@@ -161,13 +164,16 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     [ObservableProperty]
     public partial IReadOnlyList<string> WriteNotes { get; set; } = [];
 
-    /// <summary>The library's game path, for a library's row.</summary>
+    /// <summary>The library's game path, or a module's path in the author's folder, for their rows.</summary>
     public string Path { get; set; } = "";
 
-    /// <summary>The library's file name as its notice takes it, which names the notice until the author names the tool.</summary>
+    /// <summary>The library's or module's file name as its notice takes it, which names the notice until the author names the tool.</summary>
     public string FileName => LibraryNotice.NameAfterFile(Path);
 
-    /// <summary>What the package's description calls the library.</summary>
+    /// <summary>The package's description calls it what the author likes, unlike a tool the rules know.</summary>
+    public bool IsNamed => !IsTool;
+
+    /// <summary>What the package's description calls the library or the module.</summary>
     [ObservableProperty]
     public partial string LibraryName { get; set; } = "";
 

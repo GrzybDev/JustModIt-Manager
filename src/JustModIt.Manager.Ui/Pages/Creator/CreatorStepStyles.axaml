@@ -1,0 +1,28 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator">
+  <!-- What a custom step's modules wrote. -->
+  <Style Selector="Border.stepLog">
+    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+    <Setter Property="Background" Value="#80030712" />
+  </Style>
+  <Style Selector="Border.stepLog > ScrollViewer">
+    <Setter Property="MaxHeight" Value="144" />
+  </Style>
+  <Style Selector="creator|ProjectPage.short ScrollViewer#ProblemScroll">
+    <Setter Property="MaxHeight" Value="172" />
+  </Style>
+  <Style Selector="creator|ProjectPage.short ScrollViewer#ProblemScroll Border.stepLog > ScrollViewer">
+    <Setter Property="MaxHeight" Value="72" />
+  </Style>
+  <Style Selector="Border.stepLog SelectableTextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="LineHeight" Value="18" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{StaticResource TextBodyBrush}" />
+  </Style>
+</Styles>

@@ -172,6 +172,14 @@ internal static class GameWording
     /// <summary>What a job is doing now, e.g. "Downloading".</summary>
     public static string Stage(JobView job) => Text.Format(Strings.Library_JobStage, ("stage", job.Stage.ToString()), ("kind", job.Kind.ToString()));
 
+    /// <summary>How long making files takes about, in whole minutes from one on, since more would promise more than an estimate knows.</summary>
+    /// <param name="estimate">The estimate.</param>
+    public static string MakingTime(TimeSpan estimate) => Formats.Duration(WholeMinutes(estimate));
+
+    /// <summary>How long making files still takes; empty while nothing tells it.</summary>
+    /// <param name="left">The estimate.</param>
+    public static string TimeLeft(TimeSpan? left) => left is { } known ? Formats.TimeRemaining(WholeMinutes(known)) : "";
+
     /// <summary>The share of a job done, rounded down; null while the job cannot tell.</summary>
     public static string? Percent(JobView job) => job.Fraction is { } fraction ? Formats.Percent((int)Math.Floor(fraction * 100)) : null;
 
@@ -179,4 +187,6 @@ internal static class GameWording
     public static string Join(IEnumerable<string> parts) =>
         parts.Where(part => part.Length > 0).Aggregate("", (line, part) =>
             line.Length == 0 ? part : Text.Format(Strings.Library_Joined, ("first", line), ("second", part)));
+
+    private static TimeSpan WholeMinutes(TimeSpan time) => time.TotalMinutes < 1 ? time : TimeSpan.FromMinutes(Math.Ceiling(time.TotalMinutes));
 }

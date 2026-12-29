@@ -277,6 +277,7 @@ public sealed partial class ProjectPageViewModel : PageViewModel
         Record = await _creator.Library.ReadBuildAsync(ProjectId, CancellationToken.None).ConfigureAwait(true);
         ShowSession();
         ShowBar();
+        await LookAtStepsAsync().ConfigureAwait(true);
         await Build.ShowRecordAsync(Record).ConfigureAwait(true);
         foreach (var cell in Cells)
         {

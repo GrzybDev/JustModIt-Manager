@@ -170,6 +170,8 @@ internal sealed record HostEnvironment
                 : null,
             ImageCacheDirectory = Locations.ImageCacheDirectory,
             CreatorDirectory = Locations.CreatorDirectory,
+            CustomStepsDirectory = Locations.CustomStepsDirectory,
+            CreatorWorkDirectory = Locations.CreatorWorkDirectory,
             ImageHosts = Product.ImageHosts.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             Codecs = OperatingSystem.IsWindows() ? new WindowsMediaCodecs() : OperatingSystem.IsLinux() ? new LinuxMediaCodecs() : null,
             SystemMotion = OperatingSystem.IsWindows() ? new WindowsSystemMotion()

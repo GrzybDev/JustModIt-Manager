@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Library;
@@ -89,6 +90,10 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
 
     public bool HasProblem => ProblemTitle.Length > 0;
 
+    /// <summary>What the custom step wrote that stopped the last build; null when no step stopped it.</summary>
+    [ObservableProperty]
+    public partial StepLogView? StepFailure { get; private set; }
+
     /// <summary>The files changed since the comparison, which runs again by itself before the next build.</summary>
     [ObservableProperty]
     public partial bool NeedsComparison { get; private set; }
@@ -161,7 +166,7 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
     {
         if (NeedsComparison)
         {
-            (NeedsComparison, ProblemTitle, ProblemText) = (false, "", "");
+            (NeedsComparison, ProblemTitle, ProblemText, StepFailure) = (false, "", "", null);
         }
     }
 
@@ -175,15 +180,16 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
         }
 
         Clear();
-        (ProblemTitle, ProblemText, NeedsComparison, _ran) = ("", "", false, false);
+        (ProblemTitle, ProblemText, StepFailure, NeedsComparison, _ran) = ("", "", null, false, false);
     }
 
     private async Task BuildAsync(string folder)
     {
         using var building = _building = new CancellationTokenSource();
-        (ProblemTitle, ProblemText, NeedsComparison, _ran) = ("", "", false, true);
+        (ProblemTitle, ProblemText, StepFailure, NeedsComparison, _ran) = ("", "", null, false, true);
         _onDisk = [];
-        (Stage, Percent, Progress, FileLine, Heading, RunRows, CurrentRow) = (Text.Format(Strings.Creator_BuildStage, ("stage", nameof(BuildStage.Checking))), "", 0, "", Strings.Creator_BuildingTitle, [], null);
+        (Stage, Percent, Progress, FileLine, TimeLeft, Heading, RunRows, CurrentRow) = (Text.Format(Strings.Creator_BuildStage, ("stage", nameof(BuildStage.Checking))), "", 0, "", "", Strings.Creator_BuildingTitle, [], null);
+        _isMakingFiles = false;
         State = PackageState.Building;
         var project = _session.Project;
         var done = 0;
@@ -211,7 +217,7 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
                     .Select(install => new ExistingInstall(install.Id, install.InstallDirectory))],
                 Site = _page.Creator.Agent.State.Catalogue.ReleaseFiles,
             };
-            var finished = await new ProjectBuilder(new XDelta3Patcher(), _page.Creator.Options, _page.Creator.Library, _page.Creator.Access, _page.Services.Clock, _page.Creator.FileSystem)
+            var finished = await new ProjectBuilder(new XDelta3Patcher(), _page.Creator.Options, _page.Creator.Library, _page.Creator.Access, _page.Services.Clock, _page.Creator.FileSystem, _page.Creator.Maker)
                 .BuildAsync(request, new LatestProgress<ProjectBuildProgress>(Show), building.Token)
                 .ConfigureAwait(true);
             if (finished.Count > 0)
@@ -229,7 +235,7 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException) when (building.IsCancellationRequested)
         {
-            Fail(Strings.Creator_BuildCancelledTitle, Text.Format(Strings.Creator_BuildCancelled, ("finished", done > 0 ? "true" : "false")));
+            Fail(Strings.Creator_BuildCancelledTitle, Text.Format(Strings.Creator_BuildCancelled, ("finished", done > 0 ? "true" : _isMakingFiles ? "making" : "false")));
         }
         catch (PackageBuildException failed)
         {
@@ -239,11 +245,14 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
             // A folder that does not answer is named as the author knows it, a file of the package by its path in the game.
             var text = Text.Format(Strings.Creator_BuildFailed, ("failure", failed.Failure.ToString()),
                 ("files", failed.Paths.Count), ("file", failed.Paths.Count == 0 ? ""
-                    : CreatorWording.Wrappable(failed.Failure == BuildFailure.FolderUnavailable ? failed.Paths[0] : InFolder(plan, failed.Paths[0]))));
+                    : CreatorWording.Wrappable(failed.Failure == BuildFailure.FolderUnavailable ? failed.Paths[0] : InFolder(plan, failed.Paths[0]))),
+                ("reason", failed is { Problem: StepProblem.ModuleFailed, Log.Length: > 0 } ? Strings.Creator_StepLogTells : CreatorWording.StepFailure(failed, "")));
             // A run of several packages says which one failed.
             Fail(Strings.Creator_BuildFailedTitle, failed.Part is { } part && plans.Count > 1
                 ? Text.Format(Strings.Creator_BlockedCell, ("part", part.Length > 0 ? part : Strings.Creator_PartBase), ("store", Stores(failed.Versions)), ("text", text))
                 : text);
+            StepFailure = failed is { Operation.Item: { } item, Log.Length: > 0 } ? CreatorWording.StepLog(item.Modules.Count > 0, failed.Log) : null;
+
             if (NeedsComparison)
             {
                 _ = _page.CheckAsync(anyway: true);

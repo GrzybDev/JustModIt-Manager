@@ -29,7 +29,7 @@ namespace JustModIt.Manager.Ui.Tests.TestSupport;
 /// </summary>
 public sealed class UiHarness : IDisposable
 {
-    private readonly string _ownCreatorDirectory;
+    private readonly string _ownFolder;
 
     public UiHarness(AppStateView? state = null, Action<UiComposition>? compose = null, double width = 1280, double height = 800,
         NavigationTarget? launch = null, Func<UiContext, UiContext>? context = null, Func<Message, Message?>? answer = null,
@@ -49,7 +49,7 @@ public sealed class UiHarness : IDisposable
         }
 
         var built = Context(compose, launch);
-        _ownCreatorDirectory = built.CreatorDirectory;
+        _ownFolder = Path.GetDirectoryName(built.CreatorDirectory)!;
         var used = context is null ? built : context(built);
         CreatorDirectory = used.CreatorDirectory;
         Session = UiSession.Create(Application.Current!, used, Agent, Images, Links, Clock, Pickers, Reports, Clipboard, Steam);
@@ -111,6 +111,7 @@ public sealed class UiHarness : IDisposable
     public static UiContext Context(Action<UiComposition>? compose = null, NavigationTarget? launch = null)
     {
         var links = new AppLinks("example-app");
+        var folder = Path.Combine(Path.GetTempPath(), "ExampleApp.UiTests", Guid.NewGuid().ToString("N"));
         return new UiContext
         {
             ProductName = "Example App",
@@ -127,7 +128,9 @@ public sealed class UiHarness : IDisposable
             Branding = new AppBranding(typeof(UiHarness).Assembly),
             Site = new CatalogueApiOptions(new Uri("https://api.example.com/"), new Uri("https://example.com/"), "ExampleApp", "0.1.0"),
             ImageCacheDirectory = Path.Combine(AppContext.BaseDirectory, "image-cache"),
-            CreatorDirectory = Path.Combine(Path.GetTempPath(), "ExampleApp.UiTests", Guid.NewGuid().ToString("N")),
+            CreatorDirectory = Path.Combine(folder, "creator"),
+            CustomStepsDirectory = Path.Combine(folder, "steps"),
+            CreatorWorkDirectory = Path.Combine(folder, "work"),
             ImageHosts = ["images.example.com"],
             Compose = compose,
             StartAgent = () => throw new InvalidOperationException("A test that starts the agent gives a context of its own."),
@@ -336,9 +339,9 @@ public sealed class UiHarness : IDisposable
         Settle();
         try
         {
-            if (Directory.Exists(_ownCreatorDirectory))
+            if (Directory.Exists(_ownFolder))
             {
-                Directory.Delete(_ownCreatorDirectory, recursive: true);
+                Directory.Delete(_ownFolder, recursive: true);
             }
         }
         // A save may be ending, and a folder left behind in the temporary folder harms no test.

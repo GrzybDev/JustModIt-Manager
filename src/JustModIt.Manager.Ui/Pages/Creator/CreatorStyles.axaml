@@ -23,6 +23,19 @@
       </StackPanel>
     </DataTemplate>
 
+    <!-- What a custom step's modules wrote, unfolded under its link. -->
+    <DataTemplate x:Key="StepLog" x:DataType="creator:StepLogView">
+      <StackPanel Spacing="8">
+        <Button Classes="link filesToggle" HorizontalAlignment="Left" Content="{Binding Title}" ui:ButtonAssist.Icon="{Binding ToggleIcon}"
+                AutomationProperties.Name="{Binding Title}" Command="{Binding ToggleCommand}" />
+        <Border Classes="stepLog" IsVisible="{Binding IsShown}" theme:Motion.Enter="True">
+          <ScrollViewer>
+            <SelectableTextBlock Text="{Binding Text}" AutomationProperties.Name="{Binding Title}" />
+          </ScrollViewer>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+
     <!-- What a tile that adds something holds: its icon, its name, a text when it has one and the arrow on. -->
     <ControlTheme x:Key="AddTile" TargetType="ui:TileContent">
       <Setter Property="Template">
@@ -289,6 +302,7 @@
   </Style>
 
   <StyleInclude Source="avares://JustModIt.Manager.Ui/Pages/Creator/CreatorDropStyles.axaml" />
+  <StyleInclude Source="avares://JustModIt.Manager.Ui/Pages/Creator/CreatorStepStyles.axaml" />
 
   <!-- A dialog's quieter parts: a note that explains rather than warns, and an empty state under its own title. -->
   <Style Selector="ui|Callout.note">

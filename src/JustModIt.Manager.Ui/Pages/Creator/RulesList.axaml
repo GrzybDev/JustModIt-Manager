@@ -117,7 +117,7 @@
                 <ColumnDefinition Width="*" MaxWidth="720" />
               </Grid.ColumnDefinitions>
               <StackPanel Spacing="12">
-                <StackPanel Spacing="6" IsVisible="{Binding IsLibrary}">
+                <StackPanel Spacing="6" IsVisible="{Binding IsNamed}">
                   <TextBlock Classes="rowTitle" FontSize="13" Foreground="{StaticResource TextEmphasisBrush}"
                              Text="{x:Static loc:Strings.Creator_LibraryName}" />
                   <TextBox Text="{Binding LibraryName}" FontSize="14" PlaceholderText="{Binding FileName}"
@@ -137,7 +137,7 @@
                 </StackPanel>
               </StackPanel>
             </Grid>
-            <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolHint}" IsVisible="{Binding !IsLibrary}" />
+            <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolHint}" IsVisible="{Binding IsTool}" />
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolPresetHint}" IsVisible="{Binding IsPreset}" />
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_LibraryHint}" IsVisible="{Binding IsLibrary}" />
             <Button Classes="link" FontSize="13" HorizontalAlignment="Left" IsVisible="{Binding CanRemoveNotice}"

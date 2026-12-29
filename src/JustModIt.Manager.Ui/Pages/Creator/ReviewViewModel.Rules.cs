@@ -251,6 +251,7 @@ public sealed partial class ReviewViewModel
         {
             FindingKind.ThirdPartyTool => RuleKind.Tool,
             FindingKind.AddedLibrary => RuleKind.Library,
+            FindingKind.StepModule => RuleKind.Module,
             var found when IsInformation(found) => RuleKind.Information,
             _ when finding.Severity == FindingSeverity.Error => RuleKind.Error,
             _ => RuleKind.Accept,
@@ -271,7 +272,8 @@ public sealed partial class ReviewViewModel
             : [.. carried.Paths.Where(path => !CreatorWording.IsInFolderOf(tool, carried, path))
                 .Select(path => new ToolFile(path, Text.Format(Strings.Creator_FileOfTool, ("file", path), ("tool", tool.Name))))];
         ShowMembers(row, [.. findings.DistinctBy(found => found.Path, PackagePath.Comparer)]);
-        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()), ("count", Math.Max(row.Members.Count, 1)), ("storeId", CheckStore));
+        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()), ("count", Math.Max(row.Members.Count, 1)), ("storeId", CheckStore),
+            ("step", findings.All(IsCustom) ? "true" : "false"));
         row.Tone = kind == RuleKind.Error ? Tone.Danger
             : kind == RuleKind.Information ? Tone.Info
             : blocks ? Tone.Warning
@@ -345,11 +347,14 @@ public sealed partial class ReviewViewModel
         row.Edited = row.IsTool
             ? edited => _session.Change(project => project.WithToolNotice(new ToolNotice(edited.ToolId, edited.License, edited.Source)))
             : edited => _session.Change(project => project.WithLibraryNotice(
-                new LibraryNotice(edited.Path, edited.License, edited.Source, edited.LibraryName, IsOwn: !edited.IsThirdParty)));
+                new LibraryNotice(edited.Path, edited.License, edited.Source, edited.LibraryName, IsOwn: edited.IsLibrary && !edited.IsThirdParty)));
     }
 
+    private bool IsCustom(PlanFinding finding) => finding.StepIndex is { } step && _session.Part.Steps.ElementAtOrDefault(step) is CustomStep;
+
+    // A custom step makes several files, which would all go with the one that a rule is about.
     private bool CanExclude(PlanFinding finding) =>
-        IsAdvanced ? finding.StepIndex is not null : RowOf(finding)?.Entry?.Choices.Contains(FileChoice.Skip) == true;
+        IsAdvanced ? finding.StepIndex is not null && !IsCustom(finding) : RowOf(finding)?.Entry?.Choices.Contains(FileChoice.Skip) == true;
 
     private OperationRow? RowOf(PlanFinding finding) =>
         finding.OperationIndex is { } index && _session.Review is { } review && index < review.Plan.Operations.Count

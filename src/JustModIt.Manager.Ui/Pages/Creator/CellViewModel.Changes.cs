@@ -198,7 +198,8 @@ public sealed partial class CellViewModel
         OnPropertyChanged(nameof(HasReview));
         Changes = _changed.Count == 0 || Review is not { } review ? []
             : [.. review.Plan.Operations.Select((operation, index) => (Operation: operation, Index: index))
-                .Where(planned => _changed.Contains(planned.Operation.Path))
+                .Where(planned => _changed.Contains(planned.Operation.Path) || (planned.Operation.Item is { } item
+                    && item.Payloads.Select(file => file.Path).Concat(item.Modules.Select(module => module.Module)).Any(_changed.Contains)))
                 .Select(planned =>
                 {
                     var row = new OperationRow(planned.Operation.Path);
