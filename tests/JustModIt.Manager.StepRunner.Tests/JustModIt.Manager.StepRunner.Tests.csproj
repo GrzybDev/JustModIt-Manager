@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\JustModIt.Manager.Platform.Windows\JustModIt.Manager.Platform.Windows.csproj" />
     <ProjectReference Include="..\..\src\JustModIt.Manager.StepRunner\JustModIt.Manager.StepRunner.csproj" />
   </ItemGroup>
 
@@ -22,6 +23,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\Eventually.cs" Link="Shared\Eventually.cs" />
+    <Compile Include="..\Shared\RepositoryFiles.cs" Link="Shared\RepositoryFiles.cs" />
     <Using Include="JustModIt.Manager.Tests" />
   </ItemGroup>
 

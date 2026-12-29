@@ -33,7 +33,8 @@ internal static class ShellHooks
 
     /// <summary>
     /// Removes the link scheme and autostart before the app is uninstalled, forgets the installation's id, so an install
-    /// later is another installation for the site, and takes out of Steam's folder what the app put there.
+    /// later is another installation for the site, deletes the profile of the step runner's sandbox, and takes out of Steam's
+    /// folder what the app put there.
     /// </summary>
     /// <param name="product">The app's build settings.</param>
     public static void Unregister(ProductSettings product)
@@ -43,6 +44,7 @@ internal static class ShellHooks
             ShellRegistration.Unregister(WindowsLinkRegistration.Instance,
                 AgentPlatform.WindowsRunEntry(environment.Identity, environment.Install.ExecutablePath), environment.Identity.Slug);
             AppRemoval.ForgetInstallation(environment.Locations);
+            AppContainerSandbox.DeleteProfile(environment.Identity.InstanceName);
         });
         Apply(product, environment => AppRemoval.RemoveSteamAdditions(environment.Identity, WindowsRegistry.Instance));
     }
