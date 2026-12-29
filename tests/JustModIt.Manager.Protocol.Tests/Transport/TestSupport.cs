@@ -77,6 +77,9 @@ internal sealed class TestHandler : IConnectionHandler
     public Func<PipeConnection, Message, CancellationToken, ValueTask<Message?>> OnRequest { get; init; } =
         (_, _, _) => ValueTask.FromResult<Message?>(null);
 
+    // Runs on the connection's reader, which waits for it.
+    public Action<Message> OnReceiving { get; init; } = _ => { };
+
     public Channel<PipeConnection> Connected { get; } = Channel.CreateUnbounded<PipeConnection>();
 
     public Channel<PipeConnection> Disconnected { get; } = Channel.CreateUnbounded<PipeConnection>();
@@ -91,7 +94,11 @@ internal sealed class TestHandler : IConnectionHandler
         CancellationToken cancellationToken) =>
         OnRequest(connection, request, cancellationToken);
 
-    public void OnEvent(PipeConnection connection, Message message) => Events.Writer.TryWrite(message);
+    public void OnEvent(PipeConnection connection, Message message)
+    {
+        OnReceiving(message);
+        Events.Writer.TryWrite(message);
+    }
 
     public void OnDisconnected(PipeConnection connection) => Disconnected.Writer.TryWrite(connection);
 }

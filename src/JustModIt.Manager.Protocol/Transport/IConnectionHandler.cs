@@ -30,7 +30,7 @@ public interface IConnectionHandler
     {
     }
 
-    /// <summary>Called once when the connection closes, from either side.</summary>
+    /// <summary>Called once when the connection closes, from either side; a closing peer's last events come before it.</summary>
     /// <param name="connection">The closed connection.</param>
     void OnDisconnected(PipeConnection connection)
     {

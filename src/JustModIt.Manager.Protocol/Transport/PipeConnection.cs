@@ -244,9 +244,21 @@ public sealed partial class PipeConnection : IAsyncDisposable
 
     private async Task WriteLoopAsync()
     {
-        await foreach (var payload in _outgoing.Reader.ReadAllAsync(_closing.Token).ConfigureAwait(false))
+        try
         {
-            await _writer.WriteAsync(payload, _closing.Token).ConfigureAwait(false);
+            await foreach (var payload in _outgoing.Reader.ReadAllAsync(_closing.Token).ConfigureAwait(false))
+            {
+                await _writer.WriteAsync(payload, _closing.Token).ConfigureAwait(false);
+            }
+        }
+        catch (IOException ex)
+        {
+            LogWriteEnded(ex, Peer.Role, Peer.ProcessId);
+
+            // The peer closed, and its last frames may still be in the pipe: the read loop takes them and then closes the
+            // connection. The limit is for a peer that takes no writes but holds the pipe open.
+            CompleteSending();
+            await Completion.WaitAsync(_drainTimeout).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 

@@ -266,6 +266,58 @@ public sealed class PipeConnectionTests
     }
 
     [Fact]
+    public async Task Last_event_of_a_closing_peer_arrives_though_a_write_to_it_failed_first()
+    {
+        using var writeFailed = new ManualResetEventSlim();
+        var logger = new ListLogger();
+        var handler = new TestHandler
+        {
+            OnReceiving = message =>
+            {
+                if (message is WindowActivity)
+                {
+                    writeFailed.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                }
+            },
+        };
+        await using var server = TestPipes.StartServer(_name, handler, logger: logger);
+        var client = await TestPipes.ConnectAsync(_name);
+        var accepted = await handler.Connected.NextAsync();
+
+        client.Post(new WindowActivity(false));
+        client.Post(new WindowRestarting());
+        await client.DisposeAsync();
+        accepted.Post(new BringToFront());
+        await logger.WaitForAsync(entry => entry.Message.StartsWith("Stopped writing", StringComparison.Ordinal));
+        writeFailed.Set();
+
+        await handler.Disconnected.NextAsync();
+        handler.Events.Reader.Count.Should().Be(2, "the disconnect comes after everything the peer sent");
+    }
+
+    [Fact]
+    public async Task Peer_that_takes_no_writes_but_neither_sends_nor_closes_is_let_go()
+    {
+        var handler = new TestHandler();
+        using var hello = new MemoryStream();
+        await new FrameWriter(hello).WriteAsync(
+            FrameCodec.Serialize(new EventFrame(TestPipes.UiHello), TestPipes.Options.MaxFrameLength),
+            TestContext.Current.CancellationToken);
+        await using var connection = await PipeConnection.HandshakeAsync(
+            new SilentPeer(hello.ToArray()),
+            TestPipes.AgentHello,
+            handler,
+            TestPipes.Options,
+            new ListLogger(),
+            TestContext.Current.CancellationToken);
+
+        connection.Start();
+        connection.Post(new BringToFront());
+
+        await handler.Disconnected.NextAsync();
+    }
+
+    [Fact]
     public async Task Stopping_the_server_fails_pending_requests_and_closes_clients()
     {
         var handler = new TestHandler
@@ -305,4 +357,21 @@ public sealed class PipeConnectionTests
     }
 
     private sealed record UnknownAnswer : Message;
+
+    // Takes writes only until its hello was read.
+    private sealed class SilentPeer(byte[] hello) : MemoryStream(hello)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (Position == Length)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return await base.ReadAsync(buffer, cancellationToken);
+        }
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Position == Length ? throw new IOException("The peer takes no writes.") : ValueTask.CompletedTask;
+    }
 }
