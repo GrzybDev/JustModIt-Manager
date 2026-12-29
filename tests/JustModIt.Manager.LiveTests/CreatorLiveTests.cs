@@ -216,7 +216,7 @@ public sealed class CreatorLiveTests : IDisposable
     private static async Task<FolderComparison> CompareAsync(LiveEngine engine, InstalledGame game, string author)
     {
         var comparer = new FolderComparer(Options);
-        var listed = await comparer.ListGameAsync(game.InstallDirectory, await engine.ExistingInstallsAsync(Token), Token);
+        var listed = await comparer.ListGameAsync(game.InstallDirectory, game.FileLists, await engine.ExistingInstallsAsync(Token), Token);
         return await comparer.CompareAsync(new ComparisonRequest(listed, author, []), progress: null, Token);
     }
 

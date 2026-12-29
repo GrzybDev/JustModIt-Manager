@@ -114,6 +114,30 @@ public sealed class SimplePlanTests : IDisposable
     }
 
     [Fact]
+    public async Task Tells_of_files_the_store_does_not_ship_and_holds_nothing_back()
+    {
+        _workspace.Shipped("game.exe", "program");
+        _workspace.Game("cache/frame", "made for this screen");
+        _workspace.Game("mods/tool.cfg", "the author's settings");
+        _workspace.Author("cache/frame", "the author's frame");
+        _workspace.Author("mods/tool.cfg", "the author's settings");
+
+        var review = await ReviewAsync(Part);
+        var included = await ReviewAsync(Part.WithChoice(Entry(review, "mods/tool.cfg"), FileChoice.Copy));
+
+        Entry(review, "cache/frame").Choices.Should().Equal(FileChoice.Copy, FileChoice.Runtime, FileChoice.Skip);
+        Entry(review, "mods/tool.cfg").Choices.Should().Equal(FileChoice.Skip, FileChoice.Copy);
+        review.Plan.Findings.Select(finding => (finding.Kind, finding.Path, finding.OperationIndex, finding.Size)).Should().Equal(
+            (FindingKind.NotFromStore, "cache/frame", 0, 18),
+            (FindingKind.LeftOutNotFromStore, "mods/tool.cfg", null, 21));
+        included.Plan.Operations.Select(operation => (operation.Kind, operation.Path, operation.Replaces)).Should().Equal(
+            (OperationKind.Copy, "cache/frame", null), (OperationKind.Copy, "mods/tool.cfg", null));
+        included.Plan.Findings.Select(finding => (finding.Kind, finding.Path)).Should().Equal(
+            (FindingKind.NotFromStore, "cache/frame"), (FindingKind.NotFromStore, "mods/tool.cfg"));
+        new[] { review, included }.Should().OnlyContain(each => each.Plan.CanBuild);
+    }
+
+    [Fact]
     public async Task Deletes_a_removed_file_only_once_the_author_confirms_it()
     {
         foreach (var name in new[] { "a", "b", "c" })
@@ -331,6 +355,25 @@ public sealed class SimplePlanTests : IDisposable
             after.RuntimeFiles.Select(file => (file.Path, file.Kind)).Should().Equal(before.RuntimeFiles.Select(file => (file.Path, file.Kind)));
             after.Findings.Select(finding => finding.Kind).Should().Equal(before.Findings.Select(finding => finding.Kind));
         }
+    }
+
+    [Fact]
+    public async Task A_copy_of_a_game_file_the_author_already_put_into_the_game_is_told_and_refused_once_it_goes_in()
+    {
+        string font = new('f', 4096);
+        _workspace.Shipped("fonts/latin.ttf", font);
+        _workspace.Game("fonts/polish.ttf", font);
+        _workspace.Author("fonts/latin.ttf", font);
+        _workspace.Author("fonts/polish.ttf", font);
+        _workspace.Author("readme.txt", "notes");
+
+        var review = await ReviewAsync(Part);
+        var included = await ReviewAsync(Part.WithChoice(Entry(review, "fonts/polish.ttf"), FileChoice.Copy));
+
+        review.Plan.Findings.Should().ContainSingle().Which.Should().Match<PlanFinding>(finding =>
+            finding.Kind == FindingKind.LeftOutNotFromStore && finding.Path == "fonts/polish.ttf");
+        included.Plan.Findings.Should().ContainSingle(finding => finding.BlocksBuild).Which.Should().Match<PlanFinding>(finding =>
+            finding.Kind == FindingKind.CopyOfGameFile && finding.RelatedPath == "fonts/latin.ttf");
     }
 
     [Fact]

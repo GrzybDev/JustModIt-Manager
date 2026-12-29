@@ -1,7 +1,9 @@
 using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Library;
+using JustModIt.Manager.Core.Library.StoreFiles;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Platform;
 
@@ -23,13 +25,15 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
 
     /// <summary>Lists a game folder off the calling thread, once however many packages are compared with it.</summary>
     /// <param name="gameDirectory">The game folder.</param>
+    /// <param name="fileLists">The lists of the store's files that a scan named for the game (<see cref="InstalledGame.FileLists"/>).</param>
     /// <param name="installs">Every install the app keeps a record of; one on the game refuses the listing.</param>
     /// <param name="cancellationToken">Stops the listing, or the wait for one that a drive holds up.</param>
     /// <exception cref="CreatorBlockedException">
     /// The folder is missing, the game holds an install, or another app manages files of it.
     /// </exception>
     /// <exception cref="TimeoutException">The folder's drive does not answer.</exception>
-    public Task<GameIndex> ListGameAsync(string gameDirectory, IReadOnlyList<ExistingInstall> installs, CancellationToken cancellationToken) =>
+    public Task<GameIndex> ListGameAsync(string gameDirectory, IReadOnlyList<string> fileLists, IReadOnlyList<ExistingInstall> installs,
+        CancellationToken cancellationToken) =>
         Task.Run(async () =>
         {
             if (!await FileChanges.FolderExistsAsync(_access, _fileSystem, gameDirectory, cancellationToken).ConfigureAwait(false))
@@ -39,7 +43,8 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
 
             var game = _fileSystem.GetCanonicalPath(gameDirectory);
             CreatorBlockedException.ThrowIfManaged(game, installs, _fileSystem, options);
-            return GameIndex.Build(_fileSystem, game, options.HiddenFolderName, cancellationToken);
+            return GameIndex.Build(_fileSystem, game, options.HiddenFolderName,
+                await ReadStoreFilesAsync(game, fileLists, cancellationToken).ConfigureAwait(false), cancellationToken);
         }, cancellationToken).WaitAsync(cancellationToken);
 
     /// <summary>Compares the author's folder with the game as listed, off the calling thread.</summary>
@@ -51,6 +56,20 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
         CancellationToken cancellationToken)
     {
         return Task.Run(() => CompareCoreAsync(request, progress, cancellationToken), cancellationToken).WaitAsync(cancellationToken);
+    }
+
+    // The lists may lie on another drive than the game, and one that does not answer leaves them as unknown as missing ones.
+    private async Task<StoreFileList?> ReadStoreFilesAsync(string game, IReadOnlyList<string> lists, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _access.ReadAsync(lists is [var first, ..] ? first : game, token => StoreFileList.ReadAsync(_fileSystem, game, lists, token),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
     }
 
     private async Task<FolderComparison> CompareCoreAsync(ComparisonRequest request, IProgress<CompareProgress>? progress,
@@ -84,7 +103,7 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
         var candidates = ListAuthorFiles(request, authorDirectory, cancellationToken);
         var copySearch = CopySearch.Plan(game, request.OtherVersions, candidates);
         var bytesTotal = candidates.Where(candidate => candidate.SameSize)
-                .Sum(candidate => _hashes.BytesToRead(candidate.FullPath, candidate.Stamp.Size) + _hashes.BytesToRead(candidate.Game!.FullPath, candidate.Stamp.Size))
+                .Sum(candidate => _hashes.BytesToRead(candidate.FullPath, candidate.Stamp.Size) + _hashes.BytesToRead(candidate.Local!.FullPath, candidate.Stamp.Size))
             + copySearch.BytesToHash(candidates, _hashes);
         var tracker = new Tracker(progress, candidates.Count, bytesTotal);
 
@@ -102,7 +121,8 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
         ValueList<ComparedFile> compared =
         [
             .. files.Select(file => Misplaced(copies.TryGetValue(file.Path, out var found)
-                    ? file with { CopyOf = found.CopyOf, RenameFrom = found.RenameFrom }
+                    // Players get a renamed game file from the package alone, also where this computer holds it already.
+                    ? file with { CopyOf = found.CopyOf, RenameFrom = found.RenameFrom, Difference = found.RenameFrom is null ? file.Difference : FileDifference.New }
                     : file, game))
                 .Concat(missing)
                 .OrderBy(file => file.Path, StringComparer.OrdinalIgnoreCase),
@@ -120,7 +140,7 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
             // A version's own folder may lie like that version; a path in the project's layout stays as it is.
             var path = game.Spell(game.Layout.ToPackage(authorPath));
             candidates.Add(new Candidate(path, authorPath, entry.FullPath, FileStamp.Of(entry),
-                game.TryGetFile(path, out var gameFile) ? gameFile : null));
+                game.TryGetFile(path, out var gameFile) ? gameFile : null, game.TryGetUnlisted(path, out var unlisted) ? unlisted : null));
         }
 
         candidates.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Path, right.Path));
@@ -137,12 +157,14 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
             Author = candidate.Stamp,
             Game = candidate.Game,
             Difference = candidate.Game is null ? FileDifference.New : FileDifference.Changed,
+            IsUnlisted = candidate is { Game: null, Unlisted: not null },
         };
-        if (candidate.SameSize
+        var isSame = candidate.SameSize
             && FileHash.Matches(await _hashes.HashAsync(candidate.FullPath, bytes, cancellationToken).ConfigureAwait(false),
-                await _hashes.HashAsync(candidate.Game!.FullPath, bytes, cancellationToken).ConfigureAwait(false)))
+                await _hashes.HashAsync(candidate.Local!.FullPath, bytes, cancellationToken).ConfigureAwait(false));
+        if (isSame && candidate.Game is { } shipped)
         {
-            return file with { Difference = FileDifference.Identical, CopyOf = candidate.Game.Path };
+            return file with { Difference = FileDifference.Identical, CopyOf = shipped.Path };
         }
 
         // Off the progress: it only takes what differs from this version, and the other version's comparison mostly hashed it already.
@@ -157,7 +179,7 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
             }
         }
 
-        return file;
+        return isSame ? file with { Difference = FileDifference.Identical } : file;
     }
 
     // A new file at the top of the author's folder whose name the game keeps in one folder only was most likely meant
@@ -191,9 +213,13 @@ public sealed class FolderComparer(CreatorOptions options, IFileSystem? fileSyst
     /// <param name="FullPath">The author's file on disk.</param>
     /// <param name="Stamp">The author's file as listed.</param>
     /// <param name="Game">The game's file at <paramref name="Path"/>; null when the game has none.</param>
-    internal sealed record Candidate(string Path, string AuthorPath, string FullPath, FileStamp Stamp, GameFile? Game)
+    /// <param name="Unlisted">The file at <paramref name="Path"/> that the store does not ship; null for none.</param>
+    internal sealed record Candidate(string Path, string AuthorPath, string FullPath, FileStamp Stamp, GameFile? Game, GameFile? Unlisted)
     {
-        public bool SameSize => Game?.Stamp.Size == Stamp.Size;
+        /// <summary>The file at the path on this computer, whoever put it there.</summary>
+        public GameFile? Local => Game ?? Unlisted;
+
+        public bool SameSize => Local?.Stamp.Size == Stamp.Size;
     }
 
     /// <summary>Reports a comparison's progress, with the bytes hashed counted across its stages.</summary>

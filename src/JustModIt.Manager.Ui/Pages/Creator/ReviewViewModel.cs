@@ -122,7 +122,7 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         Counts = CreatorWording.Counts(plan.Operations, IsAdvanced, excluded);
         Problems = [.. plan.Findings.Where(finding => finding.OperationIndex is null && finding.RuntimeIndex is null && !IsHosting(finding.Kind)
             && !IsMetadata(finding.Kind) && finding.Kind != FindingKind.RuntimeWithoutCode).Select(Line)];
-        List<string> identical = [.. review.Entries.Where(entry => entry.File.Difference == FileDifference.Identical).Select(entry => entry.File.Path)];
+        List<string> identical = [.. review.Entries.Where(entry => entry is { File.Difference: FileDifference.Identical, Choice: FileChoice.Skip }).Select(entry => entry.File.Path)];
         if (!identical.SequenceEqual(IdenticalFiles, StringComparer.Ordinal))
         {
             IdenticalFiles = identical;
@@ -135,12 +135,16 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         new(CreatorWording.Finding(finding), finding.Severity == FindingSeverity.Error ? Tone.Danger : finding.IsAcknowledged ? Tone.Success : Tone.Warning,
             finding.AcknowledgementKey, finding.IsAcknowledged);
 
-    /// <summary>Whether a finding is the site's hosting rule rather than a problem of the plan itself.</summary>
+    /// <summary>Whether a finding stands among the site's hosting rules rather than beside the operation or the package it is about.</summary>
     /// <param name="kind">The finding's kind.</param>
     internal static bool IsHosting(FindingKind kind) => kind is FindingKind.StoreLibrary or FindingKind.CircumventionFile
         or FindingKind.CopyOfGameFile or FindingKind.WholeGameExecutable or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
         or FindingKind.ThirdPartyTool or FindingKind.AddedLibrary or FindingKind.RuntimeCode
-        or FindingKind.RuntimeSettings or FindingKind.RuntimeSave;
+        or FindingKind.RuntimeSettings or FindingKind.RuntimeSave || IsInformation(kind);
+
+    /// <summary>Whether a finding among the rules only tells the author something, with nothing to fix, answer or accept.</summary>
+    /// <param name="kind">The finding's kind.</param>
+    internal static bool IsInformation(FindingKind kind) => kind is FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore;
 
     /// <summary>Whether a finding is about the package's metadata, which its last step asks for.</summary>
     /// <param name="kind">The finding's kind.</param>

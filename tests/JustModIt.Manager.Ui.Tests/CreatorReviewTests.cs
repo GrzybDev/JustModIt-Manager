@@ -4,6 +4,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
@@ -59,6 +60,7 @@ public sealed class CreatorReviewTests : IDisposable
             ("7", Strings.Creator_KindPatch, "data/strings.bin"),
             ("8", Strings.Creator_KindCopy, "dx11/lantern_loc.dll"));
         rows[0].FromName.Should().Be("lantern_loc.dll");
+        rows[0].EditText.Should().Contain("lantern_loc.dll", "a rename says which game file it takes");
         rows[7].Reason.Should().Be(Text.Format(Strings.Creator_Why, ("reason", nameof(OperationReason.OriginalRenamedAway)),
             ("name", "lantern_loc.dll"), ("from", ""), ("number", 1)));
         review.Operations.OfType<OperationGroup>().Should().ContainSingle().Which.Folder.Should().Be("data/pl");
@@ -156,6 +158,133 @@ public sealed class CreatorReviewTests : IDisposable
         ui.Click(ui.Button(Strings.Creator_UndoAccept, review.AcceptedRules.Single(rule => rule.Path == "text/chapter2.txt")));
         await UiHarness.WaitUntilAsync(() => !page.CanBuild && review.OpenRules.Count(rule => rule.IsAccept) == 1);
         page.Session.Project.Acknowledged.Should().HaveCount(3);
+    }
+
+    [AvaloniaFact]
+    public async Task Files_the_store_does_not_ship_are_told_without_a_question_and_go_in_or_out_at_once()
+    {
+        string[] frames = ["cache/024/236/llu", "cache/034/143/llu", "cache/079/071/llu"];
+        foreach (var frame in frames)
+        {
+            _work.Game(frame, "a frame of this computer's screen");
+            _work.Author(frame, $"the author's {frame}");
+        }
+
+        string[] mods = ["mods/loader.cfg", "mods/voices.pak"];
+        foreach (var mod in mods)
+        {
+            _work.Game(mod, mod);
+            _work.Author(mod, mod);
+        }
+
+        _work.ListFiles([.. frames, .. mods]);
+        using var ui = await OpenAsync();
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Session!.Review is not null);
+        page.Description.Version = "1.0";
+        await UiHarness.WaitUntilAsync(() => page.CanBuild);
+        var review = page.Review;
+
+        review.OpenRules.Select(rule => (rule.Kind, rule.Tone, rule.Members.Count)).Should().Equal(
+            (RuleKind.Library, Tone.Neutral, 0), (RuleKind.Information, Tone.Info, 3), (RuleKind.Information, Tone.Info, 2));
+        var (carried, leftOut) = (review.OpenRules[1], review.OpenRules[2]);
+        (carried.Title, leftOut.Title).Should().Be(("3 pliki nie pochodzą ze sklepu Steam", "2 pliki są już w grze, ale nie pochodzą ze sklepu Steam"));
+        review.RulesMet.Should().BeTrue();
+        page.Cell!.Brief.Label.Should().Be(Text.Format(Strings.Creator_CellState, ("state", "Decisions"), ("count", 1)), "only the added library is a decision");
+        carried.Files!.AreShown = true;
+        await ui.RenderBothAsync("creator-rule-not-from-store", () => ui.Button(Strings.Creator_ExcludeAll, carried).BringIntoView());
+        await ui.RenderBothAsync("creator-rule-left-out-not-from-store", () => ui.Button(Strings.Creator_IncludeAll, leftOut).BringIntoView());
+        ui.Unnamed().Should().BeEmpty();
+
+        ui.Button(Strings.Creator_IncludeAll, leftOut).BringIntoView();
+        ui.Click(ui.Button(Strings.Creator_IncludeAll, leftOut));
+        await UiHarness.WaitUntilAsync(() => carried.Members.Count == 5 && !review.OpenRules.Contains(leftOut) && page.CanBuild);
+        page.Session!.Part.Choices.Should().BeEquivalentTo(mods.Select(mod => KeyValuePair.Create(mod, FileChoice.Copy)));
+
+        Tap(ui, ui.Button(Strings.Creator_AnswerEachFile, carried));
+        await UiHarness.WaitUntilAsync(() => review.OpenRules.Count(rule => rule.Kind == RuleKind.Information) == 5);
+        Tap(ui, ui.Button(Strings.Creator_Exclude, review.OpenRules.Single(rule => rule.Path == mods[0])));
+        await UiHarness.WaitUntilAsync(() => review.OpenRules.Any(rule => rule.CanInclude));
+        var single = review.OpenRules.Single(rule => rule.CanInclude);
+        (single.Title, single.IncludeText, page.CanBuild).Should().Be(("mods/loader.cfg jest już w grze, ale nie pochodzi ze sklepu Steam", Strings.Creator_Include, true));
+        await ui.RenderBothAsync("creator-rule-left-out-single", () => ui.Button(Strings.Creator_Include, single).BringIntoView());
+        Tap(ui, ui.Button(Strings.Creator_Exclude, review.OpenRules.Single(rule => rule.Path == frames[0])));
+        await UiHarness.WaitUntilAsync(() => review.OpenRules.All(rule => rule.Path != frames[0]));
+        page.Session.Review!.Plan.Operations.Select(operation => operation.Path).Should().Contain([frames[1], frames[2], mods[1]])
+            .And.NotContain([frames[0], mods[0]]);
+    }
+
+    [AvaloniaFact]
+    public async Task The_keyboard_stays_at_the_files_that_go_in_and_out_of_the_package()
+    {
+        string[] files = ["cache/024/llu", "cache/034/llu", "mods/loader.cfg", "mods/voices.pak"];
+        foreach (var file in files)
+        {
+            _work.Game(file, file);
+            _work.Author(file, file.StartsWith("mods", StringComparison.Ordinal) ? file : $"the author's {file}");
+        }
+
+        _work.ListFiles(files);
+        using var ui = await OpenAsync();
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Session!.Review is not null);
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        async Task PressAsync(string button, string path, string next, string nextPath)
+        {
+            ui.Button(button, page.Review.OpenRules.Single(rule => rule.Path == path)).Focus(NavigationMethod.Tab);
+            ui.Press(Key.Enter);
+            await UiHarness.WaitUntilAsync(() => (Focused(ui), FocusedRow(ui)?.Path) == (next, nextPath), () => $"the focus is on {Focused(ui)} of {FocusedRow(ui)?.Path}");
+        }
+
+        await PressAsync(Strings.Creator_IncludeAll, files[2], Strings.Creator_ExcludeAll, files[0]);
+        await PressAsync(Strings.Creator_AnswerEachFile, files[0], Strings.Creator_Exclude, files[0]);
+        await PressAsync(Strings.Creator_Exclude, files[2], Strings.Creator_Include, files[2]);
+        await PressAsync(Strings.Creator_Exclude, files[0], Strings.Creator_Exclude, files[1]);
+    }
+
+    [AvaloniaFact]
+    public async Task Long_answers_wrap_in_the_panel_beside_a_table()
+    {
+        string[] mods = ["mods/loader.cfg", "mods/voices.pak"];
+        foreach (var mod in mods)
+        {
+            _work.Game(mod, "the mod's own");
+            _work.Author(mod, mod);
+        }
+
+        _work.ListFiles(mods);
+        var gog = _work.CopyOfLantern(new GameKey(StoreId.Gog, "1205100"));
+        using var ui = await OpenAsync();
+        ui.Agent.Answer = request => request is GetDetectedGames ? new DetectedGames([.. _work.Detected, gog]) : null;
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.AuthorFolder, "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.HasOffer);
+        page.AddOfferCommand.Execute(null);
+        await UiHarness.WaitUntilAsync(() => page.IsTable && page.Cells.All(cell => cell.Review is not null));
+        ui.Click(ui.Button(page.Cells[0].Name));
+        await UiHarness.WaitUntilAsync(() => page.IsPanelOpen && page.Review.OpenRules.Any(rule => rule.CanExclude));
+        await ui.RenderBothAsync("creator-panel-not-from-store", () => ui.Button(Strings.Creator_ExcludeAll).BringIntoView());
+
+        var button = ui.Button(Strings.Creator_ExcludeAll);
+        var label = button.GetVisualDescendants().OfType<TextBlock>().Single();
+        label.TranslatePoint(new Point(label.Bounds.Width, 0), button)!.Value.X.Should().BeLessThanOrEqualTo(button.Bounds.Width - button.Padding.Right);
+    }
+
+    [AvaloniaFact]
+    public async Task A_folder_of_files_already_in_the_game_makes_a_package_when_the_store_does_not_ship_them()
+    {
+        _work.Game("mods/voices.pak", "voices of the mod");
+        _work.ListFiles("mods/voices.pak");
+        using var ui = await OpenAsync();
+        var page = await CreatorWorkspace.NewProjectAsync(ui, _work.Folder("Voices", ("mods/voices.pak", "voices of the mod")), "Lantern Isle");
+        await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.Session!.Review is not null);
+        page.Description.Version = "1.0";
+        await UiHarness.WaitUntilAsync(() => page.HasBlockedText);
+        await ui.RenderBothAsync("creator-only-left-out");
+
+        Tap(ui, ui.Button(Strings.Creator_Include, page.Review.OpenRules.Single()));
+
+        await UiHarness.WaitUntilAsync(() => page.CanBuild);
+        page.Review.OpenRules.Single().Title.Should().Be("mods/voices.pak nie pochodzi ze sklepu Steam");
     }
 
     [AvaloniaFact]
@@ -877,7 +1006,7 @@ public sealed class CreatorReviewTests : IDisposable
         page.Tab = ProjectTab.Release;
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
         ui.Click(ui.Button(page.Cells[1].Name));
-        ui.Press(Avalonia.Input.Key.Escape);
+        ui.Press(Key.Escape);
         await RuntimeTabAsync(ui);
 
         (page.IsPanelOpen, page.Review.CheckStore, page.Review.CanCheckFiles, page.Review.CellLine).Should().Be((false, "gog", false, "Podstawa · GOG"),
@@ -986,6 +1115,8 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     private static string? Focused(UiHarness ui) => (ui.Window.FocusManager?.GetFocusedElement() as Button)?.Content as string;
+
+    private static RuleRow? FocusedRow(UiHarness ui) => (ui.Window.FocusManager?.GetFocusedElement() as Button)?.CommandParameter as RuleRow;
 
     private static RadioButton Pill(UiHarness ui, string name, object? context = null) =>
         ui.Find<RadioButton>().First(pill => pill.IsEffectivelyVisible && (context is null || pill.DataContext == context)

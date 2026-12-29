@@ -24,6 +24,9 @@ public enum RuleKind
 
     /// <summary>A library the package adds, which is the author's own code or, when the author says so, a tool.</summary>
     Library,
+
+    /// <summary>Worth knowing: it holds nothing back, and the author may leave its files out or put them in.</summary>
+    Information,
 }
 
 /// <summary>A finding of the hosting rules in the rules' card.</summary>
@@ -63,7 +66,8 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
 
     /// <summary>The files that share the row's answer, such as the libraries of one folder; empty for a row of one file.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(IsLibraryGroup), nameof(OffersNotice), nameof(IsSingleLibrary), nameof(AcceptText), nameof(ExcludeText))]
+    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(IsLibraryGroup), nameof(OffersNotice), nameof(IsSingleLibrary), nameof(AcceptText), nameof(ExcludeText),
+        nameof(IncludeText))]
     public partial IReadOnlyList<string> Members { get; set; } = [];
 
     /// <summary>What each of <see cref="Members"/> is: whose code a library is, or a file's size.</summary>
@@ -81,6 +85,8 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     public string AcceptText => IsGroup ? Strings.Creator_AcceptAll : Strings.Creator_Accept;
 
     public string ExcludeText => IsGroup ? Strings.Creator_ExcludeAll : Strings.Creator_Exclude;
+
+    public string IncludeText => IsGroup ? Strings.Creator_IncludeAll : Strings.Creator_Include;
 
     /// <summary>A library of its own row, which the author may give to a tool.</summary>
     public bool IsSingleLibrary => IsLibrary && !IsGroup;
@@ -114,7 +120,12 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     [NotifyPropertyChangedFor(nameof(HasActions))]
     public partial bool CanExclude { get; set; }
 
-    public bool HasActions => CanExclude || IsAccept;
+    /// <summary>The package leaves the row's files out, and the row can put them in.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActions))]
+    public partial bool CanInclude { get; set; }
+
+    public bool HasActions => CanExclude || CanInclude || IsAccept;
 
     [ObservableProperty]
     public partial bool IsAccepted { get; set; }

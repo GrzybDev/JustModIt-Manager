@@ -261,27 +261,28 @@ public sealed partial class NewProjectDialogViewModel
     /// it is listed; a copy that cannot be listed, e.g. on a drive that does not answer, says nothing.
     /// </summary>
     /// <param name="creator">The library page, which reads the folders.</param>
-    /// <param name="firstFolder">The folder of the copy whose layout counts.</param>
+    /// <param name="firstCopy">The copy whose layout counts.</param>
     /// <param name="firstRenames">Where the project's folders lie on that copy; empty when they lie as it lays them out.</param>
-    /// <param name="copies">The other copies, each with its folder.</param>
+    /// <param name="copies">The other copies.</param>
     /// <param name="otherLayout">Told of each copy laid out otherwise, on the UI thread.</param>
     /// <param name="cancellationToken">Stops the look, e.g. once the dialog closed.</param>
     /// <returns>Completes once every copy was looked at.</returns>
-    internal static async Task TellLayoutsAsync(CreatorPageViewModel creator, string firstFolder, ValueList<FolderRename> firstRenames,
-        IReadOnlyList<(GameKey Key, string Folder)> copies, Action<GameKey> otherLayout, CancellationToken cancellationToken)
+    internal static async Task TellLayoutsAsync(CreatorPageViewModel creator, DetectedGameEntry firstCopy, ValueList<FolderRename> firstRenames,
+        IReadOnlyList<DetectedGameEntry> copies, Action<GameKey> otherLayout, CancellationToken cancellationToken)
     {
         var comparer = new FolderComparer(creator.Options, creator.FileSystem, creator.Access);
         var installs = creator.Agent.State.Games.SelectMany(view => view.Installs).Select(install => new ExistingInstall(install.Id, install.InstallDirectory)).ToList();
+        Task<GameIndex> ListAsync(DetectedGameEntry copy) => comparer.ListGameAsync(copy.Game.InstallDirectory, copy.Game.FileLists, installs, cancellationToken);
         try
         {
-            var first = FolderLayout.Resolve(firstRenames, await comparer.ListGameAsync(firstFolder, installs, cancellationToken).ConfigureAwait(true), null);
-            foreach (var (key, folder) in copies)
+            var first = FolderLayout.Resolve(firstRenames, await ListAsync(firstCopy).ConfigureAwait(true), null);
+            foreach (var copy in copies)
             {
                 try
                 {
-                    if (FolderLayout.Resolve([], await comparer.ListGameAsync(folder, installs, cancellationToken).ConfigureAwait(true), first).Layout.Renames.Count > 0)
+                    if (FolderLayout.Resolve([], await ListAsync(copy).ConfigureAwait(true), first).Layout.Renames.Count > 0)
                     {
-                        otherLayout(key);
+                        otherLayout(copy.Key);
                     }
                 }
                 catch (Exception exception) when (exception is CreatorBlockedException or TimeoutException or IOException or UnauthorizedAccessException)
@@ -299,7 +300,7 @@ public sealed partial class NewProjectDialogViewModel
         var copies = _copies.Where(copy => copy.IsSelectable).ToList();
         if (copies.Count >= 2)
         {
-            await TellLayoutsAsync(_creator, copies[0].Folder, [], [.. copies.Skip(1).Select(copy => (copy.Entry.Key, copy.Folder))], key =>
+            await TellLayoutsAsync(_creator, copies[0].Entry, [], [.. copies.Skip(1).Select(copy => copy.Entry)], key =>
             {
                 _otherLayout[key] = true;
                 ShowVersions();

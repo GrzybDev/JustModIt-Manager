@@ -119,6 +119,54 @@ public sealed class InstallRoundTripTests : IDisposable
     }
 
     [Fact]
+    public async Task A_changed_file_the_game_made_here_installs_where_the_game_made_none_or_another()
+    {
+        const string Frame = "cache/236/llu";
+        var token = TestContext.Current.CancellationToken;
+        using var author = new Workspace();
+        using var clean = new Workspace();
+        using var played = new Workspace();
+        author.Game("LanternIsle.exe", "exe");
+        author.Game("data/strings.txt", "original strings");
+        author.Game(Frame, "a frame of this computer's screen");
+        author.Author("data/strings.txt", "customized strings");
+        author.Author(Frame, "the author's frame");
+        // The project was saved while every file of the folder still counted as the store's, which made a patch of the frame.
+        var frame = (await author.ReviewAsync(Workspace.Project())).Entries.Single(entry => entry.File.Path == Frame);
+        var project = Workspace.Project(new ProjectPart().WithChoice(frame, FileChoice.Copy));
+        foreach (var workspace in new[] { author, clean, played })
+        {
+            workspace.Shipped("LanternIsle.exe", "exe");
+            workspace.Shipped("data/strings.txt", "original strings");
+        }
+
+        played.Game(Frame, "a frame of another player's screen");
+
+        var plan = (await author.ReviewAsync(project)).Plan;
+        var built = await new PackageBuilder(new XDelta3Patcher(), Workspace.Options).BuildAsync(plan,
+            new BuildRequest { OutputPath = author.Output("example.examplemod"), Game = Workspace.Installed(plan.GameDirectory, Key, "100") },
+            progress: null, token);
+
+        frame.DefaultChoice.Should().Be(FileChoice.Patch);
+        built.Operations.OfType<PatchOperation>().Should().ContainSingle().Which.Path.Should().Be("data/strings.txt");
+        built.Operations.OfType<CopyOperation>().Should().ContainSingle().Which.Should().Match<CopyOperation>(copy => copy.Path == Frame && copy.Originals == null);
+        foreach (var workspace in new[] { clean, played })
+        {
+            var before = Snapshot(workspace);
+            var game = Workspace.Installed(workspace.GameDirectory, Key, "100");
+            await using var engine = Engine(game, workspace);
+
+            var installed = await engine.InstallAsync(new InstallRequest(game, built.OutputPath, BackupChoice.GameFolder), progress: null, token);
+
+            installed.Warnings.Should().BeEmpty();
+            File.ReadAllBytes(workspace.GamePath(Frame)).Should().Equal(Workspace.Text("the author's frame"));
+            File.ReadAllBytes(workspace.GamePath("data/strings.txt")).Should().Equal(Workspace.Text("customized strings"));
+            await engine.UninstallAsync(installed.Record.Id, replacedBy: null, progress: null, token);
+            Snapshot(workspace).Should().BeEquivalentTo(before);
+        }
+    }
+
+    [Fact]
     public async Task Each_version_installs_byte_for_byte_in_its_own_layout()
     {
         var token = TestContext.Current.CancellationToken;
@@ -138,7 +186,7 @@ public sealed class InstallRoundTripTests : IDisposable
         steam.Author("Ember Isles_Data/fonts/extra.ttf", "font");
         var part = new ProjectPart().WithRuntimeFile(new RuntimeFileChoice("Ember Isles_Data/list.idx", RuntimeFileKind.ChangesGameFile));
         var comparer = new FolderComparer(Workspace.Options);
-        var project = await comparer.ListGameAsync(steam.GameDirectory, [], token);
+        var project = await comparer.ListGameAsync(steam.GameDirectory, [], [], token);
 
         foreach (var (workspace, key, folder) in new[]
         {
@@ -146,7 +194,7 @@ public sealed class InstallRoundTripTests : IDisposable
             (gog, Workspace.Gog, "EmberIsles_Data"),
         })
         {
-            var listed = await comparer.ListGameAsync(workspace.GameDirectory, [], token);
+            var listed = await comparer.ListGameAsync(workspace.GameDirectory, [], [], token);
             var comparison = await comparer.CompareAsync(new ComparisonRequest(listed.InLayout(FolderLayout.Detect(project, listed)), steam.AuthorDirectory, []),
                 progress: null, token);
             var plan = CreatorPlanner.Plan(comparison, Workspace.Project(part), part, new ProjectVersion(new ProjectGame(key, "Ember Isles")),

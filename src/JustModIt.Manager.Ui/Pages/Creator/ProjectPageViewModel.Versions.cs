@@ -10,6 +10,7 @@ using JustModIt.Manager.Protocol.Views;
 using JustModIt.Manager.Ui.Overlays;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
+using Microsoft.Extensions.Logging;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
@@ -121,8 +122,13 @@ public sealed partial class ProjectPageViewModel
                     {
                         try
                         {
-                            listed = _listed[version.Game.Key] = await comparer.ListGameAsync(GameOf(version.Game.Key)!.Game.InstallDirectory, installs, cancellationToken)
+                            var detected = GameOf(version.Game.Key)!.Game;
+                            listed = _listed[version.Game.Key] = await comparer.ListGameAsync(detected.InstallDirectory, detected.FileLists, installs, cancellationToken)
                                 .ConfigureAwait(true);
+                            if (listed.StoreFiles is null)
+                            {
+                                LogStoreFilesUnknown(_creator.Log, version.Game.Key);
+                            }
                         }
                         // Another version only helps this one, so one that cannot be listed now is left out.
                         catch (Exception exception) when (!own && exception is CreatorBlockedException or TimeoutException or IOException or UnauthorizedAccessException)
@@ -214,7 +220,7 @@ public sealed partial class ProjectPageViewModel
             using var layouts = new CancellationTokenSource();
             if (session.Project.Versions.FirstOrDefault(each => GameOf(each.Game.Key) is not null) is { } first)
             {
-                _ = NewProjectDialogViewModel.TellLayoutsAsync(_creator, GameOf(first.Game.Key)!.Game.InstallDirectory, first.Folders, [.. copies.Select(copy => (copy.Key, copy.Game.InstallDirectory))],
+                _ = NewProjectDialogViewModel.TellLayoutsAsync(_creator, GameOf(first.Game.Key)!, first.Folders, copies,
                     key => tiles[copies.FindIndex(copy => copy.Key == key)].Description = GameWording.Join([Detail(copies.First(copy => copy.Key == key)), Strings.Creator_OtherLayout]), layouts.Token);
             }
 
@@ -369,4 +375,7 @@ public sealed partial class ProjectPageViewModel
         cell.PropertyChanged += OnWorkChanged;
         return cell;
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The store's list of the files of {Game} is missing or cannot be read, so every file in the game's folder counts as the store's")]
+    private static partial void LogStoreFilesUnknown(ILogger logger, GameKey game);
 }

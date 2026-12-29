@@ -223,4 +223,18 @@
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource TextEmphasisBrush}" />
   </Style>
+  <!-- A long label wraps in the narrow column beside a table rather than being cut. -->
+  <Style Selector="Button.wrapping">
+    <Setter Property="Height" Value="NaN" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="ContentTemplate">
+      <DataTemplate x:DataType="x:String">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <ui:Icon Classes="buttonIcon" Data="{Binding $parent[Button].(ui:ButtonAssist.Icon)}" />
+          <TextBlock Grid.Column="1" Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </Grid>
+      </DataTemplate>
+    </Setter>
+  </Style>
 </Styles>

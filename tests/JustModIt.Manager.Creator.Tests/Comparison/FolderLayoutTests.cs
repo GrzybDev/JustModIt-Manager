@@ -96,7 +96,7 @@ public sealed class FolderLayoutTests : IDisposable
             workspace.Game(file, file);
         }
 
-        return GameIndex.Build(PhysicalFileSystem.Instance, workspace.GameDirectory, Workspace.HiddenFolderName,
+        return GameIndex.Build(PhysicalFileSystem.Instance, workspace.GameDirectory, Workspace.HiddenFolderName, storeFiles: null,
             TestContext.Current.CancellationToken);
     }
 }

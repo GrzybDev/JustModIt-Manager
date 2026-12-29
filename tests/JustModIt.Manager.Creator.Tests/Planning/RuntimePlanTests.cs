@@ -103,6 +103,19 @@ public sealed class RuntimePlanTests : IDisposable
         plan.Findings.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(RuntimeFileKind.ChangesGameFile)]
+    [InlineData(RuntimeFileKind.CreatesFile)]
+    public async Task A_file_the_store_does_not_ship_is_one_the_software_creates_for_players(RuntimeFileKind declared)
+    {
+        _workspace.Shipped("ExampleGame.exe", "program");
+
+        var plan = await PlanAsync(Part.WithRuntimeFile(new RuntimeFileChoice("data/list.idx", declared)));
+
+        plan.RuntimeFiles.Should().Equal(new PlannedRuntimeFile("data/list.idx", RuntimeFileKind.CreatesFile, GameFile: null, WrittenByPackage: false, FromChoice: false));
+        plan.Findings.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Refuses_a_new_file_the_game_already_has_since_the_game_ran_the_software_before()
     {

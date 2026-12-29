@@ -70,8 +70,9 @@ internal static class CreatorWording
     /// <summary>A finding of the hosting rules as the title of its row.</summary>
     /// <param name="finding">The finding.</param>
     /// <param name="tool">The tool's name, for a third-party tool.</param>
-    public static string RuleTitle(PlanFinding finding, string tool = "") =>
-        Text.Format(Strings.Creator_RuleTitle, Arguments(finding, tool));
+    /// <param name="store">The name of the store the game comes from.</param>
+    public static string RuleTitle(PlanFinding finding, string tool = "", string store = "") =>
+        Text.Format(Strings.Creator_RuleTitle, [.. Arguments(finding, tool), ("store", store)]);
 
     /// <summary>
     /// How many of a package's files are a tool's and which, its folders by name and the files beside them, with what told the

@@ -15,9 +15,17 @@ public sealed partial class ProjectPage : UserControl
     // Below this width the table and the bar keep too little room beside the panel, so the panel stands over them.
     private const double OverlayBelow = 1000;
 
+    private const string AnswerEach = "answerEach";
+
+    // The buttons of a rule or a warning that go once they are pressed, each with the one that takes its press back.
+    private static readonly Dictionary<string, string> Opposites = new(StringComparer.Ordinal)
+    {
+        ["accept"] = "undoAccept", ["undoAccept"] = "accept", ["include"] = "exclude", ["exclude"] = "include", [AnswerEach] = "",
+    };
+
     private ProjectPageViewModel? _page;
     private CreatorSession? _session;
-    private (string Opposite, object? Parameter, NavigationMethod How)? _pressed;
+    private (string Opposite, object? Parameter, HashSet<string?> About, int Place, NavigationMethod How)? _pressed;
 
     /// <summary>Creates the view.</summary>
     public ProjectPage()
@@ -77,37 +85,57 @@ public sealed partial class ProjectPage : UserControl
     // The pressed button's row goes with the next plan, so what it was is taken down now.
     private void OnClicked(object? sender, RoutedEventArgs e)
     {
-        if (e.Source is Button button && (button.Classes.Contains("accept") || button.Classes.Contains("undoAccept")))
+        if (e.Source is Button button && Opposites.Keys.FirstOrDefault(button.Classes.Contains) is { } pressed)
         {
-            _pressed = (button.Classes.Contains("accept") ? "undoAccept" : "accept", button.CommandParameter,
-                button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+            var row = button.CommandParameter as RuleRow;
+            _pressed = (Opposites[pressed], button.CommandParameter, row?.Findings.SelectMany(finding => new[] { finding.AcknowledgementKey, finding.Path }).ToHashSet() ?? [],
+                row is null ? 0 : _page!.Review.OpenRules.IndexOf(row), button.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+            // Answering for each file only parts the row, with no plan to wait for.
+            if (pressed == AnswerEach)
+            {
+                MoveFocusOnceLaidOut();
+            }
         }
     }
 
-    // A pressed acceptance hides with the plan that holds it, and the keyboard's focus would go with it, so the focus goes to the row's
-    // way back, which the same plan shows.
+    // A pressed button hides with the plan that holds its answer, and the keyboard's focus would go with it.
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(CreatorSession.Review) || _pressed is not var (opposite, parameter, how))
+        if (e.PropertyName == nameof(CreatorSession.Review))
+        {
+            MoveFocusOnceLaidOut();
+        }
+    }
+
+    // The focus goes to the way back from what was pressed, else to the file's next answer, else to the row that took the place. The
+    // rows' buttons change, and a row may move to another list, with the layout that follows the plan.
+    private void MoveFocusOnceLaidOut()
+    {
+        if (_pressed is not var (opposite, parameter, about, place, how))
         {
             return;
         }
 
         _pressed = null;
-        // The row's buttons change, and a row may move to another list, with the layout that follows the plan.
         void MoveFocus(object? laidOut, EventArgs args)
         {
             LayoutUpdated -= MoveFocus;
-            this.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(button => button.Classes.Contains(opposite) && button.IsEffectivelyVisible && IsAbout(button.CommandParameter, parameter))?.Focus(how);
+            var buttons = this.GetVisualDescendants().OfType<Button>().Where(button => button is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true }).ToList();
+            Button? InRow(Func<RuleRow, bool> isMeant) => buttons.Find(button => button.CommandParameter is RuleRow row && isMeant(row));
+            // An answered file may join a row that answers for several, or leave one.
+            var next = buttons.Find(button => button.Classes.Contains(opposite) && (Equals(button.CommandParameter, parameter)
+                || (button.CommandParameter is RuleRow row && row.Findings.Any(finding => about.Contains(finding.AcknowledgementKey ?? finding.Path)))));
+            if (next is null && parameter is RuleRow)
+            {
+                next = InRow(row => row.Findings.Any(finding => about.Contains(finding.Path))) ?? InRow(row => _page?.Review.OpenRules.IndexOf(row) >= place)
+                    ?? buttons.FindLast(button => button.CommandParameter is RuleRow);
+            }
+
+            next?.Focus(how);
         }
 
         LayoutUpdated += MoveFocus;
     }
-
-    // An accepted file may join a row that answers for several, or leave one.
-    private static bool IsAbout(object? shown, object? pressed) => Equals(shown, pressed) || (shown is RuleRow row && pressed is RuleRow left
-        && row.Findings.Any(finding => finding.AcknowledgementKey is { } key && key == left.Findings[0].AcknowledgementKey));
 
     private void Lay(bool overlay)
     {

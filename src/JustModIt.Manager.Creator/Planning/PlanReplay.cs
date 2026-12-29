@@ -287,6 +287,9 @@ internal sealed class PlanReplay
         var state = StateOf(path);
         switch (state.Origin)
         {
+            case Origin.Absent when _game.TryGetUnlisted(path, out _):
+                Add(FindingKind.GameFileNotFromStore, operation, path);
+                return null;
             case Origin.Absent:
                 Add(FindingKind.GameFileMissing, operation, path, NearestTo(path));
                 return null;

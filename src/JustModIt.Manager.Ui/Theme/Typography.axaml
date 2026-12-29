@@ -143,6 +143,9 @@
   <Style Selector=":is(Control).dangerText">
     <Setter Property="TextElement.Foreground" Value="{StaticResource DangerTextBrush}" />
   </Style>
+  <Style Selector=":is(Control).infoText">
+    <Setter Property="TextElement.Foreground" Value="{StaticResource InfoTextBrush}" />
+  </Style>
   <Style Selector=":is(Control).secondaryText">
     <Setter Property="TextElement.Foreground" Value="{StaticResource TextSecondaryBrush}" />
   </Style>

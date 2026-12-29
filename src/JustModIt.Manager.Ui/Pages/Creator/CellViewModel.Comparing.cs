@@ -125,8 +125,10 @@ public sealed partial class CellViewModel
         IdenticalCount = Text.Format(Strings.Creator_IdenticalCount, ("count", identical.Count));
         ShowsIdentical = false;
         _comparedAt = _page.Services.Clock.GetUtcNow();
-        // The author's files only repeat the game's, so a simple part has nothing to package.
-        if (Part is { Mode: CreatorMode.Simple, ExtraSteps.Count: 0 } && comparison.Files.All(file => file.Difference == FileDifference.Identical))
+        // The author's files only repeat the game's, so a simple part has nothing to package. Those the store does not ship may well
+        // belong in it, which the check asks.
+        if (Part is { Mode: CreatorMode.Simple, ExtraSteps.Count: 0 }
+            && comparison.Files.All(file => file is { Difference: FileDifference.Identical, RepeatsUnlisted: false }))
         {
             (NothingTitle, NothingText) = identical.Count > 0
                 ? (Strings.Creator_NothingTitle, Strings.Creator_Nothing)

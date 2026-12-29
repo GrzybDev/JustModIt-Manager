@@ -258,8 +258,12 @@ public sealed partial class ReviewViewModel
         row.IsDecision = false;
         row.ShowsKind = row.Group is null;
         Show(row, entry is null ? [] : ChoicesOf(entry));
-        row.EditText = entry is null ? "" : Text.Format(Strings.Creator_EditText, ("difference", entry.File.Difference.ToString()),
-            ("from", CreatorWording.GameIndexName(entry.File.RenameFrom ?? "")));
+        row.EditText = entry is null ? "" : Text.Format(Strings.Creator_EditText, ("difference", entry.File switch
+            {
+                { RenameFrom: not null } => "Renamed",
+                { IsUnlisted: true } => "Unlisted",
+                var file => file.Difference.ToString(),
+            }), ("from", CreatorWording.GameIndexName(entry.File.RenameFrom ?? "")));
         row.EditNote = entry?.Choices.Contains(FileChoice.Patch) == true ? Strings.Creator_WholeFileNote : "";
         List<FindingLine> lines = [.. findings.Select(Line)];
         if (entry?.File.ExpectedFolder is { } expected)

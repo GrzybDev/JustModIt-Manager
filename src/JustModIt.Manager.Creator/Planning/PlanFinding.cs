@@ -40,6 +40,9 @@ public enum FindingKind
     /// <summary>The game has no file to patch, rename or delete there.</summary>
     GameFileMissing,
 
+    /// <summary>The file to patch, rename or delete is on this computer only, as the store does not ship it, so players lack it.</summary>
+    GameFileNotFromStore,
+
     /// <summary>An earlier operation already deleted or renamed away the file.</summary>
     FileRemovedEarlier,
 
@@ -154,6 +157,17 @@ public enum FindingKind
     /// fresh copy of the game most likely holds another file there.
     /// </summary>
     ChangedAfterStoreInstall,
+
+    /// <summary>
+    /// The package carries a file to a path where this computer has one that the store does not ship; it holds nothing back.
+    /// </summary>
+    NotFromStore,
+
+    /// <summary>
+    /// The package leaves out a file only because this computer has the same one, which the store does not ship
+    /// (<see cref="Comparison.ComparedFile.RepeatsUnlisted"/>); it holds nothing back.
+    /// </summary>
+    LeftOutNotFromStore,
 }
 
 public enum FindingSeverity
@@ -171,6 +185,7 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
         or FindingKind.WholeGameFile or FindingKind.WholeGameArchive or FindingKind.LargePatch or FindingKind.ThirdPartyTool
         or FindingKind.AddedLibrary or FindingKind.LargerThanSiteTakes or FindingKind.FormatNotOnSite or FindingKind.RuntimeWithoutCode
         or FindingKind.RuntimeCode or FindingKind.RuntimeSettings or FindingKind.ChangedAfterStoreInstall
+        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore
         ? FindingSeverity.Warning
         : FindingSeverity.Error;
 
@@ -183,7 +198,7 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
     /// </summary>
     public string? SuggestedPath { get; init; }
 
-    /// <summary>The size of the file the finding is about, e.g. of a whole game file, a patch or the package.</summary>
+    /// <summary>The size of the file the finding is about, e.g. of a whole file, a patch or the package.</summary>
     public long? Size { get; init; }
 
     /// <summary>The third-party tool (<see cref="Rules.ThirdPartyTool.Id"/>).</summary>

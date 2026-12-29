@@ -24,8 +24,8 @@ public sealed partial class ReviewViewModel
     private readonly HashSet<string> _separate = new(PackagePath.Comparer);
 
     /// <summary>
-    /// The rules that wait for the author: those to fix or to answer, and every added library, which counts as the authors'
-    /// code until the author says otherwise.
+    /// The rules that wait for the author: those to fix or to answer, every added library, which counts as the authors'
+    /// code until the author says otherwise, and what is only worth knowing.
     /// </summary>
     public ObservableCollection<RuleRow> OpenRules { get; } = [];
 
@@ -57,9 +57,21 @@ public sealed partial class ReviewViewModel
             return;
         }
 
-        var entries = rule.Findings.Select(finding => RowOf(finding)?.Entry).OfType<ReviewEntry>()
-            .Where(entry => entry.Choices.Contains(FileChoice.Skip)).ToList();
-        _session.ChangePart(part => entries.Aggregate(part, (changed, entry) => changed.WithChoice(entry, FileChoice.Skip)));
+        ChooseAll(rule.Findings.Select(finding => RowOf(finding)?.Entry).OfType<ReviewEntry>()
+            .Where(entry => entry.Choices.Contains(FileChoice.Skip)), FileChoice.Skip);
+    }
+
+    [RelayCommand]
+    private void IncludeRule(RuleRow rule)
+    {
+        var paths = rule.Findings.Select(finding => finding.Path).ToHashSet(PackagePath.Comparer);
+        ChooseAll(_session.Review?.Entries.Where(entry => paths.Contains(entry.File.Path)) ?? [], FileChoice.Copy);
+    }
+
+    private void ChooseAll(IEnumerable<ReviewEntry> entries, FileChoice choice)
+    {
+        List<ReviewEntry> chosen = [.. entries];
+        _session.ChangePart(part => chosen.Aggregate(part, (changed, entry) => changed.WithChoice(entry, choice)));
     }
 
     [RelayCommand]
@@ -154,7 +166,7 @@ public sealed partial class ReviewViewModel
 
     /// <summary>
     /// How a plan's rules stand, as their rows count them: errors to fix, questions to answer, the rows that wait for the author
-    /// (those and every added library) and the others, accepted or answered.
+    /// (those and every added library) and the others, accepted or answered; a row that only tells something counts nowhere.
     /// </summary>
     /// <param name="plan">The plan.</param>
     /// <param name="separate">The shared rows the author answers for file by file; null for none.</param>
@@ -164,6 +176,11 @@ public sealed partial class ReviewViewModel
         foreach (var group in RuleGroups(plan, separate))
         {
             var first = group.First();
+            if (IsInformation(first.Kind))
+            {
+                continue;
+            }
+
             var isError = first.Severity == FindingSeverity.Error && first.Kind is not (FindingKind.ThirdPartyTool or FindingKind.AddedLibrary);
             var blocks = group.Any(finding => finding.BlocksBuild);
             (errors, questions, all) = (errors + (isError ? 1 : 0), questions + (!isError && blocks ? 1 : 0), all + 1);
@@ -192,7 +209,8 @@ public sealed partial class ReviewViewModel
     private static string? SharedRowOf(PlanFinding finding) => finding.Kind switch
     {
         FindingKind.AddedLibrary when finding.AcknowledgementKey is null => CreatorWording.FolderOf(finding.Path!),
-        FindingKind.CopyOfGameFile or FindingKind.WholeGameFile or FindingKind.WholeGameArchive => finding.Kind.ToString(),
+        FindingKind.CopyOfGameFile or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
+            or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore => finding.Kind.ToString(),
         _ => null,
     };
 
@@ -229,6 +247,7 @@ public sealed partial class ReviewViewModel
         {
             FindingKind.ThirdPartyTool => RuleKind.Tool,
             FindingKind.AddedLibrary => RuleKind.Library,
+            var found when IsInformation(found) => RuleKind.Information,
             _ when finding.Severity == FindingSeverity.Error => RuleKind.Error,
             _ => RuleKind.Accept,
         };
@@ -238,7 +257,7 @@ public sealed partial class ReviewViewModel
         row.Kind = kind;
         row.Title = CreatorWording.RuleTitle(finding, tool is null ? ""
             : carried?.Recognized?.Version is { } version ? Text.Format(Strings.Creator_ToolVersion, ("tool", tool.Name), ("version", version))
-            : tool.Name);
+            : tool.Name, _page.GameStoreName);
         row.ToolFiles = tool is not null && carried is not null ? CreatorWording.ToolFiles(tool, carried) : "";
         var writes = tool is null ? [] : PresetWrites(plan, tool, carried);
         row.WritesTitle = writes.Count > 0 ? Text.Format(Strings.Creator_ToolWrites, ("tool", tool!.Name)) : "";
@@ -248,16 +267,19 @@ public sealed partial class ReviewViewModel
             : [.. carried.Paths.Where(path => !CreatorWording.IsInFolderOf(tool, carried, path))
                 .Select(path => new ToolFile(path, Text.Format(Strings.Creator_FileOfTool, ("file", path), ("tool", tool.Name))))];
         ShowMembers(row, [.. findings.DistinctBy(found => found.Path, PackagePath.Comparer)]);
-        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()));
+        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()), ("count", Math.Max(row.Members.Count, 1)));
         row.Tone = kind == RuleKind.Error ? Tone.Danger
+            : kind == RuleKind.Information ? Tone.Info
             : blocks ? Tone.Warning
             : kind == RuleKind.Library && notice is null ? Tone.Neutral
             : Tone.Success;
         row.Icon = kind == RuleKind.Error ? Icons.CircleX
+            : kind == RuleKind.Information ? Icons.Info
             : blocks || kind == RuleKind.Library ? Icons.FileCode
             : Icons.CircleCheck;
-        row.CanExclude = kind == RuleKind.Error && findings.All(CanExclude);
-        row.IsAccepted = !blocks;
+        row.CanExclude = kind is RuleKind.Error or RuleKind.Information && findings.All(CanExclude);
+        row.CanInclude = finding.Kind == FindingKind.LeftOutNotFromStore;
+        row.IsAccepted = !blocks && kind != RuleKind.Information;
         row.IsThirdParty = notice is { IsOwn: false };
         row.HasNotice = notice is not null;
         row.ToolId = finding.ToolId ?? "";
@@ -266,7 +288,7 @@ public sealed partial class ReviewViewModel
     }
 
     // The files of a row that answers for several, which stay unfolded and scrolled while they are the same.
-    private static void ShowMembers(RuleRow row, List<PlanFinding> files)
+    private void ShowMembers(RuleRow row, List<PlanFinding> files)
     {
         List<string> paths = files.Count > 1 ? [.. files.Select(file => file.Path!)] : [];
         List<string> notes = [.. files.Take(paths.Count).Select(file => row.IsLibrary ? Strings.Creator_LibraryOwnNote
@@ -284,7 +306,7 @@ public sealed partial class ReviewViewModel
         }
         else if (row.IsGroup)
         {
-            row.Title = Text.Format(Strings.Creator_RuleGroupTitle, ("kind", files[0].Kind.ToString()), ("count", paths.Count));
+            row.Title = Text.Format(Strings.Creator_RuleGroupTitle, ("kind", files[0].Kind.ToString()), ("count", paths.Count), ("store", _page.GameStoreName));
         }
     }
 

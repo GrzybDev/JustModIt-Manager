@@ -38,6 +38,8 @@ internal static class ReviewRows
 
     public static readonly IValueConverter IsSuccess = new FuncValueConverter<Tone, bool>(tone => tone == Tone.Success);
 
+    public static readonly IValueConverter IsInfo = new FuncValueConverter<Tone, bool>(tone => tone == Tone.Info);
+
     /// <summary>A delete step has one path, which takes the room of both.</summary>
     public static readonly IValueConverter SpanWhenAlone = new FuncValueConverter<bool, int>(hasSecond => hasSecond ? 1 : 3);
 

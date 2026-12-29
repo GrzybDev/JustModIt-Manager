@@ -101,6 +101,25 @@ public sealed class AdvancedPlanTests : IDisposable
         plan.Findings.Single(finding => finding.Kind == FindingKind.RenameOverwritesFile).BlocksBuild.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task A_file_the_store_does_not_ship_can_only_be_carried_whole()
+    {
+        _workspace.Shipped("bin/engine.dll", "engine");
+
+        var plan = await PlanAsync(
+            new PatchFileStep("strings.pak", "data/strings.pak"),
+            new RenameFileStep("data/strings.pak", "data/strings_o.pak"),
+            new DeleteFileStep("data/strings.pak"),
+            new CopyFileStep("readme.txt", "data/strings.pak"),
+            new PatchFileStep("strings.pak", "data/strings.pak"));
+
+        plan.Findings.Select(finding => (finding.Kind, finding.Path, finding.StepIndex, finding.BlocksBuild)).Should().Equal(
+            (FindingKind.GameFileNotFromStore, "Data/Strings.pak", 0, true),
+            (FindingKind.GameFileNotFromStore, "Data/Strings.pak", 1, true),
+            (FindingKind.GameFileNotFromStore, "Data/Strings.pak", 2, true),
+            (FindingKind.NotFromStore, "Data/Strings.pak", 3, false));
+    }
+
     [Theory]
     [InlineData("data/strings.pka", "Data/Strings.pak")]
     [InlineData("data/font/main.ttf", "Data/fonts/main.ttf")]

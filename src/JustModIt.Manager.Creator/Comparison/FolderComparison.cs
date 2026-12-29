@@ -15,7 +15,10 @@ public enum FileDifference
     /// <summary>The author's version of a game file.</summary>
     Changed,
 
-    /// <summary>The same content as the game's file, or as another version's at this path, which is no work of the author's either.</summary>
+    /// <summary>
+    /// The same content as the game's file, or as another version's at this path, which is no work of the author's either, or as
+    /// a file on this computer that the store does not ship (<see cref="ComparedFile.RepeatsUnlisted"/>).
+    /// </summary>
     Identical,
 
     /// <summary>
@@ -40,6 +43,15 @@ public sealed record ComparedFile
 
     /// <summary>The game's file at <see cref="Path"/>; null when the game has none.</summary>
     public GameFile? Game { get; init; }
+
+    /// <summary>The game on this computer has a file at <see cref="Path"/> that its store does not ship, so players may lack it.</summary>
+    public bool IsUnlisted { get; init; }
+
+    /// <summary>
+    /// The author's file is the very one on this computer that the store does not ship, such as a mod the author has in the game
+    /// already, so only the author can tell whether the package needs it.
+    /// </summary>
+    public bool RepeatsUnlisted => IsUnlisted && Difference == FileDifference.Identical && CopyOf != Path;
 
     /// <summary>
     /// A game file, of this version or another, with the same content as the author's file, which a package must not carry;

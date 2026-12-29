@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Library;
+using JustModIt.Manager.Core.Library.StoreFiles;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Platform;
 
@@ -31,7 +32,8 @@ public sealed record GameFile(string Path, string FullPath, FileStamp Stamp);
 
 /// <summary>
 /// The game folder listed once for its comparisons, so every lookup agrees on what the game holds, ignoring letter case like
-/// Windows and returning the game's spelling, which a package needs on case-sensitive file systems.
+/// Windows and returning the game's spelling, which a package needs on case-sensitive file systems. With the store's list of
+/// the game's files, only those it names are game files, since the others are not in a clean game.
 /// </summary>
 public sealed class GameIndex
 {
@@ -42,6 +44,7 @@ public sealed class GameIndex
         new() { AttributesToSkip = 0, IgnoreInaccessible = true, RecurseSubdirectories = true };
 
     private readonly Dictionary<string, GameFile> _files = new(PackagePath.Comparer);
+    private readonly Dictionary<string, GameFile> _unlisted = new(PackagePath.Comparer);
     private readonly Dictionary<string, string> _directories = new(PackagePath.Comparer);
 
     // Only a case-sensitive file system lists two spellings of one path, which Windows and Wine take for one.
@@ -50,15 +53,19 @@ public sealed class GameIndex
     private Dictionary<string, List<GameFile>>? _byDirectory;
     private ILookup<string, string>? _byName;
 
-    private GameIndex(string root, string hiddenFolderName)
+    private GameIndex(string root, string hiddenFolderName, StoreFileList? storeFiles)
     {
         Root = root;
         HiddenFolderName = hiddenFolderName;
+        StoreFiles = storeFiles;
     }
 
     public string Root { get; }
 
     public string HiddenFolderName { get; }
+
+    /// <summary>What the store ships, by the paths on this game; null while it is unknown, and every file then counts as the game's.</summary>
+    public StoreFileList? StoreFiles { get; }
 
     /// <summary>Where the project's folders lie on this game, which its paths are keyed by; empty as listed.</summary>
     public FolderLayout Layout { get; private init; }
@@ -75,10 +82,12 @@ public sealed class GameIndex
     /// <param name="fileSystem">Lists the folder.</param>
     /// <param name="root">The game folder, canonical.</param>
     /// <param name="hiddenFolderName">The app's own folder at the game's root.</param>
+    /// <param name="storeFiles">What the store ships; null when it is unknown.</param>
     /// <param name="cancellationToken">Cancels the listing.</param>
-    public static GameIndex Build(IFileSystem fileSystem, string root, string hiddenFolderName, CancellationToken cancellationToken)
+    public static GameIndex Build(IFileSystem fileSystem, string root, string hiddenFolderName, StoreFileList? storeFiles,
+        CancellationToken cancellationToken)
     {
-        var index = new GameIndex(root, hiddenFolderName);
+        var index = new GameIndex(root, hiddenFolderName, storeFiles);
         foreach (var entry in fileSystem.Enumerate(root, "*", TopLevel))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -109,11 +118,14 @@ public sealed class GameIndex
     /// <param name="layout">Where the project's folders lie on this game.</param>
     internal GameIndex InLayout(FolderLayout layout)
     {
-        var index = new GameIndex(Root, HiddenFolderName) { Layout = layout };
-        foreach (var file in _files.Values)
+        var index = new GameIndex(Root, HiddenFolderName, StoreFiles) { Layout = layout };
+        foreach (var (files, laidOut) in new[] { (_files, index._files), (_unlisted, index._unlisted) })
         {
-            var path = layout.ToPackage(file.Path);
-            index._files.TryAdd(path, file with { Path = path });
+            foreach (var file in files.Values)
+            {
+                var path = layout.ToPackage(file.Path);
+                laidOut.TryAdd(path, file with { Path = path });
+            }
         }
 
         foreach (var directory in _directories.Keys)
@@ -136,18 +148,24 @@ public sealed class GameIndex
     public bool TryGetFile(string path, [NotNullWhen(true)] out GameFile? file) =>
         _files.TryGetValue(path, out file);
 
+    /// <summary>Looks up a file the store does not ship, which the game, a mod or the player put there, in any letter case.</summary>
+    /// <param name="path">Game-relative.</param>
+    /// <param name="file">The file, in the spelling on the disk; null for none and while the store's list is unknown.</param>
+    public bool TryGetUnlisted(string path, [NotNullWhen(true)] out GameFile? file) =>
+        _unlisted.TryGetValue(path, out file);
+
     /// <summary>Whether the game has a folder at the path.</summary>
     /// <param name="path">Game-relative; empty for the game's root.</param>
     public bool IsDirectory(string path) => path.Length == 0 || _directories.ContainsKey(path);
 
     /// <summary>
-    /// The game's spelling of <paramref name="path"/>: of the file when the game has it, otherwise of the longest folder
+    /// The game's spelling of <paramref name="path"/>: of the file when its folder has it, otherwise of the longest folder
     /// the game has, followed by the rest as given.
     /// </summary>
     /// <param name="path">Game-relative, in any letter case.</param>
     public string Spell(string path)
     {
-        if (_files.TryGetValue(path, out var file))
+        if (TryGetFile(path, out var file) || TryGetUnlisted(path, out file))
         {
             return file.Path;
         }
@@ -244,7 +262,7 @@ public sealed class GameIndex
         }
 
         var path = PackagePath.FromFullPath(Root, entry.FullPath);
-        if ((_files.TryGetValue(path, out var file) ? file.Path : _directories.GetValueOrDefault(path)) is { } listed)
+        if ((TryGetFile(path, out var file) || TryGetUnlisted(path, out file) ? file.Path : _directories.GetValueOrDefault(path)) is { } listed)
         {
             _twins.TryAdd(path, (listed, path));
         }
@@ -255,7 +273,7 @@ public sealed class GameIndex
         }
         else
         {
-            _files.TryAdd(path, new GameFile(path, entry.FullPath, FileStamp.Of(entry)));
+            (StoreFiles?.Files.ContainsKey(path) == false ? _unlisted : _files).TryAdd(path, new GameFile(path, entry.FullPath, FileStamp.Of(entry)));
         }
 
         return true;

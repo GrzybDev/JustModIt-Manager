@@ -178,6 +178,45 @@ public sealed class FolderComparerTests : IDisposable
     }
 
     [Fact]
+    public async Task With_the_stores_list_only_the_files_it_names_count_as_the_games()
+    {
+        var engine = new string('e', 2048);
+        _workspace.Shipped("bin/Engine.dll", engine);
+        _workspace.Shipped("data/a.bin", "a");
+        _workspace.Shipped("data/b.bin", "b");
+        _workspace.Shipped("data/c.bin", "c");
+        _workspace.Game("bin/engine_o.dll", engine);
+        _workspace.Game("Cache/12/Frame", "made for this screen");
+        _workspace.Game("data/dump.tmp", new string('d', 3000));
+        _workspace.Game("mods/Tool.cfg", "the author's settings");
+        _workspace.Author("bin/engine.dll", "a proxy");
+        _workspace.Author("bin/engine_o.dll", engine);
+        _workspace.Author("cache/12/frame", "the author's frame");
+        _workspace.Author("data/a.bin", "a");
+        _workspace.Author("data/b.bin", "b");
+        _workspace.Author("data/c.bin", "c");
+        _workspace.Author("extras/dump.bin", new string('d', 3000));
+        _workspace.Author("mods/tool.cfg", "the author's settings");
+        var reports = new List<CompareProgress>();
+
+        var comparison = await _workspace.CompareAsync(progress: new Core.InlineProgress<CompareProgress>(reports.Add));
+
+        comparison.Files.Select(file => (file.Path, file.Difference, file.IsUnlisted, file.CopyOf, file.RenameFrom)).Should().Equal(
+            ("bin/Engine.dll", FileDifference.Changed, false, null, null),
+            ("bin/engine_o.dll", FileDifference.New, true, "bin/Engine.dll", "bin/Engine.dll"),
+            ("Cache/12/Frame", FileDifference.New, true, null, null),
+            ("data/a.bin", FileDifference.Identical, false, "data/a.bin", null),
+            ("data/b.bin", FileDifference.Identical, false, "data/b.bin", null),
+            ("data/c.bin", FileDifference.Identical, false, "data/c.bin", null),
+            ("extras/dump.bin", FileDifference.New, false, null, null),
+            ("mods/Tool.cfg", FileDifference.Identical, true, null, null));
+        comparison.Files.Where(file => file.RepeatsUnlisted).Should().ContainSingle().Which.Path.Should().Be("mods/Tool.cfg");
+        comparison.Game.FileCount.Should().Be(4);
+        (reports[^2].BytesDone, reports[^2].BytesTotal).Should().Be(((3 * 2048) + (2 * 3) + (2 * 21), (3 * 2048) + (2 * 3) + (2 * 21)),
+            "each file is hashed once, also one both compared and searched for");
+    }
+
+    [Fact]
     public async Task Points_out_a_file_the_author_put_at_the_top_instead_of_its_game_folder()
     {
         var video = Workspace.Bytes(4096, 1);
@@ -208,7 +247,7 @@ public sealed class FolderComparerTests : IDisposable
             .ContainSingle().Which.Reason.Should().Be(CreatorBlockReason.AuthorFolderMissing);
 
         var comparer = new FolderComparer(Workspace.Options);
-        var listed = await comparer.ListGameAsync(_workspace.GameDirectory, [], TestContext.Current.CancellationToken);
+        var listed = await comparer.ListGameAsync(_workspace.GameDirectory, [], [], TestContext.Current.CancellationToken);
         var nested = () => comparer.CompareAsync(
             new ComparisonRequest(listed, Directory.CreateDirectory(_workspace.GamePath("mine")).FullName, []),
             progress: null, TestContext.Current.CancellationToken);
@@ -396,10 +435,10 @@ public sealed class FolderComparerTests : IDisposable
         _workspace.Author("same.bin", content);
         var token = TestContext.Current.CancellationToken;
         var comparer = new FolderComparer(Workspace.Options);
-        await comparer.CompareAsync(new ComparisonRequest(await comparer.ListGameAsync(_workspace.GameDirectory, [], token), _workspace.AuthorDirectory, []), progress: null, token);
+        await comparer.CompareAsync(new ComparisonRequest(await comparer.ListGameAsync(_workspace.GameDirectory, [], [], token), _workspace.AuthorDirectory, []), progress: null, token);
         var reports = new List<CompareProgress>();
 
-        await comparer.CompareAsync(new ComparisonRequest(await comparer.ListGameAsync(other.GameDirectory, [], token), _workspace.AuthorDirectory, []),
+        await comparer.CompareAsync(new ComparisonRequest(await comparer.ListGameAsync(other.GameDirectory, [], [], token), _workspace.AuthorDirectory, []),
             new Core.InlineProgress<CompareProgress>(reports.Add), token);
 
         (reports[^2].BytesDone, reports[^2].BytesTotal).Should().Be((4096, 4096), "the bar reaches its end by hashing, not only at the finish");
@@ -417,19 +456,63 @@ public sealed class FolderComparerTests : IDisposable
 
         files.Hang(_workspace.GamePath("data"));
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var listing = comparer.ListGameAsync(_workspace.GameDirectory, [], stopping.Token);
+        var listing = comparer.ListGameAsync(_workspace.GameDirectory, [], [], stopping.Token);
         await Eventually.HoldsAsync(() => files.Blocked > 0, "the listing reaches the folder that hangs");
         await stopping.CancelAsync();
         await ((Func<Task>)(() => listing)).Should().ThrowAsync<OperationCanceledException>("a stop ends a listing, which has no time limit");
         files.Blocked.Should().Be(1);
         files.Answer(_workspace.GamePath("data"));
 
-        var listed = await comparer.ListGameAsync(_workspace.GameDirectory, [], token);
+        var listed = await comparer.ListGameAsync(_workspace.GameDirectory, [], [], token);
         files.Hang(_workspace.AuthorDirectory);
         var comparing = comparer.CompareAsync(new ComparisonRequest(listed, _workspace.AuthorDirectory, []), progress: null, token);
         await files.RunOutOfTimeAsync(time);
         (await ((Func<Task>)(() => comparing)).Should().ThrowAsync<CreatorBlockedException>()).Which.Blocks.Should().ContainSingle()
             .Which.Reason.Should().Be(CreatorBlockReason.AuthorFolderUnavailable, "the folder may come back with its drive");
+    }
+
+    [Fact]
+    public async Task A_file_the_store_does_not_ship_is_found_in_the_projects_layout()
+    {
+        _workspace.Shipped("EmberIsles_Data/strings.bin", "original");
+        _workspace.Game("EmberIsles_Data/cache/frame", "made for this screen");
+        _workspace.Author("Ember Isles_Data/cache/frame", "the author's frame");
+
+        var comparison = await _workspace.CompareAsync(layout: new FolderLayout([new FolderRename("Ember Isles_Data", "EmberIsles_Data")]));
+
+        comparison.Files.Select(file => (file.Path, file.Difference, file.IsUnlisted)).Should().Equal(("Ember Isles_Data/cache/frame", FileDifference.New, true));
+    }
+
+    [Fact]
+    public async Task A_file_the_store_does_not_ship_here_but_ships_with_another_version_is_no_work_of_the_authors()
+    {
+        using var other = new Workspace();
+        other.Shipped("data/voices.bin", "voices of the other version");
+        _workspace.Shipped("game.exe", "program");
+        _workspace.Game("data/voices.bin", "voices of the other version");
+        _workspace.Author("data/voices.bin", "voices of the other version");
+
+        var comparison = await _workspace.CompareAsync(other: other);
+
+        comparison.Files.Should().ContainSingle().Which.Should().Match<ComparedFile>(file =>
+            file.Difference == FileDifference.Identical && file.CopyOf == "data/voices.bin" && !file.RepeatsUnlisted);
+    }
+
+    [Fact]
+    public async Task A_list_on_a_drive_that_does_not_answer_leaves_every_file_the_games()
+    {
+        _workspace.Shipped("game.exe", "program");
+        _workspace.Game("cache/frame", "made for this screen");
+        using var files = new HangingFileSystem(PhysicalFileSystem.Instance);
+        var time = new CountingTimeProvider();
+        files.Hang(_workspace.FileLists[0]);
+
+        var listing = new FolderComparer(Workspace.Options, files, new LibraryAccess(time, files))
+            .ListGameAsync(_workspace.GameDirectory, _workspace.FileLists, [], TestContext.Current.CancellationToken);
+        await files.RunOutOfTimeAsync(time);
+        var listed = await listing;
+
+        (listed.StoreFiles, listed.FileCount).Should().Be((null, 2));
     }
 
     [Fact]

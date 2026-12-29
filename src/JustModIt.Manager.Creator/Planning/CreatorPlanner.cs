@@ -64,6 +64,7 @@ public static class CreatorPlanner
         findings.AddRange(ChangedAfterStoreInstall(comparison, resolved, storeUpdatedAt));
         findings.AddRange(HostingRules.Check(comparison, resolved, options.Rules, project.ToolChoices));
         findings.AddRange(HostingRules.CheckRuntime(comparison, runtime, resolved, options.Rules));
+        findings.AddRange(NotFromStore(comparison, entries, resolved));
         var tools = findings.Where(finding => finding.Kind == FindingKind.ThirdPartyTool).Select(finding => finding.ToolId!).ToList();
         var libraries = findings.Where(finding => finding.Kind == FindingKind.AddedLibrary)
             .Select(finding => (Path: finding.Path!, Notice: project.LibraryNoticeOf(finding.Path!)))
@@ -110,14 +111,16 @@ public static class CreatorPlanner
 
     // The author's list first, then the files of the comparison chosen as changed while the game runs, then what the presets
     // of the tools the package carries name, each path once; a path the author's list holds twice stays twice, so the replay
-    // can say so. A preset's file is one the tool creates, so a game that holds it ran the tool before.
+    // can say so. A preset's file is one the tool creates, so a game that holds it ran the tool before, and a file the store does
+    // not ship is one the software creates for players, also where the author found it in the game.
     private static List<RuntimeDeclaration> Declarations(FolderComparison comparison, ProjectPart part, ProjectVersion version,
         List<ReviewEntry> entries, List<PlannedTool> tools, HostingRuleSet rules)
     {
         List<RuntimeDeclaration> declarations =
         [
             .. part.RuntimeFiles.Where(file => file.Only.Count == 0 || file.Only.Contains(version.Game.Key))
-                .Select(file => new RuntimeDeclaration(comparison.Game.Spell(file.Path), file.Kind, FromChoice: false)),
+                .Select(file => new RuntimeDeclaration(comparison.Game.Spell(file.Path),
+                    comparison.Game.TryGetUnlisted(file.Path, out _) ? RuntimeFileKind.CreatesFile : file.Kind, FromChoice: false)),
         ];
         var listed = declarations.Select(declaration => declaration.Path).ToHashSet(PackagePath.Comparer);
         foreach (var entry in entries.Where(entry => entry.Choice == FileChoice.Runtime && listed.Add(entry.File.Path)))
@@ -181,6 +184,28 @@ public static class CreatorPlanner
                         file.Stamp.LastWriteTime.UtcTicks.ToString(CultureInfo.InvariantCulture)),
                 };
             }
+        }
+    }
+
+    // Worth knowing and nothing to accept: a cache the game makes and a mod's file look alike here, and only the author can tell them apart.
+    private static IEnumerable<PlanFinding> NotFromStore(FolderComparison comparison, List<ReviewEntry> entries, List<PlannedOperation> operations)
+    {
+        foreach (var (index, operation) in operations.Index())
+        {
+            if (operation is { Kind: OperationKind.Copy, SourceFile: { } source } && comparison.Game.TryGetUnlisted(operation.Path, out _))
+            {
+                yield return new PlanFinding(FindingKind.NotFromStore, operation.Path)
+                {
+                    Size = source.Stamp.Size,
+                    OperationIndex = index,
+                    StepIndex = operation.StepIndex,
+                };
+            }
+        }
+
+        foreach (var entry in entries.Where(entry => entry.File.RepeatsUnlisted && entry.Choice == FileChoice.Skip))
+        {
+            yield return new PlanFinding(FindingKind.LeftOutNotFromStore, entry.File.Path) { Size = entry.File.Author?.Size };
         }
     }
 
@@ -270,6 +295,7 @@ public static class CreatorPlanner
                 // A patch needs its original in place, and the rename has moved it.
                 FileDifference.Changed when renamed => Entry(file, part, renamed, FileChoice.Copy, FileChoice.Runtime, FileChoice.Skip),
                 FileDifference.Changed => Entry(file, part, renamed, FileChoice.Patch, FileChoice.Copy, FileChoice.Runtime, FileChoice.Skip),
+                FileDifference.Identical when file.RepeatsUnlisted => Entry(file, part, renamed, FileChoice.Skip, FileChoice.Copy),
                 FileDifference.Identical => Entry(file, part, renamed, FileChoice.Skip),
                 _ when renamed => null,
                 _ => Entry(file, part, renamed, FileChoice.Skip, FileChoice.Delete),

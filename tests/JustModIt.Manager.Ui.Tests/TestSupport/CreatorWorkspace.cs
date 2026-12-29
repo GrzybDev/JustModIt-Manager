@@ -19,6 +19,8 @@ public sealed class CreatorWorkspace : IDisposable
     public static readonly GameKey Tidewater = new(StoreId.Steam, "5200");
     public static readonly GameKey Ashfall = new(StoreId.Gog, "5300");
 
+    private IReadOnlyList<string> _fileLists = [];
+
     public CreatorWorkspace()
     {
         Root = Path.Combine(Path.GetTempPath(), "ExampleApp.CreatorTests", Guid.NewGuid().ToString("N"));
@@ -44,11 +46,21 @@ public sealed class CreatorWorkspace : IDisposable
     public IReadOnlyList<DetectedGameEntry> Detected =>
     [
         Entry(Ashfall, "Ashfall Chronicles", Path.Combine(Root, "Games", "Ashfall"), GameInstallState.Updating),
-        Entry(Lantern, "Lantern Isle", GameFolder, GameInstallState.Installed) with { Projects = LanternProjects },
+        new(Lantern, "Lantern Isle", View(GameFolder, GameInstallState.Installed) with { FileLists = _fileLists }) { Projects = LanternProjects },
         Entry(Tidewater, "Tidewater", Path.Combine(Root, "Games", "Tidewater"), GameInstallState.Installed),
     ];
 
     public string Game(string path, string content) => Write(GameFolder, path, content);
+
+    /// <summary>Gives Lantern Isle the store's list of the files its folder holds now.</summary>
+    /// <param name="unlisted">Those of them the store does not ship.</param>
+    public void ListFiles(params string[] unlisted)
+    {
+        _fileLists = [Path.Combine(Root, "5101_1.manifest")];
+        File.WriteAllBytes(_fileLists[0], StoreListWriter.Steam(Directory.EnumerateFiles(GameFolder, "*", SearchOption.AllDirectories)
+            .Select(file => new StoreListEntry(Path.GetRelativePath(GameFolder, file).Replace('\\', '/'), File.ReadAllText(file)))
+            .Where(file => !unlisted.Contains(file.Path))));
+    }
 
     /// <summary>Lantern Isle as another store reports it, in a folder of its own holding the same files.</summary>
     public DetectedGameEntry CopyOfLantern(GameKey key)
@@ -155,7 +167,10 @@ public sealed class CreatorWorkspace : IDisposable
     }
 
     private static DetectedGameEntry Entry(GameKey key, string name, string folder, GameInstallState state) =>
-        new(key, name, new DetectedGameView { InstallDirectory = folder, LibraryId = "library", State = state, BuildId = "18001", CanLaunch = true });
+        new(key, name, View(folder, state));
+
+    private static DetectedGameView View(string folder, GameInstallState state) =>
+        new() { InstallDirectory = folder, LibraryId = "library", State = state, BuildId = "18001", CanLaunch = true };
 
     private static string Write(string folder, string path, string content)
     {

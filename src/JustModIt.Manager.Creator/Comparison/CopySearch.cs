@@ -33,7 +33,7 @@ internal sealed class CopySearch
     public static CopySearch Plan(GameIndex game, IReadOnlyList<GameIndex> others, List<FolderComparer.Candidate> candidates) =>
         new(game, others,
         [
-            .. candidates.Where(candidate => !candidate.SameSize && candidate.Stamp.Size >= MinSize
+            .. candidates.Where(candidate => candidate.Game?.Stamp.Size != candidate.Stamp.Size && candidate.Stamp.Size >= MinSize
                 && OtherFilesOfSize(game, others, candidate).Any()),
         ]);
 
@@ -42,13 +42,13 @@ internal sealed class CopySearch
     /// <param name="hashes">Knows what an earlier comparison of the same pass hashed.</param>
     public long BytesToHash(List<FolderComparer.Candidate> all, ContentHashes hashes)
     {
-        var hashedAnyway = all.Where(candidate => candidate.SameSize).Select(candidate => candidate.Game!.FullPath)
+        var hashedAnyway = all.Where(candidate => candidate.SameSize).Select(candidate => candidate.Local!.FullPath)
             .ToHashSet(PathComparison.Comparer);
         var gameFiles = _candidates
             .SelectMany(candidate => OtherFilesOfSize(_game, _others, candidate))
             .DistinctBy(file => file.FullPath, PathComparison.Comparer)
             .Where(file => !hashedAnyway.Contains(file.FullPath));
-        return _candidates.Sum(candidate => hashes.BytesToRead(candidate.FullPath, candidate.Stamp.Size))
+        return _candidates.Where(candidate => !candidate.SameSize).Sum(candidate => hashes.BytesToRead(candidate.FullPath, candidate.Stamp.Size))
             + gameFiles.Sum(file => hashes.BytesToRead(file.FullPath, file.Stamp.Size));
     }
 
@@ -64,7 +64,7 @@ internal sealed class CopySearch
     {
         var replacedOrRemoved = files.Where(file => file.Difference == FileDifference.Changed).Concat(missing)
             .Select(file => file.Path).ToHashSet(PackagePath.Comparer);
-        var keptUnchanged = files.Where(file => file.Difference == FileDifference.Identical).Select(file => file.Path)
+        var keptUnchanged = files.Where(file => file is { Difference: FileDifference.Identical, RepeatsUnlisted: false }).Select(file => file.Path)
             .ToHashSet(PackagePath.Comparer);
         var found = new Dictionary<string, (string CopyOf, string? RenameFrom)>(PackagePath.Comparer);
         var proposals = new List<(string NewPath, string From)>();
