@@ -110,6 +110,75 @@ public sealed class CreatorReviewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Files_that_one_rule_finds_share_a_row_and_one_answer_until_the_author_answers_for_each()
+    {
+        for (var i = 1; i <= 4; i++)
+        {
+            _work.Game($"text/chapter{i}.txt", $"chapter {i} of the original game");
+            _work.Author($"text/chapter{i}.txt", $"chapter {i} written anew by the author");
+        }
+
+        using var ui = await OpenAsync();
+        var review = await ReviewAsync(ui);
+        var page = ui.Page();
+        page.Description.Version = "1.0";
+        async Task CarryWholeAsync(params string[] names)
+        {
+            var entries = names.Select(name => Row(review, name).Entry!).ToList();
+            page.Session!.ChangePart(part => entries.Aggregate(part, (changed, entry) => changed.WithChoice(entry, FileChoice.Copy)));
+            await page.Session.SettledAsync();
+            await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(100));
+        }
+
+        await CarryWholeAsync("chapter1.txt", "chapter2.txt", "chapter3.txt");
+        var shared = Rules(review).Single(rule => rule.IsAccept);
+        (shared.Title, shared.Files!.Paths.Count, page.CanBuild).Should().Be(("3 pliki zastąpią pliki gry w całości", 3, false));
+        page.Cell!.Brief.Label.Should().Be(Text.Format(Strings.Creator_CellState, ("state", "Decisions"), ("count", 2)), "the added library and one answer for all three files");
+        shared.Files.AreShown = true;
+        await ui.RenderBothAsync("creator-rule-group", () => ui.Button(Strings.Creator_AcceptAll, shared).BringIntoView());
+
+        ui.Click(ui.Button(Strings.Creator_AcceptAll, shared));
+        await UiHarness.WaitUntilAsync(() => page.CanBuild && review.AcceptedRules.Contains(shared));
+        await UiHarness.WaitUntilAsync(() => Focused(ui) == Strings.Creator_UndoAccept, () => $"the focus is on {Focused(ui)}");
+        page.Session!.Project.Acknowledged.Should().HaveCount(3);
+        shared.Files.AreShown.Should().BeTrue("the same files stay unfolded");
+
+        await CarryWholeAsync("chapter4.txt");
+        var late = review.OpenRules.Single(rule => rule.IsAccept);
+        (late.IsGroup, late.Path, review.AcceptedRules.Single(rule => rule.IsAccept).Members.Count).Should().Be((false, "text/chapter4.txt", 3));
+        ui.Click(ui.Button(Strings.Creator_Accept, late));
+        await UiHarness.WaitUntilAsync(() => page.CanBuild && review.AcceptedRules.Any(rule => rule.Members.Count == 4));
+        await UiHarness.WaitUntilAsync(() => Focused(ui) == Strings.Creator_UndoAccept, () => $"the focus is on {Focused(ui)}");
+
+        var all = review.AcceptedRules.Single(rule => rule.IsGroup);
+        ui.Click(ui.Button(Strings.Creator_AnswerEachFile, all));
+        await UiHarness.WaitUntilAsync(() => review.AcceptedRules.Count(rule => rule.IsAccept && !rule.IsGroup) == 4);
+        ui.Click(ui.Button(Strings.Creator_UndoAccept, review.AcceptedRules.Single(rule => rule.Path == "text/chapter2.txt")));
+        await UiHarness.WaitUntilAsync(() => !page.CanBuild && review.OpenRules.Count(rule => rule.IsAccept) == 1);
+        page.Session.Project.Acknowledged.Should().HaveCount(3);
+    }
+
+    [AvaloniaFact]
+    public async Task Copies_of_game_files_leave_the_package_at_once()
+    {
+        _work.Game("movies/intro.bin", Movies);
+        _work.Author("movies/intro.bin", "the author's film");
+        _work.Author("backup/first.bin", Movies);
+        _work.Author("backup/second.bin", Movies);
+        _work.Author("backup/third.bin", Movies);
+        using var ui = await OpenAsync();
+        var review = await ReviewAsync(ui);
+        var copies = Rules(review).Single(rule => rule.IsError);
+
+        copies.Title.Should().Be("2 pliki to kopie plików gry");
+        await ui.RenderAsync("creator-rule-copies", 1300);
+        ui.Click(ui.Button(Strings.Creator_ExcludeAll, copies));
+
+        await UiHarness.WaitUntilAsync(() => !Rules(review).Any(rule => rule.IsError));
+        ui.Page().Session!.Review!.Plan.Operations.Should().NotContain(operation => operation.Kind == OperationKind.Copy && operation.Path.StartsWith("backup/"));
+    }
+
+    [AvaloniaFact]
     public async Task Accepting_a_warning_and_taking_it_back_changes_what_blocks_the_build()
     {
         // The author kept the game's film under another name and put none in its place, so the rename leaves the game without it.

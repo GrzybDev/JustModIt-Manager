@@ -8,6 +8,7 @@ using JustModIt.Manager.Creator.Rules;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Overlays;
+using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
@@ -19,8 +20,8 @@ public sealed partial class ReviewViewModel
 
     private readonly Dictionary<string, RuleRow> _ruleRows = new(StringComparer.Ordinal);
 
-    // The folders whose libraries the author answers for one by one.
-    private readonly HashSet<string> _separateFolders = new(PackagePath.Comparer);
+    // The shared rows (SharedRowOf) whose files the author answers for one by one.
+    private readonly HashSet<string> _separate = new(PackagePath.Comparer);
 
     /// <summary>
     /// The rules that wait for the author: those to fix or to answer, and every added library, which counts as the authors'
@@ -103,7 +104,7 @@ public sealed partial class ReviewViewModel
     [RelayCommand]
     private void AnswerEach(RuleRow rule)
     {
-        _separateFolders.Add(CreatorWording.FolderOf(rule.Members[0]));
+        _separate.Add(SharedRowOf(rule.Findings[0])!);
         if (_session.Review is { } review)
         {
             ShowRules(review.Plan);
@@ -156,10 +157,11 @@ public sealed partial class ReviewViewModel
     /// (those and every added library) and the others, accepted or answered.
     /// </summary>
     /// <param name="plan">The plan.</param>
-    internal static (int Errors, int Questions, int Open, int Accepted) Tally(PackagePlan plan)
+    /// <param name="separate">The shared rows the author answers for file by file; null for none.</param>
+    internal static (int Errors, int Questions, int Open, int Accepted) Tally(PackagePlan plan, HashSet<string>? separate = null)
     {
         int errors = 0, questions = 0, open = 0, all = 0;
-        foreach (var group in RuleGroups(plan, separate: null))
+        foreach (var group in RuleGroups(plan, separate))
         {
             var first = group.First();
             var isError = first.Severity == FindingSeverity.Error && first.Kind is not (FindingKind.ThirdPartyTool or FindingKind.AddedLibrary);
@@ -171,25 +173,32 @@ public sealed partial class ReviewViewModel
         return (errors, questions, open, all - open);
     }
 
-    // The author decides about a file, not about each operation the rules find it in, e.g. a store library renamed away
-    // and replaced. The libraries of one folder without a licence share one row, such as a loader's mods, unless the author
-    // answers for each.
+    // The author decides about a file, not about each operation the rules find it in, e.g. a store library renamed away and
+    // replaced. Files that one answer covers share a row unless the author answers for each; those accepted earlier stand apart
+    // from new ones that still ask.
     private static IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan, HashSet<string>? separate)
     {
-        var shared = plan.Findings.Where(IsPlainLibrary).GroupBy(finding => CreatorWording.FolderOf(finding.Path!), PackagePath.Comparer)
-            .Where(folder => folder.Skip(1).Any() && separate?.Contains(folder.Key) != true).Select(folder => folder.Key)
-            .ToHashSet(PackagePath.Comparer);
-        return plan.Findings.Where(finding => IsHosting(finding.Kind))
-            .GroupBy(finding => IsPlainLibrary(finding) && shared.Contains(CreatorWording.FolderOf(finding.Path!))
-                ? $"{finding.Kind}:{CreatorWording.FolderOf(finding.Path!)}"
-                : $"{finding.Kind}:{finding.ToolId ?? finding.Path}", StringComparer.Ordinal);
+        var rules = plan.Findings.Where(finding => IsHosting(finding.Kind)).ToList();
+        var asking = rules.Where(finding => finding.BlocksBuild).Select(finding => finding.Kind).ToHashSet();
+        string? SharedKey(PlanFinding finding) => SharedRowOf(finding) is not { } row || separate?.Contains(row) == true ? null
+            : $"{finding.Kind}:{row}{(finding.IsAcknowledged && asking.Contains(finding.Kind) ? ":accepted" : "")}";
+        var shared = rules.GroupBy(SharedKey).Where(row => row.Key is not null && row.DistinctBy(finding => finding.Path, PackagePath.Comparer).Skip(1).Any())
+            .Select(row => row.Key).ToHashSet();
+        return rules.GroupBy(finding => SharedKey(finding) is { } row && shared.Contains(row) ? row : $"{finding.Kind}:{finding.ToolId ?? finding.Path}", StringComparer.Ordinal);
     }
 
-    private static bool IsPlainLibrary(PlanFinding finding) => finding is { Kind: FindingKind.AddedLibrary, AcknowledgementKey: null };
+    // The row a finding shares with others: the libraries of a folder without a licence, such as a loader's mods, and the files
+    // that one rule finds, of which a package may hold hundreds. Null for a row of its own.
+    private static string? SharedRowOf(PlanFinding finding) => finding.Kind switch
+    {
+        FindingKind.AddedLibrary when finding.AcknowledgementKey is null => CreatorWording.FolderOf(finding.Path!),
+        FindingKind.CopyOfGameFile or FindingKind.WholeGameFile or FindingKind.WholeGameArchive => finding.Kind.ToString(),
+        _ => null,
+    };
 
     private void ShowRules(PackagePlan plan)
     {
-        List<RuleRow> rows = [.. RuleGroups(plan, _separateFolders).Select(found => RuleOf(found.Key, [.. found], plan))];
+        List<RuleRow> rows = [.. RuleGroups(plan, _separate).Select(found => RuleOf(found.Key, [.. found], plan))];
         ReviewRows.Remember(_ruleRows, rows);
         Controls.CardGrid.Sync(OpenRules, [.. rows.Where(row => !row.IsAccepted || row.IsLibrary)]);
         Controls.CardGrid.Sync(AcceptedRules, [.. rows.Where(row => row.IsAccepted && !row.IsLibrary)]);
@@ -198,12 +207,12 @@ public sealed partial class ReviewViewModel
             ShowNotice(row);
         }
 
-        var (errors, questions, _, _) = Tally(plan);
+        var (errors, questions, _, _) = Tally(plan, _separate);
         RulesMet = errors == 0 && questions == 0;
         RulesTone = errors > 0 ? Tone.Danger : questions > 0 ? Tone.Warning : Tone.Success;
         RulesState = RulesMet
             ? Strings.Creator_RulesMet
-            : Library.GameWording.Join(
+            : GameWording.Join(
             [
                 errors > 0 ? Text.Format(Strings.Creator_RulesErrors, ("count", errors)) : "",
                 questions > 0 ? Text.Format(Strings.Creator_RulesQuestions, ("count", questions)) : "",
@@ -238,15 +247,7 @@ public sealed partial class ReviewViewModel
         row.LooseFiles = tool is null || carried is null ? []
             : [.. carried.Paths.Where(path => !CreatorWording.IsInFolderOf(tool, carried, path))
                 .Select(path => new ToolFile(path, Text.Format(Strings.Creator_FileOfTool, ("file", path), ("tool", tool.Name))))];
-        var members = kind == RuleKind.Library && findings.Count > 1 ? findings.Select(found => found.Path!).ToList() : [];
-        row.Members = members;
-        row.MemberNotes = [.. members.Select(_ => Strings.Creator_LibraryOwnNote)];
-        if (members.Count > 1)
-        {
-            var folder = CreatorWording.FolderOf(members[0]).TrimEnd(PackagePath.Separator);
-            row.Title = Text.Format(Strings.Creator_LibraryGroupTitle, ("count", members.Count), ("folder", folder),
-                ("root", folder.Length == 0 ? "true" : "false"));
-        }
+        ShowMembers(row, [.. findings.DistinctBy(found => found.Path, PackagePath.Comparer)]);
         row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()));
         row.Tone = kind == RuleKind.Error ? Tone.Danger
             : blocks ? Tone.Warning
@@ -262,6 +263,29 @@ public sealed partial class ReviewViewModel
         row.ToolId = finding.ToolId ?? "";
         row.Path = finding.Path ?? "";
         return row;
+    }
+
+    // The files of a row that answers for several, which stay unfolded and scrolled while they are the same.
+    private static void ShowMembers(RuleRow row, List<PlanFinding> files)
+    {
+        List<string> paths = files.Count > 1 ? [.. files.Select(file => file.Path!)] : [];
+        List<string> notes = [.. files.Take(paths.Count).Select(file => row.IsLibrary ? Strings.Creator_LibraryOwnNote
+            : file.Size is { } size ? Formats.FileSize(size) : "")];
+        if (!paths.SequenceEqual(row.Members, StringComparer.Ordinal) || !notes.SequenceEqual(row.MemberNotes, StringComparer.Ordinal))
+        {
+            (row.Members, row.MemberNotes) = (paths, notes);
+            row.Files = row.IsLibrary || !row.IsGroup ? null : GameWording.FoldedFiles(paths, notes);
+        }
+
+        if (row.IsLibraryGroup)
+        {
+            var folder = CreatorWording.FolderOf(paths[0]).TrimEnd(PackagePath.Separator);
+            row.Title = Text.Format(Strings.Creator_LibraryGroupTitle, ("count", paths.Count), ("folder", folder), ("root", folder.Length == 0 ? "true" : "false"));
+        }
+        else if (row.IsGroup)
+        {
+            row.Title = Text.Format(Strings.Creator_RuleGroupTitle, ("kind", files[0].Kind.ToString()), ("count", paths.Count));
+        }
     }
 
     // What the plan declares from the tool's preset: its files, then its folders, as the manifest names them.

@@ -6,6 +6,7 @@ using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
+using JustModIt.Manager.Ui.Pages.Game;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
@@ -32,8 +33,8 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     public string Key { get; } = key;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsTool), nameof(IsLibrary), nameof(NeedsNotice),
-        nameof(OffersNotice), nameof(CanRemoveNotice))]
+    [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsTool), nameof(IsLibrary), nameof(IsLibraryGroup), nameof(NeedsNotice),
+        nameof(OffersNotice), nameof(CanRemoveNotice), nameof(HasActions))]
     public partial RuleKind Kind { get; set; }
 
     public bool IsError => Kind == RuleKind.Error;
@@ -60,16 +61,26 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     /// <summary>The author's own library, which may carry a licence and source once the author adds them.</summary>
     public bool OffersNotice => IsLibrary && !HasNotice && !IsGroup;
 
-    /// <summary>The libraries of one folder that share the row's answer; empty for a row of one file.</summary>
+    /// <summary>The files that share the row's answer, such as the libraries of one folder; empty for a row of one file.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(OffersNotice), nameof(IsSingleLibrary))]
+    [NotifyPropertyChangedFor(nameof(IsGroup), nameof(IsLibraryGroup), nameof(OffersNotice), nameof(IsSingleLibrary), nameof(AcceptText), nameof(ExcludeText))]
     public partial IReadOnlyList<string> Members { get; set; } = [];
 
-    /// <summary>What each of <see cref="Members"/> is.</summary>
+    /// <summary>What each of <see cref="Members"/> is: whose code a library is, or a file's size.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<string> MemberNotes { get; set; } = [];
 
     public bool IsGroup => Members.Count > 1;
+
+    public bool IsLibraryGroup => IsLibrary && IsGroup;
+
+    /// <summary><see cref="Members"/> folded with their sizes, for files other than libraries; null for none.</summary>
+    [ObservableProperty]
+    public partial FileListView? Files { get; set; }
+
+    public string AcceptText => IsGroup ? Strings.Creator_AcceptAll : Strings.Creator_Accept;
+
+    public string ExcludeText => IsGroup ? Strings.Creator_ExcludeAll : Strings.Creator_Exclude;
 
     /// <summary>A library of its own row, which the author may give to a tool.</summary>
     public bool IsSingleLibrary => IsLibrary && !IsGroup;
@@ -100,7 +111,10 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
 
     /// <summary>The row can leave the file out, as the findings' operations offer it.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActions))]
     public partial bool CanExclude { get; set; }
+
+    public bool HasActions => CanExclude || IsAccept;
 
     [ObservableProperty]
     public partial bool IsAccepted { get; set; }

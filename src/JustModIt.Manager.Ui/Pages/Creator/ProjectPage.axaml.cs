@@ -99,11 +99,15 @@ public sealed partial class ProjectPage : UserControl
         {
             LayoutUpdated -= MoveFocus;
             this.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(button => button.Classes.Contains(opposite) && button.IsEffectivelyVisible && Equals(button.CommandParameter, parameter))?.Focus(how);
+                .FirstOrDefault(button => button.Classes.Contains(opposite) && button.IsEffectivelyVisible && IsAbout(button.CommandParameter, parameter))?.Focus(how);
         }
 
         LayoutUpdated += MoveFocus;
     }
+
+    // An accepted file may join a row that answers for several, or leave one.
+    private static bool IsAbout(object? shown, object? pressed) => Equals(shown, pressed) || (shown is RuleRow row && pressed is RuleRow left
+        && row.Findings.Any(finding => finding.AcknowledgementKey is { } key && key == left.Findings[0].AcknowledgementKey));
 
     private void Lay(bool overlay)
     {
