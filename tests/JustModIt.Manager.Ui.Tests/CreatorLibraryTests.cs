@@ -183,11 +183,17 @@ public sealed class CreatorLibraryTests : IDisposable
     [AvaloniaFact]
     public async Task A_drive_that_does_not_answer_holds_only_its_cell()
     {
-        await SeedAsync(Project("Lantern Isle", CreatorWorkspace.Lantern, _work.AuthorFolder));
+        var project = Project("Lantern Isle", CreatorWorkspace.Lantern, _work.AuthorFolder);
+        await SeedAsync(project);
+        using (var library = new ProjectLibrary(LibraryFolder, TimeProvider.System))
+        {
+            await library.UpdateBuildAsync(project.Id, _ => Built(_work.AuthorFolder, ""), CancellationToken.None);
+        }
+
         using var files = new HangingFileSystem(PhysicalFileSystem.Instance);
         using var ui = await OpenAsync(TestStates.Idle(creatorMode: true), files);
-        await UiHarness.WaitUntilAsync(() => Card(ui, "Lantern Isle") is { Details.Length: > 0 });
-        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        // The card has read the folder, whose drive is the game's as well, so only the page still asks for it.
+        await UiHarness.WaitUntilAsync(() => Card(ui, "Lantern Isle")?.Line?.Label == State("Unchanged") && ui.Clock.DriveLimits == 0);
         files.Hang(_work.AuthorFolder);
 
         ((CreatorPageViewModel)ui.Shell.Navigator.Current!).OpenCardCommand.Execute(Card(ui, "Lantern Isle"));

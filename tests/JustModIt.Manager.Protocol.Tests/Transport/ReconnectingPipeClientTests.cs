@@ -147,7 +147,9 @@ public sealed class ReconnectingPipeClientTests
         await incompatible.DisposeAsync();
         await using var compatible = TestPipes.StartServer(_name, new TestHandler());
 
-        await _states.ExpectAsync(ConnectionState.Connected);
+        // The client may look while neither agent answers.
+        var state = await _states.NextAsync();
+        (state == ConnectionState.Connecting ? await _states.NextAsync() : state).Should().Be(ConnectionState.Connected);
         _logger.Entries.Should().ContainSingle(entry => entry.Message.Contains("waiting for it to restart", StringComparison.Ordinal));
     }
 

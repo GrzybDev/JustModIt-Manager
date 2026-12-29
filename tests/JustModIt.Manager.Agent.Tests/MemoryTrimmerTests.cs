@@ -1,7 +1,9 @@
+using JustModIt.Manager.Agent.Ipc;
 using JustModIt.Manager.Agent.Tests.TestSupport;
 using JustModIt.Manager.Agent.Tray;
 using JustModIt.Manager.Protocol.Messages;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace JustModIt.Manager.Agent.Tests;
 
@@ -66,45 +68,53 @@ public sealed class MemoryTrimmerTests
     public async Task Work_that_goes_on_holds_the_collection_back()
     {
         var heap = new CountingHeap { AllocatedBytes = 20 * Megabyte };
-        await using var agent = Harness(heap, Quick with { QuietPeriod = TimeSpan.FromSeconds(1) });
+        var clock = new FakeTimeProvider();
+        await using var agent = Harness(heap, Quick with { QuietPeriod = TimeSpan.FromSeconds(1) }, clock);
         agent.Start();
         await Eventually.HoldsAsync(() => agent.Tray.Tooltip is not null);
 
-        await KeepCheckingAsync(agent, 30);
+        await KeepCheckingAsync(agent, clock);
 
         heap.Compactions.Should().Be(0);
-        await heap.CompactedAsync(1);
+        await heap.CompactedAsync(1, clock);
     }
 
     [Fact]
     public async Task The_later_collection_waits_for_work_to_calm_down_however_little_it_allocates()
     {
         var heap = new CountingHeap { AllocatedBytes = 20 * Megabyte };
-        await using var agent = Harness(heap, Quick with { FollowUp = TimeSpan.FromSeconds(1) });
+        var clock = new FakeTimeProvider();
+        await using var agent = Harness(heap, Quick with { FollowUp = TimeSpan.FromSeconds(1) }, clock);
         agent.Start();
-        await heap.CompactedAsync(1);
+        await heap.CompactedAsync(1, clock);
 
-        await KeepCheckingAsync(agent, 30);
+        await KeepCheckingAsync(agent, clock);
 
         heap.Compactions.Should().Be(1);
-        await heap.CompactedAsync(2);
+        await heap.CompactedAsync(2, clock);
     }
 
-    private static async Task KeepCheckingAsync(AgentHarness agent, int checks)
+    // Three seconds of checks, whose clock moves only once the agent told of each, so a busy machine adds no quiet of its own.
+    private static async Task KeepCheckingAsync(AgentHarness agent, FakeTimeProvider clock)
     {
-        for (var check = 0; check < checks; check++)
+        var told = 0;
+        (await agent.ServiceAsync<StatePublisher>()).Published += (_, _) => Interlocked.Increment(ref told);
+        for (var check = 0; check < 30; check++)
         {
+            var before = Volatile.Read(ref told);
             agent.Tray.Pick(TrayCommands.CheckNow);
-            await Task.Delay(100, AgentHarness.Token);
+            await Eventually.HoldsAsync(() => Volatile.Read(ref told) > before, "the agent tells of the check");
+            clock.Advance(TimeSpan.FromMilliseconds(100));
         }
     }
 
-    private static AgentHarness Harness(CountingHeap heap, MemoryTrimSchedule schedule) => new()
+    private static AgentHarness Harness(CountingHeap heap, MemoryTrimSchedule schedule, TimeProvider? clock = null) => new()
     {
         Configure = services =>
         {
             services.AddSingleton<IManagedHeap>(heap);
             services.AddSingleton(schedule);
+            services.AddSingleton(clock ?? TimeProvider.System);
         },
     };
 
@@ -135,6 +145,7 @@ public sealed class MemoryTrimmerTests
             return Megabyte;
         }
 
-        public Task CompactedAsync(int count) => Eventually.HoldsAsync(() => Compactions >= count);
+        public Task CompactedAsync(int count, FakeTimeProvider? clock = null) =>
+            Eventually.HoldsAsync(() => Compactions >= count, nudge: () => clock?.Advance(TimeSpan.FromMilliseconds(50)));
     }
 }

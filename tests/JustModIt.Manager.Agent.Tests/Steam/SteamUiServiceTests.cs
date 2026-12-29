@@ -122,10 +122,13 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
         Start(SteamUiDemand.From([Texts], []));
         await Eventually.HoldsAsync(() => _service.Status.PluginVersion == "1.4.0");
         var frontend = Path.Combine(PluginFolder, ".millennium", "Dist", "index.js");
+        // Any look before the service saw Steam run would put the app's own version back.
+        _steam.Start(7);
+        await Eventually.HoldsAsync(() => _service.Status.InterfaceLanguage == "polish");
         // The service reads the plugin's files at each look, which may hold the file for a moment.
         await Eventually.HoldsAsync(() => TryWrite(frontend, "// the plugin as an earlier version wrote it"));
 
-        _steam.Start(7);
+        _folders.Report(PluginFolder);
 
         await Eventually.HoldsAsync(() => _service.Status.RestartNeeded);
         (await File.ReadAllTextAsync(frontend, TestContext.Current.CancellationToken)).Should()

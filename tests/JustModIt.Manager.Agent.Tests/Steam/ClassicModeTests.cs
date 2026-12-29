@@ -188,7 +188,7 @@ public sealed class ClassicModeTests : IAsyncDisposable
         File.Exists(SwitchFile).Should().BeTrue();
 
         // Decky Loader's installer only touches the switch the app wrote, and its loader needs the port as long as it is there.
-        File.Delete(SwitchFile);
+        await Eventually.HoldsAsync(DeletesSwitch);
         _settings.Update(settings => settings with { AchievementClassicMode = true });
         await Eventually.HoldsAsync(() => File.Exists(SwitchFile));
         _steam.DeckyLoader = Path.Combine(_root, "PluginLoader");
@@ -226,6 +226,20 @@ public sealed class ClassicModeTests : IAsyncDisposable
     {
         using var reader = new StreamReader(new FileStream(SwitchFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
         return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    // The service may be reading the file.
+    private bool DeletesSwitch()
+    {
+        try
+        {
+            File.Delete(SwitchFile);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
     }
 
     private void Start(SteamUiDemand demand)

@@ -290,8 +290,12 @@ public sealed partial class CreatorPageViewModel : PageViewModel, IDisposable
         if (e.PropertyName == nameof(ProjectPageViewModel.Work))
         {
             OnPropertyChanged(nameof(IsWorking));
-            // A build that ended has written the package's row, which the card names.
-            _ = Cards.FirstOrDefault(card => card.Id == ((ProjectPageViewModel)sender!).ProjectId)?.RefreshAsync(_refreshing.Token);
+            // A build that ended has written the package's row, which the card names. Work under way reads the folders itself.
+            if (sender is ProjectPageViewModel { Work: ProjectWork.None } page)
+            {
+                _ = Cards.FirstOrDefault(card => card.Id == page.ProjectId)?.RefreshAsync(_refreshing.Token);
+            }
+
             ShowStates();
         }
     }

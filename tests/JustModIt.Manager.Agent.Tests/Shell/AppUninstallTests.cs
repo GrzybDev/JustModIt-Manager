@@ -29,7 +29,7 @@ public sealed class AppUninstallTests : IAsyncDisposable
         var window = await StartAsync();
         (await window.StateAsync(state => state.AppUninstall is not null)).AppUninstall!.ProgramFile.Should().Be(_program.File);
 
-        (await window.RequestAsync(new UninstallApp())).Should().BeNull("the steps run after the answer");
+        (await UninstallAsync(window)).Should().BeNull("the steps run after the answer");
 
         (await window.NextAsync<AppUninstallProgress>()).Should().Be(new AppUninstallProgress(AppUninstallStep.Autostart));
         (await window.NextAsync<AppUninstallProgress>()).Should().Be(new AppUninstallProgress(AppUninstallStep.Integration));
@@ -47,7 +47,7 @@ public sealed class AppUninstallTests : IAsyncDisposable
         var window = await StartAsync();
         _program.Failure = new UnauthorizedAccessException();
 
-        await window.RequestAsync(new UninstallApp());
+        await UninstallAsync(window);
 
         (await window.NextAsync<AppUninstallProgress>(progress => progress.Failure is not null)).Should().Be(new AppUninstallProgress(
             AppUninstallStep.Program, new AppUninstallFailure(AppUninstallProblem.AccessDenied, Path.GetDirectoryName(_program.File), Restored: true)));
@@ -56,7 +56,7 @@ public sealed class AppUninstallTests : IAsyncDisposable
         Agent.Run.IsCompleted.Should().BeFalse();
 
         _program.Failure = null;
-        await window.RequestAsync(new UninstallApp());
+        await UninstallAsync(window);
 
         (await window.NextAsync<AppUninstallProgress>(progress => progress.Step == AppUninstallStep.Program)).Failure.Should().BeNull();
         await Agent.Run.WaitAsync(TimeSpan.FromSeconds(30), AgentHarness.Token);
@@ -85,7 +85,7 @@ public sealed class AppUninstallTests : IAsyncDisposable
         _program.Removing = () => started = jobs.Start(new TestInstallJobRequest(new GameKey(StoreId.Steam, "1000"), "Example Game",
             [Path.Combine(Agent.Directory, "example.zip")]));
 
-        await window.RequestAsync(new UninstallApp());
+        await UninstallAsync(window);
         (await window.NextAsync<AppUninstallProgress>(progress => progress.Step == AppUninstallStep.Program)).Failure.Should().BeNull();
         _engine.Release();
 
@@ -132,6 +132,16 @@ public sealed class AppUninstallTests : IAsyncDisposable
         Agent.Registration.Register("example-app", "Example App", Agent.Options.ExecutablePath);
         Agent.Start();
         return await Agent.ConnectWindowAsync();
+    }
+
+    // No step takes time here, so the program goes only once the window has its answer, which an agent that left could not give.
+    private async Task<Message?> UninstallAsync(FakeWindow window)
+    {
+        var answered = new TaskCompletionSource();
+        _program.Removing += answered.Task.Wait;
+        var answer = await window.RequestAsync(new UninstallApp());
+        answered.SetResult();
+        return answer;
     }
 
     private sealed class FakeProgram : IAppProgram
