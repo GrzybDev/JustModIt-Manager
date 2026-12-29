@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Packages;
 
@@ -108,6 +109,10 @@ public sealed record FileMismatchIssue(string Path, bool AlreadyPatched) : Insta
     /// <summary>Every original a patch with alternatives fits; none for a patch of one original.</summary>
     public ValueList<FileContent> Sources { get; init; }
 }
+
+/// <summary>A custom step of the package gave no file, which the package cannot be installed without.</summary>
+/// <param name="Failure">What went wrong, and with which file.</param>
+public sealed record StepFailedIssue(StepFailure Failure) : InstallIssue;
 
 /// <summary>Another program holds a file the operation changes.</summary>
 /// <param name="Path">The file.</param>

@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -211,6 +212,7 @@ public sealed class JobFailuresTests
         nameof(NotEnoughSpaceIssue) => new NotEnoughSpaceIssue("folder", 2, 1),
         nameof(BackupFolderUnavailableIssue) => new BackupFolderUnavailableIssue("folder"),
         nameof(OriginalsMissingIssue) => new OriginalsMissingIssue(["a.pak"]),
+        nameof(StepFailedIssue) => new StepFailedIssue(new StepFailure(StepProblem.TimedOut, "intro.mp4")),
         nameof(UnconfirmedVersionIssue) => new UnconfirmedVersionIssue(UnconfirmedVersion.OtherStore),
         _ => throw new InvalidOperationException($"{type.Name} needs an example here."),
     };

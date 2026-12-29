@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Downloads;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
@@ -63,6 +64,9 @@ internal sealed class JobContext
 
     public Task Execution { get; set; } = Task.CompletedTask;
 
+    /// <summary>What became of the job's custom steps so far.</summary>
+    public StepAttempts Steps { get; } = new();
+
     /// <summary>The packages the job downloaded for what it installs, by the downloads they came from.</summary>
     public ValueList<Guid> PackageFileIds { get; set; }
 
@@ -92,7 +96,7 @@ internal sealed class JobContext
 
     public IProgress<DownloadProgress> DownloadProgress =>
         new InlineProgress<DownloadProgress>(progress => Report(progress.BytesReceived, progress.TotalBytes,
-            progress.TotalBytes is > 0 and var total ? (double)progress.BytesReceived / total : null, stage: null));
+            progress.TotalBytes is > 0 and var total ? (double)progress.BytesReceived / total : null, JobStage.Downloading));
 
     public IProgress<InstallProgress> InstallProgress => new InlineProgress<InstallProgress>(OnInstallProgress);
 
@@ -190,16 +194,14 @@ internal sealed class JobContext
     }
 
     // A restore keeps showing that it restores whatever stage the engine reports.
-    private void Report(long bytesDone, long? bytesTotal, double? fraction, JobStage? stage)
+    private void Report(long bytesDone, long? bytesTotal, double? fraction, JobStage stage)
     {
         JobSnapshot published;
         bool stepChanged;
         lock (_gate)
         {
             var current = _snapshot;
-            var next = stage is { } engineStage && engineStage != current.Stage && !_restoring && current.Stage != JobStage.Waiting
-                ? Fresh(current, engineStage)
-                : current;
+            var next = stage != current.Stage && !_restoring && current.Stage != JobStage.Waiting ? Fresh(current, stage) : current;
             stepChanged = !next.HasSameStep(current);
             var now = _time.GetTimestamp();
             var clamped = fraction is { } value ? Math.Clamp(value, 0, 1) : (double?)null;

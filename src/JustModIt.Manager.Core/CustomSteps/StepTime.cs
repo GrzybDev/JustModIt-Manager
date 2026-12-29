@@ -55,6 +55,10 @@ public sealed record StepLimits(long Memory, long Temporary, TimeSpan ProcessorT
         new(WithRoom(measured.MemoryBytes), WithRoom(measured.TemporaryBytes),
             TimeSpan.FromSeconds(Math.Max(ShortestProcessorTime.TotalSeconds, TimesTheAuthors * StepCost.Of(measured.CpuSeconds, runs).LongestSeconds)));
 
+    /// <summary>The most bytes a file may have for players while it is made, since some tools reserve room and cut the file at the end.</summary>
+    /// <param name="size">The finished file's size.</param>
+    public static long ForOutput(long size) => (2 * size) + SpareBytes;
+
     /// <summary>How many runs may go on at once on this computer, so it stays usable and no run lacks memory.</summary>
     /// <param name="memoryBytes">The most memory one run takes.</param>
     /// <param name="isBackground">The work was not asked for by the player, so it leaves half of that free.</param>

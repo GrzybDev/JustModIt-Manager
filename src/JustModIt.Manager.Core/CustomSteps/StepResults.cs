@@ -19,6 +19,9 @@ public sealed class StepResults(string directory, TimeProvider time, long maxByt
 
     private readonly string _directory = Path.Combine(directory, "results");
 
+    /// <summary>The custom steps' folder.</summary>
+    public string Root => directory;
+
     /// <summary>Whether a file of this length and name is kept; its bytes are checked where they are used.</summary>
     /// <param name="content">The file's content, with a lower-case hash.</param>
     public bool Has(FileContent content) => new FileInfo(PathOf(content.Sha256)) is { Exists: true } file && file.Length == content.Size;

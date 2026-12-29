@@ -13,6 +13,9 @@ internal sealed record SimulatedFile(long Size, string? Sha256, string? DiskPath
     /// <summary>The step that writes the content; null for content on disk.</summary>
     public PackageStep? WrittenBy { get; init; }
 
+    /// <summary>What the patch that gives the content is applied to; null for any other content.</summary>
+    public SimulatedFile? Patched { get; init; }
+
     /// <summary>The file on disk at a path; null when there is none.</summary>
     /// <param name="path">A full path.</param>
     public static SimulatedFile? OnDisk(string path)
@@ -282,7 +285,7 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
         {
             if (await HasContentAsync(current, step.SourceSize, step.SourceSha256, cancellationToken).ConfigureAwait(false))
             {
-                _overlay[target] = new SimulatedFile(step.TargetSize, step.TargetSha256, DiskPath: null);
+                _overlay[target] = new SimulatedFile(step.TargetSize, step.TargetSha256, DiskPath: null) { WrittenBy = step, Patched = current };
                 PatchedBytes += step.TargetSize;
                 return step;
             }

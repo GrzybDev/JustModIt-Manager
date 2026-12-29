@@ -22,11 +22,7 @@ public sealed class CustomOperationTests : IDisposable
 
     private readonly PackageReader _reader = new()
     {
-        Supported = PackageCapabilities.Supported.Union(
-        [
-            PackageCapabilities.ForOperation(PackageCapabilities.Custom), PackageCapabilities.WasiSandbox,
-            PackageCapabilities.ForModule("film-tool", AppModuleHash),
-        ]).ToHashSet(),
+        Supported = TestPackage.SupportedWithSteps.Union([PackageCapabilities.ForModule("film-tool", AppModuleHash)]).ToHashSet(),
     };
 
     private string PackagePath => _temp.Combine("example.examplemod");

@@ -1,0 +1,76 @@
+using System.Collections.Concurrent;
+using JustModIt.Manager.Core.CustomSteps;
+
+namespace JustModIt.Manager.Core.Tests.TestSupport;
+
+/// <summary>
+/// Runs custom steps on the files directly with one tool, which writes its first arguments, files or plain words, one after
+/// another into the last; a path it was not given is missing, as in the sandbox.
+/// </summary>
+internal sealed class FakeModuleRunner : IModuleRunner
+{
+    /// <summary>The module's file, which the packages of tests carry.</summary>
+    public static readonly byte[] Module = "join"u8.ToArray();
+
+    public bool IsAvailable { get; set; } = true;
+
+    public ConcurrentQueue<ModuleWork> Works { get; } = new();
+
+    /// <summary>What each job saw, by module path.</summary>
+    public ConcurrentQueue<IReadOnlyDictionary<string, string>> Seen { get; } = new();
+
+    /// <summary>Runs before a job; what it returns is the job's problem.</summary>
+    public Func<ModuleJob, CancellationToken, Task<StepProblem?>>? OnJob { get; set; }
+
+    public async Task RunAsync(ModuleWork work, IProgress<ModuleProgress>? progress, Func<int, ModuleOutcome, Task> finished,
+        CancellationToken cancellationToken)
+    {
+        Works.Enqueue(work);
+        work.Modules.Values.Should().OnlyContain(module => File.ReadAllBytes(module).SequenceEqual(Module));
+        foreach (var (index, job) in work.Jobs.Index())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var output in job.Outputs)
+            {
+                await File.Create(output.HostPath).DisposeAsync();
+            }
+
+            var files = job.Inputs.ToDictionary(input => input.ModulePath, input => File.ReadAllText(input.HostPath));
+            Seen.Enqueue(files);
+            var problem = OnJob is { } onJob ? await onJob(job, cancellationToken) : null;
+            if (problem is null)
+            {
+                files = Run(job.Stages.Select(stage => stage.Runs), files);
+                job.Outputs.ToList().ForEach(output => File.WriteAllText(output.HostPath, files.GetValueOrDefault(output.ModulePath)));
+            }
+
+            progress?.Report(new ModuleProgress(index, 0.5));
+            progress?.Report(new ModuleProgress(index, 1));
+            await finished(index, new ModuleOutcome(problem, "the module's log", CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
+        }
+    }
+
+    public Task<ModuleInfo> InspectAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    /// <summary>Runs stages over the texts of files.</summary>
+    /// <param name="stages">The arguments of each stage's runs.</param>
+    /// <param name="files">What the files hold, by module path.</param>
+    /// <returns>The files with those the runs wrote.</returns>
+    private static Dictionary<string, string> Run(IEnumerable<IReadOnlyList<IReadOnlyList<string>>> stages, IReadOnlyDictionary<string, string> files)
+    {
+        var all = new Dictionary<string, string>(files);
+        foreach (var runs in stages)
+        {
+            // The runs of a stage may not see each other's files, whose order nothing promises.
+            foreach (var (path, content) in runs.Select(args => (args[^1], Join(args))).ToList())
+            {
+                all[path] = content;
+            }
+        }
+
+        return all;
+
+        string Join(IReadOnlyList<string> args) =>
+            string.Concat(args.SkipLast(1).Select(arg => arg.StartsWith('/') ? all[arg] : arg));
+    }
+}

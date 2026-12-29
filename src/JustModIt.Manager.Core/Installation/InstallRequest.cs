@@ -62,6 +62,15 @@ public sealed record InstallRequest(InstalledGame Game, IReadOnlyList<InstallPar
     /// the record names them on, or they would count as new ones to install.
     /// </summary>
     public IReadOnlyList<LeftOutFeature> LeftOutBefore { get; init; } = [];
+
+    /// <summary>Opens the packages for the game, each validated in full.</summary>
+    /// <param name="reader">Opens and validates one package.</param>
+    /// <param name="cancellationToken">Stops opening them.</param>
+    /// <exception cref="InvalidPackageException">
+    /// A package is malformed or unsafe, or one the install needs was made for a newer app.
+    /// </exception>
+    internal Task<CompositePackage> OpenPackagesAsync(PackageReader reader, CancellationToken cancellationToken) =>
+        CompositePackage.OpenAsync(reader, [.. Parts.Select(part => (part.PackagePath, part.IsOptional, part.Folders))], Game.Key, cancellationToken);
 }
 
 /// <summary>One package of an install, with what the site says about it for the install's record.</summary>

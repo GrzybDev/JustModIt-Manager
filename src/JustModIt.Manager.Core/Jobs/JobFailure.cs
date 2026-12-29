@@ -1,5 +1,6 @@
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 
@@ -122,6 +123,17 @@ public enum JobFailureReason
     /// <summary>The package was made for a newer version of the app.</summary>
     AppUpdateRequired,
 
+    /// <summary>
+    /// A custom step of the package failed, or gave another file than the one the authors checked, as it would again on the
+    /// same build of the game; see <see cref="JobFailure.Step"/>.
+    /// </summary>
+    StepFailed,
+
+    /// <summary>
+    /// This computer could not run a custom step of the package, which another try may get past; see <see cref="JobFailure.Step"/>.
+    /// </summary>
+    StepNotRun,
+
     /// <summary>The operation failed part-way and every change was undone.</summary>
     InstallFailed,
 
@@ -194,4 +206,9 @@ public sealed record JobFailure(JobFailureReason Reason)
 
     /// <summary>The app that manages the game's files, as it names itself in its folder.</summary>
     public string? OtherApp { get; init; }
+
+    /// <summary>
+    /// The custom step that gave no file, for <see cref="JobFailureReason.StepFailed"/> and <see cref="JobFailureReason.StepNotRun"/>.
+    /// </summary>
+    public StepFailure? Step { get; init; }
 }

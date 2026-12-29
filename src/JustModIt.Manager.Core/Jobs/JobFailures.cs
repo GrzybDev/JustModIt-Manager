@@ -1,5 +1,6 @@
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -118,6 +119,11 @@ internal static class JobFailures
             };
         }
 
+        if (issues.OfType<StepFailedIssue>().FirstOrDefault() is { } step)
+        {
+            return OfStep(step.Failure);
+        }
+
         if (issues.OfType<OtherGameIssue>().Any())
         {
             return new JobFailure(JobFailureReason.OtherGame);
@@ -184,6 +190,11 @@ internal static class JobFailures
 
         return new JobFailure(JobFailureReason.Unexpected);
     }
+
+    /// <summary>The failure for a custom step that gave no file.</summary>
+    /// <param name="failure">What went wrong.</param>
+    internal static JobFailure OfStep(StepFailure failure) =>
+        new(failure.MayPass ? JobFailureReason.StepNotRun : JobFailureReason.StepFailed) { Step = failure };
 
     /// <summary>The typed failure for an error of the site or its storage.</summary>
     /// <param name="exception">The catalogue's or the download's error.</param>

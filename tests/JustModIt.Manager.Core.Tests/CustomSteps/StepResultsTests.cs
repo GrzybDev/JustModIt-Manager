@@ -1,4 +1,3 @@
-using System.Text;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Tests.TestSupport;
@@ -58,7 +57,7 @@ public sealed class StepResultsTests : IDisposable
     public async Task A_file_that_starts_like_a_program_or_holds_other_bytes_never_enters(string made, StepProblem problem)
     {
         var results = new StepResults(_temp.Path, _time);
-        var content = ContentOf(problem == StepProblem.ResultDiffers ? "a film as it was" : made);
+        var content = TestPackage.ContentOf(problem == StepProblem.ResultDiffers ? "a film as it was" : made);
 
         (await results.AddAsync(_temp.Write("work/film.mp4", made), content, Token)).Should().Be(problem);
 
@@ -68,14 +67,8 @@ public sealed class StepResultsTests : IDisposable
 
     private async Task<FileContent> AddAsync(StepResults results, string text)
     {
-        var content = ContentOf(text);
+        var content = TestPackage.ContentOf(text);
         (await results.AddAsync(_temp.Write("work/film.mp4", text), content, Token)).Should().BeNull();
         return content;
-    }
-
-    private static FileContent ContentOf(string text)
-    {
-        var bytes = Encoding.UTF8.GetBytes(text);
-        return new FileContent(bytes.Length, TestPackage.Sha256(bytes));
     }
 }
