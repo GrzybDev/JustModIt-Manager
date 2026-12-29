@@ -22,8 +22,9 @@
                      Namespace="JustModIt.Manager.Platform.Linux.Tests.DBus" DBusGeneratorMode="Proxy" />
   </ItemGroup>
 
-  <!-- The invented still that Windows' decoders read as well. -->
+  <!-- The invented still that Windows' decoders read as well, and a program that tries the sandbox. -->
   <ItemGroup>
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\JustModIt.Manager.Platform.Windows.Tests\Fixtures\still.avif" Link="Fixtures\still.avif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

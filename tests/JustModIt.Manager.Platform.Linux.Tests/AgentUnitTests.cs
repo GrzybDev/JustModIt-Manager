@@ -28,6 +28,7 @@ public sealed class AgentUnitTests : IDisposable
 
         text.Should().StartWith("[Unit]\nDescription=Example App 100%%\nStartLimitIntervalSec=300\nStartLimitBurst=5\n\n[Service]\n")
             .And.Contain("\nExecStart=\"/home/player/Apps $$HOME/Example \\\"App\\\" \\\\ 100%%.AppImage\" \"--agent\" \"--background\"\n")
+            .And.Contain("\nOOMPolicy=continue\n", "a step runner ended for its memory must not stop the agent")
             .And.NotContain("[Install]");
         unit.Text(install: true).Should().Be(text + "\n[Install]\nWantedBy=default.target\n");
     }

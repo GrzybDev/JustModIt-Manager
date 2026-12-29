@@ -99,7 +99,9 @@ public sealed partial class AgentUnit : IAutostart
             .Append("ExecStopPost=/bin/sh -c ").Append(Quote(UnmountScript)).Append(" sh ").Append(Quote(Path.GetFileName(executable)))
             .Append('\n')
             // The agent alone hears the stop, so the AppImage's mount keeps serving it while it puts back what a job changed.
-            .Append("KillMode=mixed\nTimeoutStopSec=90\nRestart=on-failure\nRestartSec=5\n");
+            .Append("KillMode=mixed\nTimeoutStopSec=90\nRestart=on-failure\nRestartSec=5\n")
+            // The step runner may be ended for the memory it takes, which must not stop the agent and another game's install.
+            .Append("OOMPolicy=continue\n");
         return install ? text.Append("\n[Install]\nWantedBy=default.target\n").ToString() : text.ToString();
     }
 

@@ -1,0 +1,32 @@
+<Project>
+  <!-- Puts the AVIF shim and the program that isolates the step runner next to the output of a Linux build of every project
+       that references Platform.Linux, which includes both apps. native/build.sh builds each on the first build of a full
+       checkout, and again after its sources change. Windows has codecs and a sandbox of its own. -->
+  <PropertyGroup>
+    <LinuxNativeRoot>$(MSBuildThisFileDirectory)</LinuxNativeRoot>
+    <LinuxNativeRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</LinuxNativeRid>
+    <LinuxNativeRid Condition="'$(LinuxNativeRid)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux-x64</LinuxNativeRid>
+    <AvifShimFile>$(LinuxNativeRoot)bin\$(LinuxNativeRid)\libavifshim.so</AvifShimFile>
+    <!-- Worktrees and source archives come without the submodules and rely on a shim built elsewhere. -->
+    <AvifShimCanBuild Condition="Exists('$(LinuxNativeRoot)libavif\CMakeLists.txt') and Exists('$(LinuxNativeRoot)dav1d\meson.build')">true</AvifShimCanBuild>
+  </PropertyGroup>
+
+  <ItemGroup Condition="$(LinuxNativeRid.StartsWith('linux-'))">
+    <None Include="$(AvifShimFile)" Link="libavifshim.so" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(LinuxNativeRoot)bin\$(LinuxNativeRid)\stepguard" Link="stepguard" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="BuildAvifShim" BeforeTargets="BeforeBuild"
+          Condition="$(LinuxNativeRid.StartsWith('linux-')) and '$(AvifShimCanBuild)' == 'true' and $([MSBuild]::IsOSPlatform('Linux'))"
+          Inputs="$(LinuxNativeRoot)avifshim\avifshim.c;$(LinuxNativeRoot)avifshim\CMakeLists.txt" Outputs="$(AvifShimFile)">
+    <Exec Command="sh &quot;$(LinuxNativeRoot)build.sh&quot; $(LinuxNativeRid) avifshim" />
+  </Target>
+
+  <Target Name="BuildStepGuard" BeforeTargets="BeforeBuild"
+          Condition="$(LinuxNativeRid.StartsWith('linux-')) and $([MSBuild]::IsOSPlatform('Linux'))"
+          Inputs="$(LinuxNativeRoot)stepguard\stepguard.c" Outputs="$(LinuxNativeRoot)bin\$(LinuxNativeRid)\stepguard">
+    <Exec Command="sh &quot;$(LinuxNativeRoot)build.sh&quot; $(LinuxNativeRid) stepguard" />
+  </Target>
+</Project>

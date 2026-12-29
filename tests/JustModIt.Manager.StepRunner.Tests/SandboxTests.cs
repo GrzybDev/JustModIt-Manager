@@ -1,5 +1,6 @@
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Platform;
+using JustModIt.Manager.Platform.Linux;
 using JustModIt.Manager.Platform.Windows;
 using JustModIt.Manager.StepRunner.Tests.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,12 +81,16 @@ public sealed class SandboxTests : IDisposable
         File.ReadAllText(PathOf("film")).Should().Be("made");
     }
 
-    private static AppContainerSandbox Sandbox()
+    private static IRunnerSandbox Sandbox()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows has the sandbox.");
-        var runner = RepositoryFiles.PathOf("native", "bin", "win-x64", "steprunner.exe");
+        var folder = RepositoryFiles.PathOf("native", "bin", OperatingSystem.IsWindows() ? "win-x64" : "linux-x64");
+        var runner = Path.Combine(folder, OperatingSystem.IsWindows() ? "steprunner.exe" : "steprunner");
         Assert.SkipUnless(File.Exists(runner), "The step runner is not built; building an app builds it.");
-        return OperatingSystem.IsWindows() ? new AppContainerSandbox(Instance, runner) : throw new PlatformNotSupportedException();
+        IRunnerSandbox sandbox = OperatingSystem.IsWindows() ? new AppContainerSandbox(Instance, runner)
+            : OperatingSystem.IsLinux() ? new LandlockSandbox(Path.Combine(folder, "stepguard"), runner)
+            : throw new PlatformNotSupportedException();
+        Assert.SkipUnless(sandbox.IsAvailable, "This kernel has no Landlock.");
+        return sandbox;
     }
 
     private Task RunAsync(IRunnerSandbox sandbox, IReadOnlyList<ModuleJob> jobs, Func<int, ModuleOutcome, Task> finished, CancellationToken token)

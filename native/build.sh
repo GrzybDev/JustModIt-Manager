@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Builds the native shims into native/bin/<rid>: build.sh [rid] [shim...], by default every shim the system ships.
+# Builds the native shims, and on Linux stepguard, which isolates the step runner, into native/bin/<rid>:
+# build.sh [rid] [shim...], by default every one the system ships.
 set -eu
 
 root=$(cd "$(dirname "$0")" && pwd)
@@ -14,7 +15,7 @@ if [ -z "$rid" ]; then
     *) echo "unsupported platform: $(uname -s)-$(uname -m)" >&2; exit 1 ;;
   esac
 fi
-case "$rid" in linux-*) every="xd3shim avifshim" ;; *) every=xd3shim ;; esac
+case "$rid" in linux-*) every="xd3shim avifshim stepguard" ;; *) every=xd3shim ;; esac
 shims=${*:-$every}
 build=$root/build/$rid
 bin=$root/bin/$rid
@@ -53,6 +54,7 @@ for shim in $shims; do
       cmake --build "$build/avifshim"
       cp "$build/avifshim/libavifshim.so" "$bin/"
       exports_only libavifshim.so avs_ ;;
+    stepguard) cc -std=gnu11 -O2 -Wall -Wextra -Werror -o "$bin/stepguard" "$root/stepguard/stepguard.c" ;;
     *) echo "unknown shim: $shim" >&2; exit 1 ;;
   esac
   echo "$shim -> $bin"

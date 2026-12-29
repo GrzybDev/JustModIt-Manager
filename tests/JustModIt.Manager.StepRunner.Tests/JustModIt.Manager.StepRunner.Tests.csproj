@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\JustModIt.Manager.Platform.Linux\JustModIt.Manager.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\src\JustModIt.Manager.Platform.Windows\JustModIt.Manager.Platform.Windows.csproj" />
     <ProjectReference Include="..\..\src\JustModIt.Manager.StepRunner\JustModIt.Manager.StepRunner.csproj" />
   </ItemGroup>
