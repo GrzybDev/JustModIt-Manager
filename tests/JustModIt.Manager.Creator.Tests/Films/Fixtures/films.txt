@@ -1,0 +1,550 @@
+== h264.mp4 0
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/in/video.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+  Duration: 00:00:00.33, start: 0.000000, bitrate: 492 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 320x180 [SAR 1:1 DAR 16:9], 271 kb/s, 23.98 fps, 23.98 tbr, 24k tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc libx264
+  Stream #0:1[0x2](eng): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, 5.1, fltp, 177 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+      vendor_id       : [0][0][0][0]
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 271 kb/s, 23.98 fps, 23.98 tbr, 24k tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc libx264
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:11kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              43, f2c239a980f26b88f8425a648261bfa4
+#software: Lavf59.27.100
+#tb 0: 1/24000
+#media_type 0: video
+#codec_id 0: h264
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,      -2002,          0,     1001,     4096, 537ecd644718739e2bc5ed6b2f8d0338
+0,      -1001,       3003,     1001,     1551, 2161d21bbf98437089d5152fbbe0d81c
+0,          0,       1001,     1001,      955, cd22774c5af34114e47d19409f12d7fe
+0,       1001,       2002,     1001,      730, 0ecfef7a58c0e117073adfbcd256f535
+0,       2002,       7007,     1001,     1491, e19b7920befd609cf38426614ae32164
+0,       3003,       5005,     1001,      980, 48cdde9af790ae42859f768ddd4de91a
+0,       4004,       4004,     1001,      770, 02995cb6ace8ab061e5d638d8c407d14
+0,       5005,       6006,     1001,      735, e132963f405e0d5bb6ed99ead4406500
+== late.mkv 0
+Input #0, matroska,webm, from '/in/video.mkv':
+  Metadata:
+    encoder         : Lavf
+  Duration: 00:00:01.02, start: -0.021000, bitrate: 167 kb/s
+  Stream #0:0: Video: h264 (High), yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], 29.97 fps, 29.97 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libx264
+      DURATION        : 00:00:01.001000000
+  Stream #0:1: Audio: aac (LC), 48000 Hz, mono, fltp
+    Metadata:
+      ENCODER         : Lavc aac
+      DURATION        : 00:00:01.021000000
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: h264 (High), yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 29.97 fps, 29.97 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libx264
+      DURATION        : 00:00:01.001000000
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    9 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:11kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              43, a70a1fcb12ef2d8e135b60bd6fab0676
+#software: Lavf59.27.100
+#tb 0: 1/1000
+#media_type 0: video
+#codec_id 0: h264
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,        655,        722,       33,     4066, 577d2e426f61d059d580dc3e13335f2e
+0,        688,        855,       33,     1504, 30e998190aee0e23f497b2d520abbf4e
+0,        722,        788,       33,      780, f7c6e6e675d60775b1fe839980d146c7
+0,        755,        755,       33,      576, 0c6b39c80956bad329a2a3d86cede629
+0,        788,        822,       33,      757, d6800b77bbbcccb616b850c18b20d48a
+0,        822,        989,       33,     1328, b06978ceb477e108036325d8d32d85d9
+0,        855,        922,       33,      817, b92a6a3050c32321a61f3a1fac59e3ce
+0,        889,        889,       33,      582, 7b68d7781c67abe2a416be38cf21de3b
+0,        922,        955,       33,      763, 8c2e36fc504ba42fad52f923dffe01bf
+== hevc.mp4 0
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/in/video.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+  Duration: 00:00:00.27, start: 0.000000, bitrate: 398 kb/s
+  Stream #0:0[0x1](und): Video: hevc (Main) (hev1 / 0x31766568), yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], 298 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc libx265
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2mp41
+    encoder         : Lavf59.27.100
+  Stream #0:0(und): Video: hevc (Main) (hev1 / 0x31766568), yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 298 kb/s, 30 fps, 30 tbr, 15360 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      vendor_id       : [0][0][0][0]
+      encoder         : Lavc libx265
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:10kB audio:0kB subtitle:0kB other streams:0kB global headers:2kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                            2456, 869be663b0760d804e2f28a4db3ce695
+#software: Lavf59.27.100
+#tb 0: 1/15360
+#media_type 0: video
+#codec_id 0: hevc
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,      -1024,          0,      512,     4120, d4f11d5574ff51322daf1dfe448394e8
+0,       -512,       2048,      512,     1702, b70a897334f98b0f30d948d74b1bd6d1
+0,          0,       1024,      512,      828, 1bd3f294581264e73cbbf1f3344f285c
+0,        512,        512,      512,      371, cee8eac91cd2786f071604317654818d
+0,       1024,       1536,      512,      531, 1a38588abdaa402dd3e00a432b2131a0
+0,       1536,       3584,      512,     1084, f2becc647fcc57b71722cc0699feebd1
+0,       2048,       3072,      512,      813, afa9db94b42a390d487509c23d25b6bc
+0,       2560,       2560,      512,      489, 9db35f4d199d8abd9bca7e58eca62ac6
+== vp8.webm 0
+Input #0, matroska,webm, from '/in/video.webm':
+  Metadata:
+    encoder         : Lavf
+  Duration: 00:00:00.30, start: -0.003000, bitrate: 496 kb/s
+  Stream #0:0: Video: vp8, yuv420p(tv, progressive), 320x180, SAR 1:1 DAR 16:9, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libvpx
+      DURATION        : 00:00:00.300000000
+  Stream #0:1: Audio: vorbis, 48000 Hz, stereo, fltp
+    Metadata:
+      ENCODER         : Lavc libvorbis
+      DURATION        : 00:00:00.303000000
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: vp8, yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libvpx
+      DURATION        : 00:00:00.300000000
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    9 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:12kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf59.27.100
+#tb 0: 1/1000
+#media_type 0: video
+#codec_id 0: vp8
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,          3,          3,       33,     6994, 531e2967cabe0a721ba870663e878993
+0,         36,         36,       33,      558, 9f9921abc7c150a005189c503cea7cd2
+0,         70,         70,       33,      445, 3d82542d92e5d36ce0efe615bf98c8ab
+0,        103,        103,       33,      558, d0bdf178eb93cb49d6c8566898477c89
+0,        136,        136,       33,      794, 87bb5627fffc27229c6919a3edfe8000
+0,        170,        170,       33,      757, 4d0317d839dcbc99ad479a0ea3ecd216
+0,        203,        203,       33,      676, ff25935cd3748df93b5f017e5f17c1d6
+0,        236,        236,       33,      849, b0778bcbc2b74fb099c8e9c3ce435a37
+0,        270,        270,       33,     1160, 34514221c78240353963de70d2b04bac
+== vp9.webm 0
+Input #0, matroska,webm, from '/in/video.webm':
+  Metadata:
+    encoder         : Lavf
+  Duration: 00:00:00.21, start: -0.007000, bitrate: 894 kb/s
+  Stream #0:0: Video: vp9 (Profile 0), yuv420p(tv, progressive), 320x180, SAR 1:1 DAR 16:9, 59.94 fps, 59.94 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libvpx-vp9
+      DURATION        : 00:00:00.201000000
+  Stream #0:1: Audio: opus, 48000 Hz, mono, fltp
+    Metadata:
+      ENCODER         : Lavc libopus
+      DURATION        : 00:00:00.208000000
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: vp9 (Profile 0), yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 59.94 fps, 59.94 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libvpx-vp9
+      DURATION        : 00:00:00.201000000
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=   12 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:20kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf59.27.100
+#tb 0: 1/1000
+#media_type 0: video
+#codec_id 0: vp9
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,          7,          7,       16,     6010, 9bec3c1438879d5ec6d0a45c1ac1a3e9
+0,         24,         24,       16,     1214, 6313e56be35f2f03094ff85bd9c7179b
+0,         40,         40,       16,     1163, 09d172c7d96e184828d3b37c201525eb
+0,         57,         57,       16,      929, f56523a11af108ca7df0b4533a9eff80
+0,         74,         74,       16,     1483, 724463ec313a7ed8c01ab0141d206804
+0,         90,         90,       16,      890, f12a4fc24054fbb13a1da1edc9161fd5
+0,        107,        107,       16,     1354, a8d1199716938cc5b15de1b0c75681ea
+0,        124,        124,       16,      981, ac1a27122f821978e102d2523bcbcaa7
+0,        140,        140,       16,     1897, a9bfe82cc1c19fa5c3f2337111f39b0b
+0,        157,        157,       16,     1006, f4908b36af09e0048ba981fac534bc51
+0,        174,        174,       16,     1911, b6877ef3c8c7024e10f38cd90410b513
+0,        191,        191,       16,     1305, 79699b25fb9dc78d790891dd78c83d13
+== av1.webm 0
+[libdav1d @ 0xb9e9e0] libdav1d 1.6.0
+[libdav1d @ 0xb9e9e0] Frame size limit reduced from 2147483647 to 67108864.
+Input #0, matroska,webm, from '/in/video.webm':
+  Metadata:
+    encoder         : Lavf
+  Duration: 00:00:00.31, start: -0.007000, bitrate: 531 kb/s
+  Stream #0:0: Video: av1 (Main), yuv420p(tv, progressive), 320x180, SAR 1:1 DAR 16:9, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libsvtav1
+      DURATION        : 00:00:00.300000000
+  Stream #0:1: Audio: opus, 48000 Hz, mono, fltp
+    Metadata:
+      ENCODER         : Lavc libopus
+      DURATION        : 00:00:00.308000000
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: av1 (Main), yuv420p(tv, progressive), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 30 fps, 30 tbr, 1k tbn
+    Metadata:
+      ENCODER         : Lavc libsvtav1
+      DURATION        : 00:00:00.300000000
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    9 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:16kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              17, 18c825905e86b8f71cc2ea2f72fca151
+#software: Lavf59.27.100
+#tb 0: 1/1000
+#media_type 0: video
+#codec_id 0: av1
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,          7,          7,       33,     4585, ff39b3b58ac50f86c160183a5c9bf4ae
+0,         40,         40,       33,     7096, 7fd05880e8f00aec557f46fb07d45930
+0,         74,         74,       33,        3, 1712a2ea930e5d940107a68f2d6330eb
+0,        107,        107,       33,     1000, 3321b5ead72bd73426ebc25c5461e7d0
+0,        140,        140,       33,        3, e64942de71689927fabfb52eab4ade5d
+0,        174,        174,       33,     2503, 5faea0565078e36dbe1325b615748416
+0,        207,        207,       33,        3, 1712a2ea930e5d940107a68f2d6330eb
+0,        240,        240,       33,     1181, 35d6a08ef543b43f2fc82cf3a026282f
+0,        274,        274,       33,        3, 065f59f831b680b4cb51b77029ea6a3b
+== theora.ogv 0
+Input #0, ogg, from '/in/video.ogv':
+  Duration: 00:00:00.30, start: 0.000000, bitrate: 432 kb/s
+  Stream #0:0: Video: theora, yuv420p, 320x180 [SAR 1:1 DAR 16:9], 29.97 tbr, 29.97 tbn
+    Metadata:
+      encoder         : Lavc libtheora
+  Stream #0:1: Audio: vorbis, 48000 Hz, mono, fltp, 80 kb/s
+    Metadata:
+      encoder         : Lavc libvorbis
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: theora, yuv420p, 320x180 [SAR 1:1 DAR 16:9], q=2-31, 29.97 tbr, 29.97 tbn
+    Metadata:
+      encoder         : Lavc libtheora
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    9 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:8kB audio:0kB subtitle:0kB other streams:0kB global headers:3kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                            3291, 04ac9d3d32751532c2af18696895229f
+#software: Lavf59.27.100
+#tb 0: 1001/30000
+#media_type 0: video
+#codec_id 0: theora
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,        1,     3017, 99e9fd43b07edf723a1a931258c8a63c
+0,          1,          1,        1,      785, 9a370e71f923c3ef1221dd81be0a640a
+0,          2,          2,        1,      582, bcf99ec0dfeb6fbbc821576375e5f0e0
+0,          3,          3,        1,      712, bd0fa5df4e401be93b3ea54bf50322a4
+0,          4,          4,        1,      812, 7ee4c305c4d0c925c2f70785c720802f
+0,          5,          5,        1,      687, 910bc0f59d05f0551a8c257fdb821b21
+0,          6,          6,        1,      560, c133be127f73424a5a256cc895c22c30
+0,          7,          7,        1,      651, 3ee9a7194e97f673146650906529be06
+0,          8,          8,        1,      757, abf622c8a174948a9b91db8e89a95fd4
+== wmv1.wmv 0
+Guessed Channel Layout for Input Stream #0.1 : mono
+Input #0, asf, from '/in/video.wmv':
+  Duration: 00:00:00.41, start: 0.000000, bitrate: 1024 kb/s
+  Stream #0:0: Video: wmv1 (WMV1 / 0x31564D57), yuv420p, 320x180, SAR 1:1 DAR 16:9, 25 fps, 25 tbr, 1k tbn
+  Stream #0:1: Audio: wmav2 (a[1][0][0] / 0x0161), 48000 Hz, mono, fltp, 128 kb/s
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: wmv1 (WMV1 / 0x31564D57), yuv420p, 320x180 [SAR 1:1 DAR 16:9], q=2-31, 25 fps, 25 tbr, 1k tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:43kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf59.27.100
+#tb 0: 1/1000
+#media_type 0: video
+#codec_id 0: wmv1
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,         43,         43,       40,    10525, bc0c32418d9ac7230e748f3a8356c2d8
+0,         83,         83,       40,     6483, 2e8bb7fab04d27d92de202a1a1117b63
+0,        123,        123,       40,     4874, 0e59c1579728bb57617be020d5b4099c
+0,        163,        163,       40,     6469, 2ddfbeec57533bc04cabcfc4e16d8a0d
+0,        203,        203,       40,     6429, 5ea74bf155ab316297ee787cf8bd5b98
+0,        243,        243,       40,     4711, c7da173da6af8313a9543b1c8036daad
+0,        283,        283,       40,     2290, f205a484148f308c8b927c48cd5587aa
+0,        323,        323,       40,     2349, a3eeef3d02873d5e2f28ac0568c0b1a0
+== wmv2.wmv 0
+Guessed Channel Layout for Input Stream #0.1 : mono
+Input #0, asf, from '/in/video.wmv':
+  Duration: 00:00:00.41, start: 0.000000, bitrate: 1150 kb/s
+  Stream #0:0: Video: wmv2 (WMV2 / 0x32564D57), yuv420p, 320x180, SAR 1:1 DAR 16:9, 25 fps, 25 tbr, 1k tbn
+  Stream #0:1: Audio: wmav2 (a[1][0][0] / 0x0161), 48000 Hz, mono, fltp, 128 kb/s
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: wmv2 (WMV2 / 0x32564D57), yuv420p, 320x180 [SAR 1:1 DAR 16:9], q=2-31, 25 fps, 25 tbr, 1k tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:48kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                               4, b29e10a700223636f7b5003b4816c197
+#software: Lavf59.27.100
+#tb 0: 1/1000
+#media_type 0: video
+#codec_id 0: wmv2
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,         43,         43,       40,    11528, af4ff81376d7b60332c07afe9bcc0948
+0,         83,         83,       40,     7330, b6e0f16e3b29a1a560331beca8fc4f2a
+0,        123,        123,       40,     5780, 74ab5dc4b17b078514f87a7f7de60d46
+0,        163,        163,       40,     7876, 5517e1a839dc2648abba22c8cf59c6ff
+0,        203,        203,       40,     7722, 5f0d164eb9a1dc63d4f0f7394cd926b1
+0,        243,        243,       40,     4223, 773ed047c4133d671d7fee8397ebe74b
+0,        283,        283,       40,     2192, 6b3fb8cbe076c48a38faabad64adb95e
+0,        323,        323,       40,     2234, 99552a6facaf143a3facabe92c1946b4
+== mpeg4.avi 0
+Input #0, avi, from '/in/video.avi':
+  Duration: 00:00:00.36, start: 0.000000, bitrate: 1284 kb/s
+  Stream #0:0: Video: mpeg4 (Simple Profile) (FMP4 / 0x34504D46), yuv420p, 320x180 [SAR 1:1 DAR 16:9], 25 fps, 25 tbr, 25 tbn
+  Stream #0:1: Audio: mp3 (U[0][0][0] / 0x0055), 48000 Hz, mono, s16p, 64 kb/s
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: mpeg4 (Simple Profile) (FMP4 / 0x34504D46), yuv420p, 320x180 [SAR 1:1 DAR 16:9], q=2-31, 25 fps, 25 tbr, 25 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:44kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              30, e470f97f30a38abe2850e7b8024f2343
+#software: Lavf59.27.100
+#tb 0: 1/25
+#media_type 0: video
+#codec_id 0: mpeg4
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,        1,    10604, 6a28a73a6750a05b26e33fea88ca25e4
+0,          2,          2,        1,     6595, 5e70d199794e00d035fe97d2ed87ce67
+0,          3,          3,        1,     4969, f0f1c9b7ac47a591fbfabb744248f794
+0,          4,          4,        1,     6955, b38ad31cb87e739100f1457b90c49637
+0,          5,          5,        1,     6589, 3cedc141a1fa62045237259e073cfcfb
+0,          6,          6,        1,     3914, e18a05dbcde0fc1f0f697d252c7548ee
+0,          7,          7,        1,     2520, d1430f403c13f9b78a5dc6e0d4430976
+0,          8,          8,        1,     2422, ec2ae84dac04756b4901e7d5333544da
+== mjpeg.avi 0
+Guessed Channel Layout for Input Stream #0.1 : mono
+Input #0, avi, from '/in/video.avi':
+  Duration: 00:00:00.32, start: 0.000000, bitrate: 2644 kb/s
+  Stream #0:0: Video: mjpeg (Baseline) (MJPG / 0x47504A4D), yuvj420p(pc, bt470bg/unknown/unknown), 320x180 [SAR 1:1 DAR 16:9], 1898 kb/s, 25 fps, 25 tbr, 25 tbn
+  Stream #0:1: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 48000 Hz, mono, s16, 768 kb/s
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: mjpeg (Baseline) (MJPG / 0x47504A4D), yuvj420p(pc, bt470bg/unknown/unknown), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 1898 kb/s, 25 fps, 25 tbr, 25 tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:65kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#software: Lavf59.27.100
+#tb 0: 1/25
+#media_type 0: video
+#codec_id 0: mjpeg
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,          0,          0,        1,     7742, c103ec72eddca22c08c688e4fc1804b7
+0,          1,          1,        1,    10185, 0570533f30d7dae13529e02e1aff6822
+0,          2,          2,        1,    10368, a6745203539fe7ee9d8a029151a72fb1
+0,          3,          3,        1,    10569, f5416c6e61fe77d0daf8122ba9549947
+0,          4,          4,        1,     9093, 6eac1d9da5e850466b1f1052c154eff8
+0,          5,          5,        1,     7354, 164f4674f3e954f2df48ad7aa0d5073b
+0,          6,          6,        1,     5854, 41d6532cce584806c7731ec467aaab7c
+0,          7,          7,        1,     5289, 48eebe6effaa55a103c5a504ab39f919
+== mpeg1.mpg 0
+Input #0, mpeg, from '/in/video.mpg':
+  Duration: 00:00:00.33, start: 0.529978, bitrate: 1588 kb/s
+  Stream #0:0[0x1e0]: Video: mpeg1video, yuv420p(tv), 320x180 [SAR 1:1 DAR 16:9], 104857 kb/s, 25 fps, 25 tbr, 90k tbn
+  Stream #0:1[0x1c0]: Audio: mp2, 48000 Hz, mono, s16p, 384 kb/s
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: mpeg1video, yuv420p(tv), 320x180 [SAR 1:1 DAR 16:9], q=2-31, 104857 kb/s, 25 fps, 25 tbr, 90k tbn
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    8 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:46kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              12, fe4cb37bb0e372f3083c3f991b7bff5f
+#software: Lavf59.27.100
+#tb 0: 1/90000
+#media_type 0: video
+#codec_id 0: mpeg1video
+#dimensions 0: 320x180
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,      -3600,          0,     3600,     9603, b9f96c56200eb2a75a1bf45922f72b07
+0,          0,       3600,     3600,     8552, dcc28d236fe1d1e22052ec932c29db31
+0,       3600,       7200,     3600,     5438, aad7325562a2476cd5ae21e87145f958
+0,       7200,      10800,     3600,     7192, 100e9851706a8c50a0bdfe7bd4d7a52d
+0,      10800,      14400,     3600,     7454, 31fdaa7399e4ac227c812d8310adc513
+0,      14400,      18000,     3600,     4355, 9e734c9aa44f3a5a4a80291a297c874c
+0,      18000,      21600,     3600,     2352, d27e6cb139b2c21ab90514e7c2a86200
+0,      21600,      25200,     3600,     2653, 111f652cf6b40c9f27d4a5001c310b3c
+== mpeg2.mpg 0
+Input #0, mpeg, from '/in/video.mpg':
+  Duration: 00:00:00.31, start: 0.528033, bitrate: 4020 kb/s
+  Stream #0:0[0x1e0]: Video: mpeg2video (Main), yuv420p(tv, progressive), 720x480 [SAR 1:1 DAR 3:2], 29.97 fps, 29.97 tbr, 90k tbn
+    Side data:
+      cpb: bitrate max/min/avg: 0/0/0 buffer size: 49152 vbv_delay: N/A
+  Stream #0:1[0x80]: Audio: ac3, 48000 Hz, 5.1(side), fltp, 448 kb/s
+Output #0, framemd5, to '/out/answer':
+  Metadata:
+    encoder         : Lavf59.27.100
+  Stream #0:0: Video: mpeg2video (Main), yuv420p(tv, progressive), 720x480 [SAR 1:1 DAR 3:2], q=2-31, 29.97 fps, 29.97 tbr, 90k tbn
+    Side data:
+      cpb: bitrate max/min/avg: 0/0/0 buffer size: 49152 vbv_delay: N/A
+Stream mapping:
+  Stream #0:0 -> #0:0 (copy)
+Press [q] to stop, [?] for help
+frame=    9 fps=0.0 q=-1.0 Lsize=       1kB time=00:00:00.00 bitrate=N/A speed=   0x
+video:131kB audio:0kB subtitle:0kB other streams:0kB global headers:0kB muxing overhead: unknown
+--
+#format: frame checksums
+#version: 2
+#hash: MD5
+#extradata 0,                              22, 6d11cf2c0d9b0759a7f9d115a9fd18e8
+#software: Lavf59.27.100
+#tb 0: 1/90000
+#media_type 0: video
+#codec_id 0: mpeg2video
+#dimensions 0: 720x480
+#sar 0: 1/1
+#stream#, dts,        pts, duration,     size, hash
+0,      -3003,          0,     3003,    22633, 78f2c61e4e3bd2fd20739190780b2f56, S=1,       40, d974c07e53e0d98caa22fec2e6c9cc68
+0,          0,       3003,     3003,    28622, 48137216e62432f3358df0df83203b16
+0,       3003,       6006,     3003,    25137, ee3d7bc7a6db1e2abdf6f3ee44939a2c
+0,       6006,       9009,     3003,    24564, 6cf93603ddc669d62d5ec955e5f1a4e8
+0,       9009,      12012,     3003,    13190, adbc135592aa1679ffbe06167a6615c8
+0,      12012,      15015,     3003,     7737, 771d0941eec8564cb3f4ab529ef8fda9
+0,      15015,      18018,     3003,     5549, be839016e0847cae03a50bebb543802d
+0,      18018,      21021,     3003,     3896, c2814c0beaab6a8bf570ae70ea645354
+0,      21021,      24024,     3003,     3122, 4d228624fc0b02dab6d3157cfc3dd2cb
+== sound.mp3 1
+Input #0, mp3, from '/in/video.mp3':
+  Duration: 00:00:00.34, start: 0.025057, bitrate: 68 kb/s
+  Stream #0:0: Audio: mp3, 44100 Hz, mono, s16p, 64 kb/s
+Stream map '0:v:0' matches no streams.
+To ignore this, add a trailing '?' to the map.
+--
+== text.mp4 1
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xb9db80] Format mov,mp4,m4a,3gp,3g2,mj2 detected only with low score of 1, misdetection possible!
+[mov,mp4,m4a,3gp,3g2,mj2 @ 0xb9db80] moov atom not found
+/in/video.mp4: Invalid data found when processing input
+--

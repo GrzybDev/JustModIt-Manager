@@ -27,7 +27,8 @@ public sealed partial class StepMaker
     private const string OriginalFrames = "/out/.original";
     private const string ResultFrames = "/out/.result";
 
-    private static readonly StepLimits AuthorsLimits = new(StepLimits.MaxBytes, StepLimits.MaxBytes, TimeSpan.MaxValue);
+    /// <summary>All that a run may take while the author, who can stop it, waits for it.</summary>
+    internal static readonly StepLimits AuthorsLimits = new(StepLimits.MaxBytes, StepLimits.MaxBytes, TimeSpan.MaxValue);
 
     private async Task MakeAsync(Run run, IReadOnlyList<PlannedOperation> operations, Tracker tracker, CancellationToken cancellationToken)
     {
@@ -113,14 +114,20 @@ public sealed partial class StepMaker
         }
         finally
         {
-            try
-            {
-                Directory.Delete(folder, recursive: true);
-            }
-            // The next start of the window deletes it.
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-            }
+            DeleteWork(folder);
+        }
+    }
+
+    /// <summary>Deletes the folder of ended runs; what cannot be deleted goes at the next start of the window.</summary>
+    /// <param name="folder">The folder.</param>
+    internal static void DeleteWork(string folder)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 

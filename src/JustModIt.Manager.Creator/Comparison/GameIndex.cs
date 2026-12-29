@@ -85,6 +85,9 @@ public sealed class GameIndex
 
     public int FileCount => _files.Count;
 
+    /// <summary>The game's files, each game-relative.</summary>
+    internal IEnumerable<string> Files => _files.Values.Select(file => file.Path);
+
     /// <summary>The game's folders, each game-relative.</summary>
     internal IEnumerable<string> Directories => _directories.Keys;
 

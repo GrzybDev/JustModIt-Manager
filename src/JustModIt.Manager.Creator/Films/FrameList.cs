@@ -4,11 +4,20 @@ using JustModIt.Manager.Core.Collections;
 namespace JustModIt.Manager.Creator.Films;
 
 /// <summary>The frames of a film as FFmpeg lists them without decoding it.</summary>
+/// <param name="Codec">The picture's codec as FFmpeg names it, e.g. <c>h264</c>.</param>
+/// <param name="Width">The picture's width in pixels.</param>
+/// <param name="Height">Its height.</param>
 /// <param name="Times">When each frame shows, in seconds from the film's start, in order.</param>
-public sealed record FrameList(ValueList<double> Times)
+public sealed record FrameList(string Codec, int Width, int Height, ValueList<double> Times)
 {
     // VP8 keeps frames that are never shown as packets of their own, a tick away from the next one.
     private const double ShortestFrame = 0.002;
+
+    // The most that H.264 allows.
+    private const int LargestReorderDepth = 16;
+
+    /// <summary>How many frames a player has to hold back, since they are stored before one that shows earlier; 0 for none.</summary>
+    public int ReorderDepth { get; init; }
 
     /// <summary>The arguments that write the list of a film's frames.</summary>
     /// <param name="film">Where the module sees the film.</param>
@@ -27,23 +36,30 @@ public sealed record FrameList(ValueList<double> Times)
     /// <param name="lines">The list's lines.</param>
     internal static FrameList Read(IEnumerable<string> lines)
     {
-        var tick = 0d;
+        var (codec, width, height, tick) = ("", 0, 0, 0d);
         List<double> packets = [];
         foreach (var line in lines)
         {
-            // #tb 0: 1/24000
-            if (line.StartsWith("#tb 0: ", StringComparison.Ordinal) && line[7..].Split('/') is [var numerator, var denominator])
+            switch (line.Split([' ', ',', '/'], StringSplitOptions.RemoveEmptyEntries))
             {
-                tick = double.Parse(numerator, CultureInfo.InvariantCulture) / double.Parse(denominator, CultureInfo.InvariantCulture);
-            }
-            // 0, dts, pts, duration, size, hash
-            else if (!line.StartsWith('#') && line.Split(',') is [_, _, var time, ..] && long.TryParse(time, CultureInfo.InvariantCulture, out var ticks))
-            {
-                packets.Add(ticks * tick);
+                case ["#tb", "0:", var numerator, var denominator]:
+                    tick = double.Parse(numerator, CultureInfo.InvariantCulture) / double.Parse(denominator, CultureInfo.InvariantCulture);
+                    break;
+                case ["#codec_id", "0:", var name]:
+                    codec = name;
+                    break;
+                case ["#dimensions", "0:", var size] when size.Split('x') is [var x, var y]:
+                    (width, height) = (int.Parse(x, CultureInfo.InvariantCulture), int.Parse(y, CultureInfo.InvariantCulture));
+                    break;
+                // Stream, decoding time, time, duration, size, hash; the smallest number stands for a time that WMV files often leave out.
+                case ["0", var decoded, var time, _, _, ..] when long.TryParse(time, CultureInfo.InvariantCulture, out var ticks):
+                    packets.Add((ticks == long.MinValue ? long.Parse(decoded, CultureInfo.InvariantCulture) : ticks) * tick);
+                    break;
             }
         }
 
+        var depth = packets.Select((time, index) => packets.Take(Math.Max(0, index - LargestReorderDepth)..index).Count(before => before > time)).DefaultIfEmpty().Max();
         packets.Sort();
-        return new FrameList([.. packets.Where((time, index) => index == 0 || time - packets[index - 1] >= ShortestFrame)]);
+        return new FrameList(codec, width, height, [.. packets.Where((time, index) => index == 0 || time - packets[index - 1] >= ShortestFrame)]) { ReorderDepth = depth };
     }
 }
