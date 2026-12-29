@@ -18,6 +18,14 @@ public enum BuildStage
     WritingManifest,
 }
 
+/// <summary>How far the making of custom steps' files has got.</summary>
+/// <param name="File">The name of the file being made, the first of those made side by side.</param>
+/// <param name="Number">Its place among the files to make, from 1.</param>
+/// <param name="Count">How many files are to be made.</param>
+/// <param name="Fraction">How much of them all is done, from 0 to 1.</param>
+/// <param name="Left">How long the rest takes at the pace so far; null until that tells something.</param>
+public sealed record StepMakingProgress(string File, int Number, int Count, double Fraction, TimeSpan? Left);
+
 /// <summary>
 /// Progress of a package build, weighted by bytes: a copy counts its file, a patch its original (hashed) and the
 /// author's file (encoded).

@@ -1,5 +1,7 @@
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Creator.Planning;
 
 namespace JustModIt.Manager.Creator.Building;
 
@@ -28,6 +30,24 @@ public enum BuildFailure
     TooManyEntries,
     TooLarge,
     ManifestTooLarge,
+
+    /// <summary>
+    /// A custom step gave no file that a package could name, for the reason in <see cref="PackageBuildException.Problem"/>. This and the
+    /// failures below name the file by its path in the game.
+    /// </summary>
+    StepFailed,
+
+    /// <summary>A film cut into pieces has fewer frames than its original.</summary>
+    FramesLost,
+
+    /// <summary>A custom step's files are still to be made, and this computer lacks the sandbox for that.</summary>
+    StepsUnavailable,
+
+    /// <summary>One of the app's own modules could not be downloaded.</summary>
+    ModuleUnavailable,
+
+    /// <summary>The disk with the app's cache is too full for the files being made.</summary>
+    NoSpaceForSteps,
 }
 
 /// <summary>The package was not built, and nothing was written.</summary>
@@ -52,4 +72,13 @@ public sealed class PackageBuildException : Exception
 
     /// <summary>The versions of the game that package serves.</summary>
     public ValueList<GameKey> Versions { get; init; }
+
+    /// <summary>Why a custom step failed; null for a module that ended well without writing the file.</summary>
+    public StepProblem? Problem { get; init; }
+
+    /// <summary>The end of what the custom step's modules wrote.</summary>
+    public string Log { get; init; } = string.Empty;
+
+    /// <summary>The operation whose files could not be made.</summary>
+    internal PlannedOperation? Operation { get; init; }
 }

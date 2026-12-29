@@ -199,6 +199,24 @@ public sealed class ProjectLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task What_made_the_files_of_custom_steps_comes_back_byte_for_byte()
+    {
+        var fixture = await File.ReadAllBytesAsync(Path.Join(Fixtures, "builds", "custom-steps.json"), Token);
+        var id = Guid.NewGuid();
+        var step = new StepRecord("0c1d", [new StepRecordFile("/in/film.mp4", "2e3f", 34603008, @"D:\Games\Lantern Isle\Movies\intro.mp4",
+                new DateTimeOffset(2026, 11, 7, 12, 30, 0, TimeSpan.Zero).AddTicks(1234567)), new StepRecordFile("/in/made.mp4", "4a5b", 2048), new StepRecordFile("ffmpeg", "6c7d", 0)],
+            new Dictionary<string, FileContent> { ["film"] = new(48213504, "8e9f"), ["still"] = new(1024, "a0b1") }, new StepMeasure(148.5, 131072000, 51380224));
+
+        await _library.UpdateBuildAsync(id, _ => new BuildRecord([]).WithStep(step with { Definition = "older" }).WithStep(step with { Measured = new StepMeasure(1, 1, 1) }).WithStep(step), Token);
+        var path = Path.Combine(LibraryDirectory, id.ToString(), "builds.json");
+        var written = await File.ReadAllBytesAsync(path, Token);
+        await _library.UpdateBuildAsync(id, record => record!, Token);
+
+        written.Should().Equal(fixture);
+        (await File.ReadAllBytesAsync(path, Token)).Should().Equal(fixture);
+    }
+
+    [Fact]
     public async Task A_project_removed_from_the_library_leaves_the_author_s_files()
     {
         var authors = Path.Combine(_workspace.Root, "Lantern Isle Files");

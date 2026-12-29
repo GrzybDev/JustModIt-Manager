@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Comparison;
 using JustModIt.Manager.Creator.Planning;
@@ -233,11 +231,8 @@ public sealed class CustomPlanTests : IDisposable
         new StepRun("ffmpeg", ["-i", "{in:video}", "-vf", "subtitles={pkg:subtitles}:fontsdir={pkg:fonts}", "{tmp}/{segment:index}.mp4"], new StepSegments(2, 10)),
         ("in:video", film), ("pkg:subtitles", subtitles), ("pkg:fonts", "fonts"), ("out:video", film));
 
-    private static StepItem Item(StepRun run, params (string Variable, string Path)[] files) => new()
-    {
-        Files = new ValueDictionary<string, string>(files.ToImmutableDictionary(file => file.Variable, file => file.Path)),
-        Runs = [run, new StepRun(run.Module, [run.Segments is null ? "{tmp}" : "{pkg:parts}"])],
-    };
+    private static StepItem Item(StepRun run, params (string Variable, string Path)[] files) =>
+        StepWorkshop.Item([run, new StepRun(run.Module, [run.Segments is null ? "{tmp}" : "{pkg:parts}"])], files);
 
     private async Task<PackagePlan> PlanAsync(params ProjectStep[] steps) =>
         (await _workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan;

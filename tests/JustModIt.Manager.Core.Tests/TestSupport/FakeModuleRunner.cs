@@ -22,6 +22,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>Runs before a job; what it returns is the job's problem.</summary>
     public Func<ModuleJob, CancellationToken, Task<StepProblem?>>? OnJob { get; set; }
 
+    /// <summary>Gives what a run with these arguments writes over these files in the tool's place; null leaves it to the tool.</summary>
+    public Func<IReadOnlyList<string>, IReadOnlyDictionary<string, string>, string?>? OnRun { get; set; }
+
     /// <summary>Runs once every job of a call has ended and its files were taken.</summary>
     public Action? OnEnd { get; set; }
 
@@ -61,13 +64,13 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <param name="stages">The arguments of each stage's runs.</param>
     /// <param name="files">What the files hold, by module path.</param>
     /// <returns>The files with those the runs wrote.</returns>
-    private static Dictionary<string, string> Run(IEnumerable<IReadOnlyList<IReadOnlyList<string>>> stages, IReadOnlyDictionary<string, string> files)
+    public Dictionary<string, string> Run(IEnumerable<IReadOnlyList<IReadOnlyList<string>>> stages, IReadOnlyDictionary<string, string> files)
     {
         var all = new Dictionary<string, string>(files);
         foreach (var runs in stages)
         {
             // The runs of a stage may not see each other's files, whose order nothing promises.
-            foreach (var (path, content) in runs.Select(args => (args[^1], Join(args))).ToList())
+            foreach (var (path, content) in runs.Select(args => (args[^1], OnRun?.Invoke(args, all) ?? Join(args))).ToList())
             {
                 all[path] = content;
             }

@@ -4,7 +4,7 @@ namespace JustModIt.Manager.Core.IO;
 /// Tells apart the system errors that an <see cref="IOException"/> carries in its HResult: a Windows error code on
 /// Windows, Linux's errno elsewhere.
 /// </summary>
-internal static class IOErrors
+public static class IOErrors
 {
     private const int ErrorAccessDenied = 5;
     private const int ErrorWriteProtect = 19;

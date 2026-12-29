@@ -1,0 +1,79 @@
+{
+  "parts": [],
+  "steps": [
+    {
+      "definition": "0c1d",
+      "files": [
+        {
+          "name": "/in/film.mp4",
+          "sha256": "2e3f",
+          "size": 34603008,
+          "path": "D:\\Games\\Lantern Isle\\Movies\\intro.mp4",
+          "lastWriteTime": "2026-11-07T12:30:00.1234567+00:00"
+        },
+        {
+          "name": "/in/made.mp4",
+          "sha256": "4a5b",
+          "size": 2048
+        },
+        {
+          "name": "ffmpeg",
+          "sha256": "6c7d",
+          "size": 0
+        }
+      ],
+      "outputs": {
+        "film": {
+          "size": 48213504,
+          "sha256": "8e9f"
+        },
+        "still": {
+          "size": 1024,
+          "sha256": "a0b1"
+        }
+      },
+      "measured": {
+        "cpuSeconds": 148.5,
+        "memoryBytes": 131072000,
+        "temporaryBytes": 51380224
+      }
+    },
+    {
+      "definition": "older",
+      "files": [
+        {
+          "name": "/in/film.mp4",
+          "sha256": "2e3f",
+          "size": 34603008,
+          "path": "D:\\Games\\Lantern Isle\\Movies\\intro.mp4",
+          "lastWriteTime": "2026-11-07T12:30:00.1234567+00:00"
+        },
+        {
+          "name": "/in/made.mp4",
+          "sha256": "4a5b",
+          "size": 2048
+        },
+        {
+          "name": "ffmpeg",
+          "sha256": "6c7d",
+          "size": 0
+        }
+      ],
+      "outputs": {
+        "film": {
+          "size": 48213504,
+          "sha256": "8e9f"
+        },
+        "still": {
+          "size": 1024,
+          "sha256": "a0b1"
+        }
+      },
+      "measured": {
+        "cpuSeconds": 148.5,
+        "memoryBytes": 131072000,
+        "temporaryBytes": 51380224
+      }
+    }
+  ]
+}

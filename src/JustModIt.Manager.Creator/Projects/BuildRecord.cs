@@ -6,16 +6,17 @@ namespace JustModIt.Manager.Creator.Projects;
 
 /// <summary>What a project's builds left behind, kept apart from the project so a large listing stays out of every save and export.</summary>
 /// <param name="Parts">Each part that was built.</param>
-public sealed record BuildRecord(IReadOnlyList<PartBuild> Parts)
+/// <param name="Steps">What made the files of custom steps, the newest first; null for none.</param>
+public sealed record BuildRecord(IReadOnlyList<PartBuild> Parts, IReadOnlyList<StepRecord>? Steps = null)
 {
     /// <summary>The record with a finished package's row, in place of an earlier row of its file.</summary>
     /// <param name="part">The part the package belongs to.</param>
     /// <param name="package">Its row, with its own release and date.</param>
     public BuildRecord WithPackage(string part, BuiltPackage package) =>
-        new BuildRecord([.. Parts.Select(build => build with
+        (this with
         {
-            Packages = [.. build.Packages.Where(row => !PathComparison.AreSame(row.Path, package.Path))],
-        })]).With(part, build => build with { Packages = [.. build.Packages, package] });
+            Parts = [.. Parts.Select(build => build with { Packages = [.. build.Packages.Where(row => !PathComparison.AreSame(row.Path, package.Path))] })],
+        }).With(part, build => build with { Packages = [.. build.Packages, package] });
 
     /// <summary>The record with what a part's finished packages read, and the release that belongs to.</summary>
     /// <param name="part">The part all of whose packages are done.</param>
@@ -39,11 +40,33 @@ public sealed record BuildRecord(IReadOnlyList<PartBuild> Parts)
             })],
         });
 
-    private BuildRecord With(string part, Func<PartBuild, PartBuild> change) => new(
-        Parts.Any(build => build.Part == part)
+    /// <summary>The record with what made the files of a custom step, in place of what an earlier run of the same files said.</summary>
+    /// <param name="step">The step's row.</param>
+    public BuildRecord WithStep(StepRecord step) =>
+        this with { Steps = [step, .. (Steps ?? []).Where(row => row.Definition != step.Definition || !row.Files.SequenceEqual(step.Files))] };
+
+    private BuildRecord With(string part, Func<PartBuild, PartBuild> change) => this with
+    {
+        Parts = Parts.Any(build => build.Part == part)
             ? [.. Parts.Select(build => build.Part == part ? change(build) : build)]
-            : [.. Parts, change(new PartBuild(part, string.Empty, [], []))]);
+            : [.. Parts, change(new PartBuild(part, string.Empty, [], []))],
+    };
 }
+
+/// <summary>What made the files of one operation of a custom step.</summary>
+/// <param name="Definition">The hash of its runs, of the names its modules see and of the sandbox.</param>
+/// <param name="Files">What went in: the game's files first, then the author's and the modules.</param>
+/// <param name="Outputs">What came out, by the names of the outputs.</param>
+/// <param name="Measured">What making them took.</param>
+public sealed record StepRecord(string Definition, IReadOnlyList<StepRecordFile> Files, IReadOnlyDictionary<string, FileContent> Outputs, StepMeasure Measured);
+
+/// <summary>A file that went into a custom step.</summary>
+/// <param name="Name">Where the modules saw it, or a module's id or path.</param>
+/// <param name="Sha256">Its hash.</param>
+/// <param name="Size">Its size in bytes; 0 for one of the app's own modules.</param>
+/// <param name="Path">The file; null for a file that another custom step made and for one of the app's own modules.</param>
+/// <param name="LastWriteTime">When it was last written; null like <paramref name="Path"/>.</param>
+public sealed record StepRecordFile(string Name, string Sha256, long Size, string? Path = null, DateTimeOffset? LastWriteTime = null);
 
 /// <summary>The builds of one part of a project.</summary>
 /// <param name="Part">The part's name; empty for the base.</param>
