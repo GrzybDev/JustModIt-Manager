@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -52,6 +53,12 @@ public sealed record InstallRecord
     /// and game build; null when none was left out.
     /// </summary>
     public IReadOnlyList<LeftOutFeature>? LeftOutFeatures { get; init; }
+
+    /// <summary>
+    /// The hashes of the files custom steps made for the install, which stay kept so that a repair, or putting the install
+    /// back, need not make them again; null for none.
+    /// </summary>
+    public IReadOnlyList<string>? StepResults { get; init; }
 
     public InstallSource? Source { get; init; }
 
@@ -179,7 +186,8 @@ public sealed record InstalledLaunchOptions(ValueList<string> Required)
 /// <param name="Key">The add-on's key.</param>
 /// <param name="Name">Its name, shown offline.</param>
 /// <param name="Reason">Why it was left out.</param>
-public sealed record LeftOutFeature(string Key, string Name, PartLeftOutReason Reason);
+/// <param name="Step">Why its files could not be made on this computer, which earlier versions read as another version of the game.</param>
+public sealed record LeftOutFeature(string Key, string Name, PartLeftOutReason Reason, StepProblem? Step = null);
 
 /// <summary>Where a package came from on the site, supplied by the caller so an install can be shown offline.</summary>
 public sealed record InstallSource

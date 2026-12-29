@@ -166,10 +166,11 @@ internal static class Uninstaller
 
     /// <summary>What a file holds once the uninstall is done: its original, nothing, or whatever it holds now.</summary>
     /// <param name="step">What the uninstall does with the file.</param>
-    public static SimulatedFile? AfterUndo(UndoStep step) => step switch
+    /// <param name="backupDirectory">The install's backup folder, where the original lies until then.</param>
+    public static SimulatedFile? AfterUndo(UndoStep step, string backupDirectory) => step switch
     {
         { Action: UndoAction.Delete } => null,
-        { File.Original: { } original } => new SimulatedFile(original.Size, original.Sha256, DiskPath: null),
+        { File.Original: { } original } => new SimulatedFile(original.Size, original.Sha256, Path.Join(backupDirectory, step.File.Backup)),
         _ => SimulatedFile.OnDisk(step.Path),
     };
 

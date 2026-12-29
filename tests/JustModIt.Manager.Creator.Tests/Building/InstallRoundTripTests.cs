@@ -1,4 +1,5 @@
 using JustModIt.Manager.Core;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Library;
@@ -374,7 +375,7 @@ public sealed class InstallRoundTripTests : IDisposable
             LeftoversDirectory = Path.Combine(data, "leftovers"),
             BackupsDirectory = Path.Combine(data, "backups"),
         };
-        return new InstallEngine(options, new PackageReader(), new FileLockProbe(new NoHolders()),
+        return new InstallEngine(options, new PackageReader(), new StepResults(Path.Combine(data, "steps"), TimeProvider.System), new FileLockProbe(new NoHolders()),
             new FixedProbe(game), PhysicalVolumes.Instance, TimeProvider.System, NullLogger<InstallEngine>.Instance);
     }
 

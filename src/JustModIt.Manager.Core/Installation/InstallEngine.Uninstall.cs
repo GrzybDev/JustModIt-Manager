@@ -249,7 +249,8 @@ public sealed partial class InstallEngine
                     .With(await RuntimeUndo.PlanAsync(record, files, game, handedOver, replacement.Game, progress: null, cancellationToken)
                         .ConfigureAwait(false));
                 missing = plan.MissingOriginals;
-                var afterUninstall = plan.Steps.ToDictionary(step => step.Path, Uninstaller.AfterUndo, PathComparison.Comparer);
+                var afterUninstall = plan.Steps.ToDictionary(step => step.Path,
+                    step => Uninstaller.AfterUndo(step, record.Backup.Directory), PathComparison.Comparer);
                 var left = plan.Left.Count > 0
                     ? new KeptFilesRecord(_leftovers.FolderOf(recordId), record, KeptFilesRecordOf(plan.Left, files, game))
                     : null;

@@ -10,6 +10,7 @@ using JustModIt.Manager.Agent.Ui;
 using JustModIt.Manager.Agent.Updates;
 using JustModIt.Manager.Core.Automation;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Downloads;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
@@ -105,6 +106,7 @@ public static class AgentServices
             provider.GetRequiredKeyedService<HttpClient>(StorageClient), locations.DownloadsDirectory, options.PackageExtension,
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<PackageDownloader>>()));
         services.AddSingleton(new PackageReader());
+        services.AddSingleton(provider => new StepResults(locations.CustomStepsDirectory, provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton(provider => new FileLockProbe(provider.GetRequiredService<ILockHolderSource>()));
         services.AddSingleton(InstallEngineOptions.For(options.Identity, locations));
         services.AddSingleton<IInstallEngine, InstallEngine>();

@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Library;
@@ -28,6 +29,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
 {
     private readonly InstallEngineOptions _options;
     private readonly PackageReader _packages;
+    private readonly StepResults _results;
     private readonly FileLockProbe _locks;
     private readonly IGameProbe _games;
     private readonly IVolumes _volumes;
@@ -48,16 +50,18 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
     /// <summary>Creates the engine and starts its queue.</summary>
     /// <param name="options">The app's data folders and names.</param>
     /// <param name="packages">Opens and validates packages.</param>
+    /// <param name="results">The files that custom steps made, which installs copy into the game.</param>
     /// <param name="locks">Tells which files are in use, and by whom.</param>
     /// <param name="games">A fresh look at a game right before its files change, which the library service provides.</param>
     /// <param name="volumes">Tells whether originals can be moved or must be copied, and whether a folder is gone for good.</param>
     /// <param name="time">The clock for records and folder checks.</param>
     /// <param name="logger">Logs every operation.</param>
-    public InstallEngine(InstallEngineOptions options, PackageReader packages, FileLockProbe locks,
+    public InstallEngine(InstallEngineOptions options, PackageReader packages, StepResults results, FileLockProbe locks,
         IGameProbe games, IVolumes volumes, TimeProvider time, ILogger<InstallEngine> logger)
     {
         _options = options;
         _packages = packages;
+        _results = results;
         _locks = locks;
         _games = games;
         _volumes = volumes;
@@ -174,6 +178,12 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
                 throw new InstallBlockedException([unconfirmed]) { Warnings = report.Warnings };
             }
 
+            // Asked last, so nobody waits for files that another problem would leave unused.
+            if (report.PendingSteps.Count > 0)
+            {
+                throw new StepsPendingException(request, report.PendingSteps);
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             var record = await RunInstallAsync(request, parts, report.LeftOut, game, id, backup, plan, progress, cancellationToken)
                 .ConfigureAwait(false);
@@ -196,7 +206,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
             // Another app may have checked the game at the same time; as each claims it before looking again, one of the
             // two sees the other.
             ThrowIfAny([.. _ownership.OtherApps(game.Root, plan.Paths.Values)]);
-            await transaction.ExecuteAsync(package, new ProgressTracker(progress, InstallStage.Installing, package.Steps.Count,
+            await transaction.ExecuteAsync(package, _results, new ProgressTracker(progress, InstallStage.Installing, plan.Steps.Count,
                 plan.BytesTotal), cancellationToken).ConfigureAwait(false);
             files = transaction.Result();
             record = new InstallRecord
@@ -212,6 +222,8 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
                 Package = InstalledPackage.From(package.Parts[0].Package!),
                 Parts = [.. package.Parts.Select(part => InstalledPartOf(part, request.Parts[part.Index]))],
                 LeftOutFeatures = LeftOutFeaturesOf(request, leftOut),
+                StepResults = plan.Steps.OfType<WriteResultStep>().Select(step => step.Content.Sha256).Distinct().ToList()
+                    is { Count: > 0 } made ? made : null,
                 Source = request.Source,
                 LaunchOptions = WineLibraryOverrides.Add(request.LaunchOptions, request.Game, _options.Platform, files.Files,
                     folder => HoldsProgram(game, folder)),
@@ -323,7 +335,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
     private static List<LeftOutFeature>? LeftOutFeaturesOf(InstallRequest request, ValueList<LeftOutPart> leftOut)
     {
         List<LeftOutFeature> features = [.. request.LeftOutBefore, .. leftOut.Where(part => part.Part.FeatureKey is not null)
-            .Select(part => new LeftOutFeature(part.Part.FeatureKey!, part.Part.FeatureName ?? part.Part.FeatureKey!, part.Reason))];
+            .Select(part => new LeftOutFeature(part.Part.FeatureKey!, part.Part.FeatureName ?? part.Part.FeatureKey!, part.Reason, part.Step))];
         return features.Count > 0 ? features : null;
     }
 
@@ -353,7 +365,10 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
             }
 
             leftOut.AddRange(ofParts.GroupBy(issue => issue.Part!.Value)
-                .Select(issues => new LeftOutPart(issues.Key, requested[issues.Key], LeftOutPart.ReasonOf(issues))));
+                .Select(issues => new LeftOutPart(issues.Key, requested[issues.Key], LeftOutPart.ReasonOf(issues))
+                {
+                    Step = issues.OfType<StepFailedIssue>().FirstOrDefault()?.Failure.Problem,
+                }));
             included = package.Without(leftOut.Select(part => part.Index).ToHashSet());
             hashes = plan.Hashes;
         }
@@ -390,7 +405,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
             kept.Add(left);
         }
 
-        var preflight = new InstallPreflight(_locks, _volumes, _options.SlowBackupCopyBytes);
+        var preflight = new InstallPreflight(_locks, _volumes, _options.SlowBackupCopyBytes, _results);
         var (report, plan) = await preflight.CheckAsync(package, game, installation, backup, owners, kept, issues, baseline, hashes,
             progress, cancellationToken).ConfigureAwait(false);
         var others = _ownership.OtherApps(game.Root, plan.Paths.Values);
@@ -400,7 +415,7 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
             probe.Game?.Reason == GameStateReason.UnfinishedDownload ? [new UnfinishedStoreDownloadWarning()] : [];
         report = report with
         {
-            Issues = [.. report.Issues, .. others, .. ReadinessIssues(probe, forUninstall: false)],
+            Issues = [.. report.Issues, .. StepIssues(request, report.PendingSteps), .. others, .. ReadinessIssues(probe, forUninstall: false)],
             Warnings = [.. report.Warnings, .. storeWarnings],
         };
         if (report.Issues.Count > 0 || report.Warnings.Count > 0)
@@ -409,6 +424,18 @@ public sealed partial class InstallEngine : IInstallEngine, IAsyncDisposable
         }
 
         return (report, plan, backup);
+    }
+
+    // An add-on whose files the job could not make is left out, unless they are there by now.
+    private static IEnumerable<InstallIssue> StepIssues(InstallRequest request, IEnumerable<PendingStep> pending)
+    {
+        foreach (var part in pending.Select(step => step.Part).OfType<int>().Distinct())
+        {
+            if (request.StepFailures.TryGetValue(request.Parts[part].PackagePath, out var failure))
+            {
+                yield return new StepFailedIssue(failure) { Part = part };
+            }
+        }
     }
 
     // An interrupted operation on this game blocks it until recovery has run, and so does a journal that cannot be read at

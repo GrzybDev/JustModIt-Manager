@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.IO;
@@ -60,6 +61,7 @@ internal sealed class InstallHarness : IAsyncDisposable
         CustomFolder = Directory.CreateDirectory(Path.Join(root, "Backups")).FullName;
         Packages = Path.Join(root, "Packages");
         Crashes = Path.Join(root, "Crashes");
+        Results = new StepResults(Path.Join(root, "Cache", "steps"), TimeProvider.System);
         SlowBackupCopyBytes = slowBackupCopyBytes;
         Volumes.Assign(root, GameVolume);
         Probe.InstallDirectory = GameRoot;
@@ -84,6 +86,11 @@ internal sealed class InstallHarness : IAsyncDisposable
     public string Packages { get; }
 
     public string Crashes { get; }
+
+    /// <summary>The files that custom steps made, in a folder of its own beside the app's data.</summary>
+    public StepResults Results { get; }
+
+    public PackageReader Reader { get; } = new() { Supported = TestPackage.SupportedWithSteps };
 
     public BackupChoice Backup { get; set; } = BackupChoice.GameFolder;
 
@@ -163,7 +170,7 @@ internal sealed class InstallHarness : IAsyncDisposable
                 BeforeChange = (kind, path) => BeforeChange?.Invoke(kind, path),
                 Platform = platform ?? AppPlatforms.Current,
             },
-            new PackageReader(), new FileLockProbe(LockHolders), Probe,
+            Reader, Results, new FileLockProbe(LockHolders), Probe,
             Volumes, Time, NullLogger<InstallEngine>.Instance);
         _engines.Add(engine);
         return engine;
@@ -183,7 +190,7 @@ internal sealed class InstallHarness : IAsyncDisposable
                 LeftoversDirectory = Path.Join(OtherAppData, instanceName, "leftovers"),
                 BackupsDirectory = Path.Join(OtherAppData, instanceName, "backups"),
             },
-            new PackageReader(), new FileLockProbe(LockHolders), Probe, Volumes,
+            Reader, Results, new FileLockProbe(LockHolders), Probe, Volumes,
             Time, NullLogger<InstallEngine>.Instance);
         _engines.Add(engine);
         return engine;
@@ -266,6 +273,15 @@ internal sealed class InstallHarness : IAsyncDisposable
     public Task<InstallResult> InstallAsync(string package, IProgress<InstallProgress>? progress = null,
         CancellationToken cancellationToken = default) =>
         Engine.InstallAsync(Request(package), progress, cancellationToken == default ? Token : cancellationToken);
+
+    /// <summary>Keeps a file as if a custom step had made it.</summary>
+    /// <param name="content">What the file holds.</param>
+    public async Task KeepResultAsync(string content)
+    {
+        var file = Path.Join(Directory.CreateDirectory(Path.Join(Results.Root, "work")).FullName, "made");
+        await File.WriteAllTextAsync(file, content, Token);
+        (await Results.AddAsync(file, TestPackage.ContentOf(content), Token)).Should().BeNull();
+    }
 
     /// <summary>Installs a package that must be refused, and checks that the refusal changed nothing.</summary>
     /// <param name="package">The package file's path.</param>

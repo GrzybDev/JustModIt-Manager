@@ -63,6 +63,14 @@ internal sealed partial class TestPackage
         return this;
     }
 
+    /// <summary>Changes the last custom step.</summary>
+    /// <param name="change">Gives the changed step.</param>
+    public TestPackage Change(Func<CustomOperation, CustomOperation> change)
+    {
+        _operations[^1] = change((CustomOperation)_operations[^1]);
+        return this;
+    }
+
     /// <summary>What a manifest says of a text's bytes.</summary>
     /// <param name="text">The text.</param>
     public static FileContent ContentOf(string text) => new(Encoding.UTF8.GetByteCount(text), Sha256(Encoding.UTF8.GetBytes(text)));

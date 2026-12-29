@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Settings;
@@ -62,6 +64,12 @@ public sealed record InstallRequest(InstalledGame Game, IReadOnlyList<InstallPar
     /// the record names them on, or they would count as new ones to install.
     /// </summary>
     public IReadOnlyList<LeftOutFeature> LeftOutBefore { get; init; } = [];
+
+    /// <summary>
+    /// Why the job could not make the files of packages the install may go without, by the packages' paths; the install leaves
+    /// those out while their files are missing.
+    /// </summary>
+    public IReadOnlyDictionary<string, StepFailure> StepFailures { get; init; } = ReadOnlyDictionary<string, StepFailure>.Empty;
 
     /// <summary>Opens the packages for the game, each validated in full.</summary>
     /// <param name="reader">Opens and validates one package.</param>

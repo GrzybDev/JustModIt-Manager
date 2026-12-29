@@ -207,11 +207,18 @@ public sealed record PreflightReport(ValueList<InstallIssue> Issues, ValueList<I
 
     /// <summary>The optional parts the install goes without, since their own checks failed on the game.</summary>
     public ValueList<LeftOutPart> LeftOut { get; init; }
+
+    /// <summary>The custom steps whose files have to be made before the install, in the order they run.</summary>
+    internal IReadOnlyList<PendingStep> PendingSteps { get; init; } = [];
 }
 
 public enum PartLeftOutReason
 {
-    /// <summary>The part does not fit the game as it is, e.g. it patches a file of another version of the game.</summary>
+    /// <summary>
+    /// The part does not fit the game as it is, e.g. it patches a file of another version of the game, or its files could not
+    /// be made on this computer (<see cref="LeftOutPart.Step"/>), which has no word of its own, since an earlier version of the
+    /// app could not read a record that holds one.
+    /// </summary>
     GameVersion,
 
     /// <summary>Only a newer version of the app can install the part.</summary>
@@ -227,6 +234,9 @@ public enum PartLeftOutReason
 /// <param name="Reason">Why its own check failed on the game.</param>
 public sealed record LeftOutPart(int Index, InstallPart Part, PartLeftOutReason Reason)
 {
+    /// <summary>Why a custom step of the part gave no file on this computer; null when it was left out for another reason.</summary>
+    public StepProblem? Step { get; init; }
+
     /// <summary>Why a part's issues leave it out; a newer app is named first, since the part's steps were never read.</summary>
     /// <param name="issues">The issues the part's own check raised.</param>
     public static PartLeftOutReason ReasonOf(IEnumerable<InstallIssue> issues)

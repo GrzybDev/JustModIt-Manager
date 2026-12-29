@@ -1,3 +1,4 @@
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -39,7 +40,8 @@ internal sealed record RuntimePlan(IReadOnlyList<DeclaredFile> Files, IReadOnlyD
 /// <param name="locks">Tells which files are in use, and by whom.</param>
 /// <param name="volumes">Tells whether originals move or are copied, and how much space is free.</param>
 /// <param name="slowCopyBytes">Copying this much to another drive takes long enough to tell the player why.</param>
-internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, long slowCopyBytes)
+/// <param name="results">The files that custom steps made already.</param>
+internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, long slowCopyBytes, StepResults results)
 {
     /// <summary>Room for the journal, the record and file system overhead on top of the files themselves.</summary>
     internal const long SpaceMargin = 64L << 20;
@@ -108,15 +110,34 @@ internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, lo
         var originalBytes = simulation.Originals.Values.Sum();
         // Originals of declared files are copied even where originals move, since the software goes on using them.
         var runtimeBytes = simulation.RuntimeOriginals.Values.Sum() + kept.CopiedBytes;
-        // A renamed original reaches its new name as a copy, since the original itself moves to the backup folder.
-        CheckSpace(game.Root, newBytes + (movesOriginals ? simulation.RenamedOriginalBytes + runtimeBytes : 0), issues);
-        if (!movesOriginals && originalBytes + runtimeBytes > 0)
+        var backupBytes = movesOriginals ? 0 : originalBytes + runtimeBytes;
+        if (backupBytes > 0 && backupBytes >= slowCopyBytes)
         {
-            CheckSpace(backup.Directory, originalBytes + runtimeBytes, issues);
-            if (originalBytes + runtimeBytes >= slowCopyBytes)
-            {
-                warnings.Add(new SlowBackupCopyWarning(originalBytes + runtimeBytes));
-            }
+            warnings.Add(new SlowBackupCopyWarning(backupBytes));
+        }
+
+        // A renamed original reaches its new name as a copy, since the original itself moves to the backup folder.
+        var gameBytes = newBytes + (movesOriginals ? simulation.RenamedOriginalBytes + runtimeBytes : 0);
+        List<PendingStep> pending = [.. simulation.CustomSteps.Where(step => !step.IsMade(results))];
+        // What goes to one drive is counted together, since checks apart would each find room for their own part.
+        var stepBytes = BytesToMake(pending);
+        if (volumes.AreOnSameVolume(game.Root, results.Root))
+        {
+            gameBytes += stepBytes;
+        }
+        else if (backupBytes > 0 && volumes.AreOnSameVolume(backup.Directory, results.Root))
+        {
+            backupBytes += stepBytes;
+        }
+        else if (stepBytes > 0)
+        {
+            CheckSpace(results.Root, stepBytes, issues);
+        }
+
+        CheckSpace(game.Root, gameBytes, issues);
+        if (backupBytes > 0)
+        {
+            CheckSpace(backup.Directory, backupBytes, issues);
         }
 
         // Moved originals are hashed unless the check already did, and renamed ones are copied to their new name;
@@ -127,8 +148,19 @@ internal sealed class InstallPreflight(FileLockProbe locks, IVolumes volumes, lo
             ? originalBytes - hashed + simulation.RenamedOriginalBytes
             : 2 * originalBytes);
         var runtime = new RuntimePlan(simulation.Declared, kept.Inherited) { Folders = [.. simulation.AbsentFolders.Values] };
-        return (new PreflightReport([.. issues], [.. warnings.Distinct()]),
+        return (new PreflightReport([.. issues], [.. warnings.Distinct()]) { PendingSteps = pending },
             new InstallPlan(simulation.Planned, simulation.Paths, simulation.Hashes, movesOriginals, bytesTotal, runtime));
+    }
+
+    // Every finished file stays, and so does each file of the packages until the last step is made; the steps made in one go also
+    // keep what else they read and write.
+    private static long BytesToMake(IReadOnlyList<PendingStep> steps)
+    {
+        return steps.Sum(Made) + steps.SelectMany(step => step.Step.Payloads).DistinctBy(payload => payload.Entry).Sum(payload => payload.Size)
+            + steps.Select(step => Made(step) + step.Result.Inputs.Values.Sum(input => input.Size) + step.Result.Measured.TemporaryBytes)
+                .OrderDescending().Take(InstallSteps.MaxAtOnce).Sum();
+
+        static long Made(PendingStep step) => step.Result.Outputs.Values.Sum(output => output.Size);
     }
 
     // An uninstall removes a declared folder with what it holds, so another install may own nothing inside the package's,

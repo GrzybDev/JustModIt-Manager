@@ -34,6 +34,11 @@ public abstract class InstallCrashTests(string location)
     }
 
     [Fact]
+    public Task Recovers_an_install_of_made_files_that_a_crash_cut_short_at_any_change() => SweepAsync(
+        new TestPackage().Make("movies/intro.bik", "video", "+subs").Make("movies/intro.bik", "video+subs", "+logo", "movies/pl/intro.bik"),
+        "video+subs", "video+subs+logo");
+
+    [Fact]
     public async Task Recovers_an_install_that_takes_files_over_from_a_kept_files_record_and_was_cut_short_at_any_change()
     {
         // A step writes one of the handed-over files, so its original comes back from the kept copy before the step's backup.
@@ -81,12 +86,14 @@ public abstract class InstallCrashTests(string location)
         }
     }
 
-    private async Task SweepAsync(TestPackage package)
+    // The results are the files that the package's custom steps make.
+    private async Task SweepAsync(TestPackage package, params string[] results)
     {
         Dictionary<string, string> installed;
         int changes;
         await using (var counting = RecoveryTests.Harness(location))
         {
+            await KeepAsync(counting, results);
             var count = counting.CountChanges();
             await counting.InstallAsync(counting.ManifestPackage(package));
             changes = count();
@@ -97,6 +104,7 @@ public abstract class InstallCrashTests(string location)
         for (var change = 0; change < changes; change++)
         {
             await using var harness = RecoveryTests.Harness(location);
+            await KeepAsync(harness, results);
             var before = harness.Snapshot();
             harness.CrashAt(change);
             await harness.InstallAsync(harness.ManifestPackage(package));
@@ -117,6 +125,14 @@ public abstract class InstallCrashTests(string location)
             outcome.Should().Be(RecoveryOutcome.RolledBack, "crash at change {0}", change);
             harness.Snapshot().Should().BeEquivalentTo(before, "crash at change {0}", change);
             harness.AppFiles().Should().BeEmpty("crash at change {0}", change);
+        }
+    }
+
+    private static async Task KeepAsync(InstallHarness harness, string[] results)
+    {
+        foreach (var result in results)
+        {
+            await harness.KeepResultAsync(result);
         }
     }
 

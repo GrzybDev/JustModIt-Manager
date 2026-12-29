@@ -1,4 +1,5 @@
 using System.Globalization;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Patching;
@@ -77,9 +78,10 @@ internal sealed partial class InstallTransaction : IDisposable
 
     /// <summary>Carries out the steps of the plan.</summary>
     /// <param name="package">The opened package, which holds the steps' payloads.</param>
+    /// <param name="results">The files that custom steps made.</param>
     /// <param name="progress">Counts steps and bytes.</param>
     /// <param name="cancellationToken">Stops the install before the record commits it; the caller then rolls it back.</param>
-    public async Task ExecuteAsync(IPackage package, ProgressTracker progress, CancellationToken cancellationToken)
+    public async Task ExecuteAsync(IPackage package, StepResults results, ProgressTracker progress, CancellationToken cancellationToken)
     {
         await PrepareRuntimeAsync(progress, cancellationToken).ConfigureAwait(false);
         foreach (var step in _plan.Steps)
@@ -99,6 +101,10 @@ internal sealed partial class InstallTransaction : IDisposable
                 case CopyStep copy:
                     progress.StartFile(copy.Path);
                     await CopyAsync(package, copy, progress, cancellationToken).ConfigureAwait(false);
+                    break;
+                case WriteResultStep made:
+                    progress.StartFile(made.Path);
+                    await CopyAsync(results, made, progress, cancellationToken).ConfigureAwait(false);
                     break;
                 case PatchStep patch:
                     progress.StartFile(patch.Path);
@@ -211,6 +217,7 @@ internal sealed partial class InstallTransaction : IDisposable
     private List<string> PathsOf(PackageStep step) => step switch
     {
         CopyStep copy => [_plan.Paths[copy.Path]],
+        WriteResultStep made => [_plan.Paths[made.Path]],
         PatchStep patch => [_plan.Paths[patch.Path]],
         RenameStep rename => [_plan.Paths[rename.From], _plan.Paths[rename.To]],
         DeleteStep delete => [_plan.Paths[delete.Path]],
@@ -226,18 +233,38 @@ internal sealed partial class InstallTransaction : IDisposable
 
     private async Task CopyAsync(IPackage package, CopyStep step, ProgressTracker progress, CancellationToken cancellationToken)
     {
-        var target = _plan.Paths[step.Path];
+        var payload = await package.OpenEntryAsync(step.Entry, cancellationToken).ConfigureAwait(false);
+        if (!await WriteAsync(step.Path, payload, step.Sha256, progress, cancellationToken).ConfigureAwait(false))
+        {
+            throw new InvalidPackageException(PackageError.PayloadMismatch, step.Entry);
+        }
+    }
+
+    private async Task CopyAsync(StepResults results, WriteResultStep step, ProgressTracker progress, CancellationToken cancellationToken)
+    {
+        if (!await WriteAsync(step.Path, results.OpenRead(step.Content.Sha256), step.Content.Sha256, progress, cancellationToken).ConfigureAwait(false))
+        {
+            // Gone, so the next try makes the file again.
+            results.Remove(step.Content.Sha256);
+            throw new IOException($"The file made for '{step.Path}' is damaged.");
+        }
+    }
+
+    // False when the content is not the expected one, and nothing changes.
+    private async Task<bool> WriteAsync(string path, Stream payload, string? expected, ProgressTracker progress,
+        CancellationToken cancellationToken)
+    {
+        var target = _plan.Paths[path];
         var staged = NextStagingPath();
         FileSnapshot content;
-        var payload = await package.OpenEntryAsync(step.Entry, cancellationToken).ConfigureAwait(false);
         await using (payload.ConfigureAwait(false))
         {
             content = await FileOperations.WriteNewFileAsync(payload, staged, progress.Bytes, cancellationToken).ConfigureAwait(false);
         }
 
-        if (step.Sha256 is { } expected && !FileHash.Matches(content.Sha256, expected))
+        if (expected is not null && !FileHash.Matches(content.Sha256, expected))
         {
-            throw new InvalidPackageException(PackageError.PayloadMismatch, step.Entry);
+            return false;
         }
 
         PlanDirectories(target);
@@ -246,6 +273,7 @@ internal sealed partial class InstallTransaction : IDisposable
         // after a rename took the program away.
         FileOperations.SetMode(staged, touched.Mode ?? FileOperations.ModeOf(target));
         Replace(touched, staged, content);
+        return true;
     }
 
     private async Task PatchAsync(IPackage package, PatchStep step, ProgressTracker progress, CancellationToken cancellationToken)

@@ -1,3 +1,4 @@
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Packages;
@@ -44,6 +45,7 @@ public interface IInstallEngine
     /// A package is malformed or unsafe, or one the install needs was made for a newer app.
     /// </exception>
     /// <exception cref="InstallBlockedException">Refused before any change.</exception>
+    /// <exception cref="StepsPendingException">Only files that custom steps make are missing; nothing has changed.</exception>
     /// <exception cref="InstallFailedException">Failed part-way; the changes were undone unless it says otherwise.</exception>
     Task<InstallResult> InstallAsync(InstallRequest request, IProgress<InstallProgress>? progress,
         CancellationToken cancellationToken);

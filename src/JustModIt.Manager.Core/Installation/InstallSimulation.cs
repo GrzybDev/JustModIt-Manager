@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
 
@@ -15,6 +16,9 @@ internal sealed record SimulatedFile(long Size, string? Sha256, string? DiskPath
 
     /// <summary>What the patch that gives the content is applied to; null for any other content.</summary>
     public SimulatedFile? Patched { get; init; }
+
+    /// <summary>The content comes from a custom step, so nobody could look at it before the install.</summary>
+    public bool IsMade => WrittenBy is WriteResultStep || Patched is { IsMade: true };
 
     /// <summary>The file on disk at a path; null when there is none.</summary>
     /// <param name="path">A full path.</param>
@@ -60,7 +64,7 @@ internal sealed record DeclaredFile(RuntimeFile Declaration, string FullPath, st
 /// <param name="game">The game folder.</param>
 /// <param name="progress">Counts steps and hashed bytes.</param>
 /// <param name="baseline">What a path holds before the install; the file on disk unless told otherwise.</param>
-internal sealed class InstallSimulation(IPackage package, GameFolder game, ProgressTracker progress,
+internal sealed partial class InstallSimulation(IPackage package, GameFolder game, ProgressTracker progress,
     Func<string, SimulatedFile?>? baseline = null)
 {
     private readonly Func<string, SimulatedFile?> _baseline = baseline ?? SimulatedFile.OnDisk;
@@ -99,7 +103,10 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
     /// <summary>Declared folders the game lacks before the install: game-relative, by full path.</summary>
     public Dictionary<string, string> AbsentFolders { get; } = new(PathComparison.Comparer);
 
-    /// <summary>The steps played so far as the install runs them, each patch the one that fits what its path holds by then.</summary>
+    /// <summary>
+    /// The steps played so far as the install runs them, each patch the one that fits what its path holds by then and each
+    /// custom step the writes of its files.
+    /// </summary>
     public List<PackageStep> Planned { get; } = [];
 
     /// <summary>Declared files no step touches that the game has, which the install copies, by full path.</summary>
@@ -119,6 +126,7 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
         PatchStep patch => patch.SourceSize,
         PatchChoiceStep choice => choice.Alternatives.Max(patch => patch.SourceSize),
         CopyStep { Originals: { } originals } => originals.Max(original => original.Size),
+        RunModulesStep run => run.Inputs.Sum(input => run.Results.Max(result => result.Inputs[input.Name].Size)),
         _ => 0,
     });
 
@@ -130,17 +138,17 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
         foreach (var step in steps)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var planned = step;
+            IReadOnlyList<PackageStep> planned = [step];
             switch (step)
             {
                 case CopyStep copy:
                     await CopyAsync(copy, cancellationToken).ConfigureAwait(false);
                     break;
                 case PatchStep patch:
-                    planned = await PatchAsync(patch.Path, [patch], cancellationToken).ConfigureAwait(false) ?? step;
+                    planned = [await PatchAsync(patch.Path, [patch], cancellationToken).ConfigureAwait(false) ?? step];
                     break;
                 case PatchChoiceStep choice:
-                    planned = await PatchAsync(choice.Path, choice.Alternatives, cancellationToken).ConfigureAwait(false) ?? step;
+                    planned = [await PatchAsync(choice.Path, choice.Alternatives, cancellationToken).ConfigureAwait(false) ?? step];
                     break;
                 case RenameStep rename:
                     Rename(rename);
@@ -148,10 +156,13 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
                 case DeleteStep delete:
                     Delete(delete);
                     break;
+                case RunModulesStep run:
+                    planned = await RunModulesAsync(run, cancellationToken).ConfigureAwait(false);
+                    break;
             }
 
-            // A patch that fits nothing raised an issue, so the install never runs what is planned here.
-            Planned.Add(planned);
+            // A step that fits nothing raised an issue, so the install never runs what is planned here.
+            Planned.AddRange(planned);
             progress.FinishFile();
         }
     }
@@ -261,10 +272,15 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
             return;
         }
 
-        Touch(target, step.Path);
+        Write(target, step.Path, new SimulatedFile(step.Size, step.Sha256, DiskPath: null) { WrittenBy = step });
+    }
+
+    private void Write(string target, string path, SimulatedFile content)
+    {
+        Touch(target, path);
         PlanParents(target);
-        _overlay[target] = new SimulatedFile(step.Size, step.Sha256, DiskPath: null) { WrittenBy = step };
-        CopiedBytes += step.Size;
+        _overlay[target] = content;
+        CopiedBytes += content.Size;
     }
 
     private async Task<PatchStep?> PatchAsync(string path, IReadOnlyList<PatchStep> alternatives, CancellationToken cancellationToken)
@@ -311,9 +327,15 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
             return;
         }
 
-        if (StateOf(source) is null)
+        if (StateOf(source) is not { } renamed)
         {
             Raise(new MissingFileIssue(step.From));
+            return;
+        }
+
+        if (renamed.IsMade && ProgramNames.IsProgram(step.To))
+        {
+            Raise(new UnsafePathIssue(step.To));
             return;
         }
 
@@ -469,16 +491,26 @@ internal sealed class InstallSimulation(IPackage package, GameFolder game, Progr
             return true;
         }
 
-        foreach (var original in originals)
+        if (await HoldsAnyAsync(current, originals, cancellationToken).ConfigureAwait(false))
         {
-            if (await HasContentAsync(current, original.Size, original.Sha256, cancellationToken).ConfigureAwait(false))
+            return true;
+        }
+
+        var alreadyCopied = step.Sha256 is { } sha256 && await HasContentAsync(current, step.Size, sha256, cancellationToken).ConfigureAwait(false);
+        Raise(new FileMismatchIssue(step.Path, alreadyCopied));
+        return false;
+    }
+
+    private async Task<bool> HoldsAnyAsync(SimulatedFile file, IReadOnlyList<FileContent> contents, CancellationToken cancellationToken)
+    {
+        foreach (var content in contents)
+        {
+            if (await HasContentAsync(file, content.Size, content.Sha256, cancellationToken).ConfigureAwait(false))
             {
                 return true;
             }
         }
 
-        var alreadyCopied = step.Sha256 is { } sha256 && await HasContentAsync(current, step.Size, sha256, cancellationToken).ConfigureAwait(false);
-        Raise(new FileMismatchIssue(step.Path, alreadyCopied));
         return false;
     }
 
