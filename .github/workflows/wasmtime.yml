@@ -1,0 +1,31 @@
+name: Wasmtime fixes
+
+# Wasmtime runs what packages bring, so a run fails, of which GitHub tells the owner, once its line has a newer release.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Look for a newer release and what it fixes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WASMTIME: repos/bytecodealliance/wasmtime
+        run: |
+          version=$(sed -n 's:.*<WasmtimeVersion>\(.*\)</WasmtimeVersion>.*:\1:p' native/wasmtime.targets)
+          export LINE=${version%.*} PATCH=${version##*.}
+          newest=$(gh api --paginate "$WASMTIME/releases?per_page=100" --jq '.[].tag_name | select(startswith("v" + env.LINE + "."))' | sort -V | tail -n 1)
+          echo "The app has v$version, the newest release of its line is $newest."
+          [ "$newest" != "v$version" ] || exit 0
+          gh api --paginate "$WASMTIME/security-advisories?per_page=100" --jq '.[]
+            | select([.vulnerabilities[].patched_versions // "" | scan("\\b" + env.LINE + "\\.(\\d+)")[0] | tonumber] | any(. > (env.PATCH | tonumber)))
+            | "\(.severity): \(.summary) \(.html_url)"'
+          exit 1
