@@ -202,16 +202,14 @@ public sealed partial class ProjectPageViewModel
         CanBuild = Cells.Count > 0 && Cells.All(cell => cell.Review?.Plan is { CanBuild: true } && cell.IsCompared && !cell.IsBlocked)
             && !session.IsPlanning && HasOutput && !Build.IsBuilding && Test.CanRebuild && !Description.HasMetadataProblem
             && !Build.NeedsComparison && StepPage is not ({ IsMaking: true } or { FilmsLosingFrames: > 0 });
-        // The chosen cell's reasons when it has any, else the first cell's that does.
-        BlockedCell = CanBuild || Build.IsBuilding ? null : Cell is { } chosen && Blocks(chosen) ? chosen : Cells.FirstOrDefault(Blocks);
-        BlockedText = isReading || BlockedCell is not { } blocked || Blocked(blocked) is not { Length: > 0 } text ? ""
+        // The chosen cell's reasons when it has any to tell, else the first cell's that does.
+        BlockedCell = CanBuild || Build.IsBuilding ? null : Cells.OrderByDescending(cell => cell == Cell).FirstOrDefault(cell => Blocked(cell).Length > 0);
+        BlockedText = isReading || BlockedCell is not { } blocked ? ""
             : IsTable ? Text.Format(Strings.Creator_BlockedCell, ("part", blocked.Part.Name.Length > 0 ? blocked.Part.Name : Strings.Creator_PartBase),
-                ("store", blocked.StoreName), ("text", text))
-            : text;
+                ("store", blocked.StoreName), ("text", Blocked(blocked)))
+            : Blocked(blocked);
 
         string Item(string item, params (string Name, object? Value)[] values) => Text.Format(Strings.Creator_BeforeItem, [("item", item), .. values]);
-
-        bool Blocks(CellViewModel cell) => cell.IsBlocked || cell.Review?.Plan is { CanBuild: false } || (cell == Cell && StepPage is { FilmsLosingFrames: > 0 });
     }
 
     private static int RuntimeProblems(PackagePlan plan) =>

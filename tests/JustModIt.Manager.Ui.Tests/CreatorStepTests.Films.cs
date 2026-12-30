@@ -247,6 +247,7 @@ public sealed partial class CreatorStepTests
 
         await UiHarness.WaitUntilAsync(() => step.Items is [{ HasProblem: false }, { HasProblem: true }]);
         step.Items[1].Problem.Should().Be("W wersji GOG ten film jest innym plikiem. Ta wersja potrzebuje osobnego kroku, a oba kroki trzeba ograniczyć do ich wersji.");
+        page.BlockedText.Should().Be("Podstawa · GOG: Najpierw trzeba poprawić problem w kroku 2.", "the release has no version yet, which is not what keeps GOG's package back");
         await ui.RenderBothAsync("k2-other-version");
         step.Row!.Versions[1].IsOn = false;
         await UiHarness.WaitUntilAsync(() => !step.Items[1].HasProblem);
