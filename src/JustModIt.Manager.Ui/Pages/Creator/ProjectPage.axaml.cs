@@ -28,6 +28,7 @@ public sealed partial class ProjectPage : UserControl
 
     private ProjectPageViewModel? _page;
     private CreatorSession? _session;
+    private bool _isBuilding;
     private (Vector Offset, CustomStepViewModel Opened, NavigationMethod How)? _steps;
     private (string Opposite, object? Parameter, HashSet<string?> About, int Place, NavigationMethod How)? _pressed;
 
@@ -126,9 +127,19 @@ public sealed partial class ProjectPage : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    // A long run scrolls its list, which keeps the package being built in sight.
+    // A long run scrolls its list, which keeps the package being built in sight, and the ready ones come into sight once it ends.
     private void OnBuildChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(BuildViewModel.State) && _page is { Build: var build })
+        {
+            if (_isBuilding && build.IsBuilt)
+            {
+                Dispatcher.UIThread.Post(() => this.GetVisualDescendants().OfType<BuiltCard>().FirstOrDefault()?.BringIntoView(), DispatcherPriority.Loaded);
+            }
+
+            _isBuilding = build.IsBuilding;
+        }
+
         if (e.PropertyName == nameof(BuildViewModel.CurrentRow) && _page?.Build.CurrentRow is { } row)
         {
             Dispatcher.UIThread.Post(() => RunRows.ContainerFromItem(row)?.BringIntoView(), DispatcherPriority.Loaded);

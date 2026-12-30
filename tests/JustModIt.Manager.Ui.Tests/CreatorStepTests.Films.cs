@@ -92,6 +92,8 @@ public sealed partial class CreatorStepTests
         await ui.RenderBothAsync("k2-building");
         hold.SetResult();
         await UiHarness.WaitUntilAsync(() => page.Build.IsBuilt, () => page.Build.ProblemText);
+        // The ready package comes into sight from under the step's page.
+        await UiHarness.WaitUntilAsync(() => TopOf(ui.Find<BuiltCard>().Single()) + 100 < TopOf(ui.Find<Button>("BuildButton")));
         await using var package = await ZipFile.OpenReadAsync(page.Build.First!.Path, TestContext.Current.CancellationToken);
         package.Entries.Select(entry => entry.FullName).Where(entry => !entry.StartsWith("files/steps/parts-", StringComparison.Ordinal)).Should().BeEquivalentTo("manifest.json",
             "files/steps/fonts/Inter-Regular.ttf", "files/steps/subs/intro_pl.ass", "files/steps/subs/credits_pl.ass", "files/steps/subs/ending_a_pl.ass", "files/steps/subs/ending_pl.ass");
@@ -105,6 +107,8 @@ public sealed partial class CreatorStepTests
         await UiHarness.WaitUntilAsync(() => !step.CanMake);
         step.StillName.Should().BeEmpty("the game holds the package's film now");
         await ui.RenderAsync("k2-test-installed", 1200);
+
+        double TopOf(Control control) => control.TranslatePoint(default, ui.Window)!.Value.Y;
     }
 
     [AvaloniaTheory]
