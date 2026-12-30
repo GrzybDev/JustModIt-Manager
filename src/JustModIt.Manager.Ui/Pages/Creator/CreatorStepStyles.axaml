@@ -90,6 +90,9 @@
   <Style Selector="creator|ProjectPage.short ListBox.stepItems">
     <Setter Property="MaxHeight" Value="184" />
   </Style>
+  <Style Selector="ScrollViewer.unmatched">
+    <Setter Property="MaxHeight" Value="108" />
+  </Style>
   <Style Selector="ListBox.stepItems > ListBoxItem">
     <Setter Property="Padding" Value="0" />
     <Setter Property="BorderThickness" Value="3,0,0,0" />

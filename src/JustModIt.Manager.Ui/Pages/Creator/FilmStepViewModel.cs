@@ -6,6 +6,7 @@ using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Building;
 using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
@@ -34,6 +35,10 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
 
     /// <summary>The variable that names the folder with the fonts of all subtitles.</summary>
     internal const string Fonts = StepItem.PayloadPrefix + "fonts";
+
+
+    // A film that grows this much is worth a word; most grow a little.
+    private const double LargerFrom = 1.5;
 
     // FFmpeg that is on this computer already answers sooner, so the page does not flash.
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(0.5);
@@ -69,7 +74,11 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
     public partial string MatchedText { get; private set; } = "";
 
     /// <summary>The step has no film yet, since no file belongs to one by its name.</summary>
-    public bool IsEmptyPreset => HasPreset && Items.Count == 0;
+    public bool IsEmptyPreset => HasPreset && Items.Count == 0 && !Unmatched.Any(file => file.Film is not null);
+
+    /// <summary>The author's files that belong to no film, each to be given one by hand, or to one that is not on the list.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<UnmatchedFile> Unmatched { get; private set; } = [];
 
     /// <summary>What a preset runs for the chosen film, to read.</summary>
     [ObservableProperty]
@@ -212,6 +221,25 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
         }
     }
 
+    // A film on the list already takes the file, too.
+    [RelayCommand]
+    private async Task ChooseFilmAsync(UnmatchedFile unmatched)
+    {
+        if ((unmatched.Film ?? await Page.Review.PickGameFileAsync().ConfigureAwait(true)) is not { } film)
+        {
+            return;
+        }
+
+        if (Items.FirstOrDefault(row => PackagePath.Comparer.Equals(row.Name, film)) is { } row)
+        {
+            ChangeItem(row.Index, item => item with { Files = item.Files.SetItem(Subtitles, unmatched.File) });
+        }
+        else
+        {
+            AddItems([ItemOf(film, unmatched.File, FontsFolder)]);
+        }
+    }
+
     protected override bool CanRemove(string variable) => variable is not (Film or MadeFilm);
 
     protected override void Describe(StepItemRow row, StepItem item)
@@ -220,12 +248,36 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
         (row.Icon, row.Name) = (Icons.Film, FileOf(item, Film));
         var made = FileOf(item, MadeFilm);
         var replaces = made.Length == 0 ? "" : Text.Format(Strings.Creator_FilmReplaces, ("same", Session.Comparison?.Game.TryGetFile(made, out _) == true ? "true" : "false"), ("path", made));
+        row.Note = NoteOf(index);
         row.Pick = HasPreset ? () => PickFileAsync(index) : null;
         var lacksFile = HasPreset && FileOf(item, Subtitles).Length == 0;
+        var isStopped = HasPreset && !row.HasProblem && EndOf(index) is { IsStopped: true };
         row.ChangeName = HasPreset && !lacksFile ? Text.Format(Strings.Creator_ChangeFilmFile, ("film", row.Name)) : "";
         row.Detail = !HasPreset ? replaces : row.HasProblem ? "" : GameWording.Join([FileOf(item, Subtitles), SubtitlesOf(index)?.CodePage is { } page ? Text.Format(Strings.Creator_FilmEncoding, ("name", $"Windows-{page.ToString(Text.Culture)}")) : "",
-            replaces]);
-        (row.ActionText, row.Act) = lacksFile ? (Strings.Creator_ChooseFilmFile, row.Pick) : ("", null);
+            replaces, isStopped ? row.State.Label : ""]);
+        (row.ActionText, row.Act) = lacksFile ? (Strings.Creator_ChooseFilmFile, row.Pick)
+            : ClosedOf(index) is not null ? (Strings.Library_Retry, TryAgainAsync)
+            : isStopped ? (MakeText, () => MakeAsync(row))
+            : HasPreset && EndOf(index)?.Failure == BuildFailure.FramesLost ? (Strings.Creator_FilmWhole, () => MakeWholeAsync(index)) : ("", null);
+    }
+
+    private Task MakeAsync(StepItemRow row)
+    {
+        Chosen = row;
+        return MakeCommand.ExecuteAsync(null);
+    }
+
+    private Task TryAgainAsync()
+    {
+        Page.Creator.Films!.TryAgain();
+        Show();
+        return Task.CompletedTask;
+    }
+
+    private Task MakeWholeAsync(int index)
+    {
+        ChangeItem(index, item => item with { Runs = FilmArguments.Whole(item.Runs, FileOf(item, Film)) });
+        return Task.CompletedTask;
     }
 
     protected override LineContent StateOf(int index) => HasPreset && IsWaiting(index)
@@ -248,8 +300,11 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
 
     private static string FileFor(FilmMatch? match, string film) => match?.Films.Items.FirstOrDefault(found => PackagePath.Comparer.Equals(found.Film, film)).File ?? "";
 
-    // What stands in the way of a film. Findings that only say that the step is not set yet are told by the film's state, and the one
-    // about fonts once for every film.
+    private string NoteOf(int index) => MadeOf(index) is { } made && made.Outputs.Values.Sum(output => output.Size) / (double)made.Files[0].Size is >= LargerFrom and var times
+        ? Text.Format(Strings.Creator_FilmLarger, ("times", Formats.Number(Math.Round(times, 1))), ("crf", Step.Items[index].Runs.Any(run => run.Arguments.Contains("-crf")) ? "true" : "false")) : "";
+
+    // What stands in the way of a film, in the order the author can solve it. Findings that only say that the step is not set yet are
+    // told by the film's state, and the one about fonts once for every film.
     protected override string ProblemOf(int index)
     {
         if (!HasPreset)
@@ -257,21 +312,42 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
             return base.ProblemOf(index);
         }
 
-        var reading = FilmOf(index) is { } film ? Page.Creator.Films?.FilmOf(film) : null;
-        return FileOf(Step.Items[index], Subtitles).Length == 0 ? Problem("NoSubtitles")
+        var item = Step.Items[index];
+        var film = FilmOf(index);
+        var reading = film is null ? null : Page.Creator.Films?.FilmOf(film);
+        return FileOf(item, Subtitles).Length == 0 ? Problem("NoSubtitles")
+            : ClosedOf(index) is { } closed ? Text.Format(Strings.Creator_ModuleProblem, ("problem", "Unreadable"), ("file", closed), ("detail", ""))
+            : !IsReplaced(index, item) && OperationsOf(index).FirstOrDefault(operation => operation.Findings.Any(finding => finding.Kind == FindingKind.StepInputChanged)) is { } other ? $"{Problem("OtherVersion", ("store", other.Store))}. {WayOut("OtherVersion")}"
+            : reading is { Unreadable: { } format } ? $"{Problem("CannotRead", ("codec", format))}. {WayOut("CannotRead")}"
             : reading is { Facts: null } ? Problem("Damaged")
             : reading is { Facts: { } facts } && !FilmArguments.CanWrite(facts) ? Problem("CannotWrite", ("codec", facts.CodecName))
-            : FindingsOf(index).FirstOrDefault(finding => finding.BlocksBuild && finding.Kind is not (FindingKind.StepWithoutItems or FindingKind.StepFileNotChosen)) is { } finding
+            : EndOf(index)?.Failure == BuildFailure.FramesLost ? Problem("FramesLost")
+            : FindingsOf(index).FirstOrDefault(finding => finding.BlocksBuild && finding.Kind is not (FindingKind.StepWithoutItems or FindingKind.StepFileNotChosen or FindingKind.StepInputChanged)) is { } finding
                 ? CreatorWording.Finding(finding, isStep: true) : EndOf(index)?.Problem ?? "";
 
         static string Problem(string problem, params (string Name, object? Value)[] values) => Text.Format(Strings.Creator_FilmProblem, [("problem", problem), .. values]);
+
+        static string WayOut(string problem) => Text.Format(Strings.Creator_FilmWayOut, ("problem", problem));
     }
 
+    // The author may have finished a film's file since the step was added, or taken the film off, so what belongs to a film that is not
+    // on the list is told, with the way to add it.
     private void ShowMatch()
     {
         var match = HasPreset ? _match : null;
         var found = (match?.Films ?? []).ToDictionary(film => film.Film, film => film.File, PackagePath.Comparer);
         MatchedText = match is not { FilmCount: > 0 } ? "" : Text.Format(Strings.Creator_FilmsMatched,
             ("matched", Step.Items.Count(item => found.GetValueOrDefault(FileOf(item, Film)) is { } file && PackagePath.Comparer.Equals(file, FileOf(item, Subtitles)))), ("count", match.FilmCount));
+        var used = Step.Items.SelectMany(item => new[] { FileOf(item, Subtitles), FileOf(item, Film) }).ToHashSet(PackagePath.Comparer);
+        List<UnmatchedFile> unmatched =
+        [
+            .. (match?.Unmatched ?? []).Where(file => !used.Contains(file)).Select(file => new UnmatchedFile(file, Text.Format(Strings.Creator_FilmsUnmatched, ("files", file)))),
+            .. found.Where(film => !used.Contains(film.Key) && !used.Contains(film.Value))
+                .Select(film => new UnmatchedFile(film.Value, Text.Format(Strings.Creator_FilmLeftOut, ("file", film.Value), ("film", film.Key)), film.Key)),
+        ];
+        if (!unmatched.SequenceEqual(Unmatched))
+        {
+            Unmatched = unmatched;
+        }
     }
 }

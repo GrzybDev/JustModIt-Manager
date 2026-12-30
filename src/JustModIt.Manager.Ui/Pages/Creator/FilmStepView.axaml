@@ -58,6 +58,27 @@
                   Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
         </Grid>
         <creator:StepItemList />
+        <ScrollViewer Classes="unmatched" IsVisible="{Binding !!Unmatched.Count}">
+          <ItemsControl ItemsSource="{Binding Unmatched}" IsEnabled="{Binding CanEdit}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="creator:UnmatchedFile">
+                <Border Classes="stepFile">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <ui:Icon Data="{x:Static theme:Icons.Info}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Foreground="{StaticResource InfoTextBrush}" />
+                    <TextBlock Grid.Column="1" Classes="caption" LineHeight="20" Text="{Binding Text}" />
+                    <Button Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{Binding ActionText}" AutomationProperties.HelpText="{Binding Text}"
+                            CommandParameter="{Binding}" Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).ChooseFilmCommand}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
         <Border x:Name="FontsRow" Classes="stepFile" IsVisible="{Binding FontsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <ui:Icon Data="{x:Static theme:Icons.Baseline}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" />

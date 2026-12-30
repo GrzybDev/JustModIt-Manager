@@ -233,6 +233,23 @@ public sealed class UiHarness : IDisposable
         Settle();
     }
 
+    /// <summary>Presses a control with the mouse and keeps it pressed.</summary>
+    public void Hold(Control control)
+    {
+        control.BringIntoView();
+        Settle();
+        Window.MouseMove(Middle(control));
+        Window.MouseDown(Middle(control), MouseButton.Left);
+        Settle();
+    }
+
+    /// <summary>Lets go of a control that <see cref="Hold"/> pressed.</summary>
+    public void Release(Control control)
+    {
+        Window.MouseUp(Middle(control), MouseButton.Left);
+        Settle();
+    }
+
     public void Press(Key key, RawInputModifiers modifiers = RawInputModifiers.None)
     {
         Window.KeyPress(key, modifiers, PhysicalKey.None, null);

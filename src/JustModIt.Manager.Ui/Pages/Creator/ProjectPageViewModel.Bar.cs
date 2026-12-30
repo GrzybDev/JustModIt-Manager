@@ -201,7 +201,7 @@ public sealed partial class ProjectPageViewModel
         BeforeItems = items;
         CanBuild = Cells.Count > 0 && Cells.All(cell => cell.Review?.Plan is { CanBuild: true } && cell.IsCompared && !cell.IsBlocked)
             && !session.IsPlanning && HasOutput && !Build.IsBuilding && Test.CanRebuild && !Description.HasMetadataProblem
-            && !Build.NeedsComparison && StepPage is not { IsMaking: true };
+            && !Build.NeedsComparison && StepPage is not ({ IsMaking: true } or { FilmsLosingFrames: > 0 });
         // The chosen cell's reasons when it has any, else the first cell's that does.
         BlockedCell = CanBuild || Build.IsBuilding ? null : Cell is { } chosen && Blocks(chosen) ? chosen : Cells.FirstOrDefault(Blocks);
         BlockedText = isReading || BlockedCell is not { } blocked || Blocked(blocked) is not { Length: > 0 } text ? ""
@@ -211,7 +211,7 @@ public sealed partial class ProjectPageViewModel
 
         string Item(string item, params (string Name, object? Value)[] values) => Text.Format(Strings.Creator_BeforeItem, [("item", item), .. values]);
 
-        static bool Blocks(CellViewModel cell) => cell.IsBlocked || cell.Review?.Plan is { CanBuild: false };
+        bool Blocks(CellViewModel cell) => cell.IsBlocked || cell.Review?.Plan is { CanBuild: false } || (cell == Cell && StepPage is { FilmsLosingFrames: > 0 });
     }
 
     private static int RuntimeProblems(PackagePlan plan) =>
@@ -250,6 +250,12 @@ public sealed partial class ProjectPageViewModel
             // What all films of a step share counts once; the part may have fewer steps by now than its plan.
             .DistinctBy(finding => cell.Part.Steps.ElementAtOrDefault(finding.StepIndex ?? -1) is CustomStep films && FilmStepViewModel.IsShared(films, finding) ? finding with { OperationIndex = null } : finding).ToList();
         var atPlaces = found.Select(finding => advanced ? finding.StepIndex : finding.OperationIndex).OfType<int>().ToList();
+        // Only the making of a film tells that it loses frames, which no plan holds.
+        if (cell == Cell && StepPage is { FilmsLosingFrames: > 0 and var losing, Index: var step })
+        {
+            atPlaces.AddRange(Enumerable.Repeat(step, losing));
+        }
+
         var marked = found.Count(finding => (advanced ? finding.StepIndex : finding.OperationIndex) is null);
         List<string> places = [.. atPlaces.Distinct().Order().Select(index => (index + 1).ToString(Text.Culture))];
         if (places.Count is > 0 and <= NamedPlaces)

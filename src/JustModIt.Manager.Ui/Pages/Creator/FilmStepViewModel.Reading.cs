@@ -93,13 +93,25 @@ public sealed partial class FilmStepViewModel
         item.MadeFrom is not null && OperationsOf(index).ToList() is { Count: > 0 } operations && operations.TrueForAll(operation => operation.Findings.Any(finding => finding.Kind == FindingKind.StepInputChanged));
 
     private bool IsWaiting(int index) => CanRun && FfmpegProblem.Length == 0 && NeedsReading(index, Step.Items[index])
-        && FilmOf(index) is { } film && Page.Creator.Films?.FilmOf(film) is null;
+        && FilmOf(index) is { } film && Page.Creator.Films?.FilmOf(film) is null && !IsClosed(film);
+
+    private bool IsClosed(FileReference file) => Page.Creator.Films?.IsClosed(file) == true;
+
+    // The film or its file that could not be opened, by its path; null for none.
+    private string? ClosedOf(int index) => PayloadsOf(index, Subtitles).FirstOrDefault()?.File is { } file && IsClosed(file) ? FileOf(Step.Items[index], Subtitles)
+        : FilmOf(index) is { } film && IsClosed(film) ? FileOf(Step.Items[index], Film) : null;
 
     // The step with all that is known put into it.
     private CustomStep Settled(CustomStep step) => step with { Items = [.. step.Items.Select((item, index) => Settled(index, item))] };
 
     private StepItem Settled(int index, StepItem item)
     {
+        // The author may have finished the film's file since.
+        if (FileOf(item, Subtitles).Length == 0 && FileFor(_match, FileOf(item, Film)) is { Length: > 0 } found)
+        {
+            return item with { Files = item.Files.SetItem(Subtitles, found) };
+        }
+
         var filter = FilterOf(index);
         // The author may have put fonts into the folder since.
         var settled = item.Files.Count > 0 && FileOf(item, Fonts).Length == 0 && _fontsFound is { } fonts ? item with { Files = item.Files.SetItem(Fonts, fonts) } : item;
@@ -178,7 +190,7 @@ public sealed partial class FilmStepViewModel
             return null;
         }
 
-        List<FileReference> subtitles = [.. Items.SelectMany(row => PayloadsOf(row.Index, Subtitles)).Select(file => file.File!).Distinct().Where(file => films.SubtitlesOf(file) is null)];
+        List<FileReference> subtitles = [.. Items.SelectMany(row => PayloadsOf(row.Index, Subtitles)).Select(file => file.File!).Distinct().Where(file => films.SubtitlesOf(file) is null && !films.IsClosed(file))];
         return subtitles.Count > 0 ? () => films.ReadSubtitlesAsync(subtitles, _left.Token) : null;
     }
 

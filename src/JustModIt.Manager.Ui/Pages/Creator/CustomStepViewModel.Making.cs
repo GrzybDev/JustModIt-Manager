@@ -83,6 +83,9 @@ public abstract partial class CustomStepViewModel
     /// <param name="index">The result's place.</param>
     protected StepEnding? EndOf(int index) => _endings.Count == 0 ? null : _endings.GetValueOrDefault(Step.Items[index]);
 
+    /// <summary>How many of the step's films lost frames in pieces and would again, until the author has them made whole.</summary>
+    internal int FilmsLosingFrames => _endings.Count == 0 ? 0 : Step.Items.Count(item => _endings.GetValueOrDefault(item)?.Failure == BuildFailure.FramesLost);
+
     /// <summary>Takes why a build could not make one of the step's results, as if it was made here.</summary>
     /// <param name="failed">The failure.</param>
     internal void TakeFailure(PackageBuildException failed)

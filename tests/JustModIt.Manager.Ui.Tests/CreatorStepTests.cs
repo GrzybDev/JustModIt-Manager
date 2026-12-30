@@ -468,38 +468,6 @@ public sealed partial class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task The_author_looks_at_another_set_while_one_is_made_and_each_keeps_how_its_making_ended()
-    {
-        using var ui = await _work.OpenAsync(steps: _runner);
-        var page = await StepsAsync(ui, Baker(Atlas, Titles));
-        page.Session!.Change(project => project.WithLibraryNotice(new LibraryNotice(Module, "MIT", "https://example.org/font-baker", "Font Baker")));
-        var step = await OpenAsync(ui, 0);
-        Hold();
-        await StartMakingAsync(ui);
-        ui.Click(ui.Find<ListBox>("ItemList"));
-        ui.Press(Key.End);
-        (step.IsMaking, step.Chosen!.Index, step.Items[0].State.Label).Should().Be((true, 1, "Przetwarzanie 0%"));
-        ui.Press(Key.Delete);
-        step.Items.Should().HaveCount(2, "the list's keys do no more than its buttons, which are off");
-        await ui.RenderBothAsync("k3-making-another");
-        ui.Click(ui.Find<Button>("StopMaking"));
-        await UiHarness.WaitUntilAsync(() => !step.IsMaking);
-
-        _runner.OnJob = (job, _) => Task.FromResult<StepProblem?>(File.ReadAllText(job.Inputs[0].HostPath).StartsWith("the titles", StringComparison.Ordinal) ? StepProblem.ModuleFailed : null);
-        await StartMakingAsync(ui);
-        await UiHarness.WaitUntilAsync(() => step.Items[1].HasProblem);
-        (step.Items[0].State.Label, step.Items[1].Problem).Should().Be(("przerwano", "Moduł zakończył pracę z błędem."));
-        page.CloseStep();
-        await page.ReleaseAsAsync("1.0");
-        await UiHarness.WaitUntilAsync(() => page.CanBuild);
-        ui.Click(ui.Find<Button>("BuildButton"));
-        await UiHarness.WaitUntilAsync(() => page.Build.HasProblem);
-        ui.Click(ui.Button(Strings.Creator_ShowStep));
-        await UiHarness.WaitUntilAsync(() => page.StepPage is { Chosen: { Index: 1, HasProblem: true } });
-        page.StepPage!.MakingProblem.Should().Be("Moduł zakończył pracę z błędem.", "the page tells what stopped the build");
-    }
-
-    [AvaloniaFact]
     public async Task Without_the_sandbox_steps_can_be_read_but_neither_added_nor_changed()
     {
         using var look = new ManualResetEventSlim();

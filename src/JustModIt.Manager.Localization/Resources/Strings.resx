@@ -3848,6 +3848,19 @@
   <data name="Creator_FilmsMatched" xml:space="preserve">
     <value>Matched by name: {matched} of {count, plural, one {# film} other {# films}} in the game</value>
   </data>
+  <data name="Creator_FilmsUnmatched" xml:space="preserve">
+    <value>No film found for: {files}</value>
+  </data>
+  <data name="Creator_FilmLeftOut" xml:space="preserve">
+    <value>{file} belongs to {film}</value>
+    <comment>A file whose film is not on the step's list; the link beside it is Creator_AddToList.</comment>
+  </data>
+  <data name="Creator_AddToList" xml:space="preserve">
+    <value>Add to the list</value>
+  </data>
+  <data name="Creator_ChooseFilm" xml:space="preserve">
+    <value>Choose a film…</value>
+  </data>
   <data name="Creator_FilmsEmpty" xml:space="preserve">
     <value>No film found by name</value>
   </data>
@@ -3855,10 +3868,19 @@
     <value>A file such as intro_pl.ass in the folder belongs to intro.mp4 in the game. Films can also be added by hand.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {No subtitles of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} other {The file cannot be read as a film}}</value>
+    <value>{problem, select, NoSubtitles {No subtitles of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
+  </data>
+  <data name="Creator_FilmWayOut" xml:space="preserve">
+    <value>{problem, select, CannotRead {The finished film can go into the package with the step “Copy a file”.} other {That version needs a step of its own; both steps have to be limited to their versions.}}</value>
+  </data>
+  <data name="Creator_FilmWhole" xml:space="preserve">
+    <value>Make it in one piece</value>
   </data>
   <data name="Creator_FilmEncoding" xml:space="preserve">
     <value>{name} encoding</value>
+  </data>
+  <data name="Creator_FilmLarger" xml:space="preserve">
+    <value>The result is {times}× larger than the original.{crf, select, true { A higher -crf in the arguments makes it smaller.} other {}}</value>
   </data>
   <data name="Creator_FilmFonts" xml:space="preserve">
     <value>Fonts: {folder}</value>

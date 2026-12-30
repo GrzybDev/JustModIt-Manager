@@ -12,9 +12,10 @@ using JustModIt.Manager.Ui.Theme;
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
 /// <summary>What makes a result of a custom step on a version of the game.</summary>
+/// <param name="Store">The version's store.</param>
 /// <param name="Planned">The operation.</param>
 /// <param name="Findings">What is wrong with it.</param>
-internal sealed record StepOperation(PlannedOperation Planned, IReadOnlyList<PlanFinding> Findings)
+internal sealed record StepOperation(string Store, PlannedOperation Planned, IReadOnlyList<PlanFinding> Findings)
 {
     /// <summary>Nothing keeps the result from being made.</summary>
     public bool CanRun => !Findings.Any(finding => finding.BlocksBuild);
@@ -63,6 +64,13 @@ public sealed partial class StepItemRow(int index) : ObservableObject
     /// <summary>The row's end tells its state, which a problem and a way out of it take the place of.</summary>
     public bool ShowsState => !HasProblem && !HasAction;
 
+    /// <summary>What the author may want to change, though nothing is wrong; empty for nothing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNote), nameof(Spoken))]
+    public partial string Note { get; set; } = "";
+
+    public bool HasNote => Note.Length > 0;
+
     /// <summary>The words of the link that gets the result on its way again; empty for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAction), nameof(ShowsState))]
@@ -90,7 +98,7 @@ public sealed partial class StepItemRow(int index) : ObservableObject
     private Task ChangeAsync() => Pick?.Invoke() ?? Task.CompletedTask;
 
     /// <summary>The row as a screen reader names it.</summary>
-    public string Spoken => GameWording.Join([Name, Detail, HasProblem ? Problem : State.Label]);
+    public string Spoken => GameWording.Join([Name, Detail, HasProblem ? Problem : State.Label, Note]);
 
     public string RemoveName => Text.Format(Strings.Creator_TakeOff, ("name", Name));
 }
@@ -119,6 +127,16 @@ public sealed partial class FilmChoice(string key, string name) : ObservableObje
             pill.IsOn = pill.Key == on;
         }
     }
+}
+
+/// <summary>A file of the author's that belongs to no film by its name, or to one that is not on the list.</summary>
+/// <param name="File">Its path in the author's folder.</param>
+/// <param name="Text">The sentence that says so.</param>
+/// <param name="Film">The film it belongs to; null for none.</param>
+public sealed record UnmatchedFile(string File, string Text, string? Film = null)
+{
+    /// <summary>The words of the link that gives it a film.</summary>
+    public string ActionText => Film is null ? Strings.Creator_ChooseFilm : Strings.Creator_AddToList;
 }
 
 /// <summary>A kind of file that a button adds to a custom step.</summary>

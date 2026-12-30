@@ -125,7 +125,7 @@ public sealed partial class ReviewViewModel
     [
         .. PartCells().OrderByDescending(cell => cell == _session.Selected).SelectMany(cell => _session.ReviewOf(cell)?.Plan is not { } plan ? [] : plan.Operations.Index()
             .Where(operation => operation.Item.StepIndex == step && operation.Item.Item is not null)
-            .Select(operation => new StepOperation(operation.Item,
+            .Select(operation => new StepOperation(GameWording.StoreName(cell.Version.Store), operation.Item,
                 [.. plan.Findings.Where(finding => finding.OperationIndex == operation.Index && finding.Kind != FindingKind.StepModule)]))),
     ];
 

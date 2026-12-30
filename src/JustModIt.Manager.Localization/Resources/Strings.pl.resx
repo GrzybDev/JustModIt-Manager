@@ -3831,6 +3831,18 @@
   <data name="Creator_FilmsMatched" xml:space="preserve">
     <value>Dopasowano po nazwie: {matched} z {count, plural, one {# filmu} other {# filmów}} w grze</value>
   </data>
+  <data name="Creator_FilmsUnmatched" xml:space="preserve">
+    <value>Nie znaleziono filmu dla: {files}</value>
+  </data>
+  <data name="Creator_FilmLeftOut" xml:space="preserve">
+    <value>{file} pasuje do filmu {film}</value>
+  </data>
+  <data name="Creator_AddToList" xml:space="preserve">
+    <value>Dodaj do listy</value>
+  </data>
+  <data name="Creator_ChooseFilm" xml:space="preserve">
+    <value>Wybierz film…</value>
+  </data>
   <data name="Creator_FilmsEmpty" xml:space="preserve">
     <value>Nie znaleziono filmów po nazwie</value>
   </data>
@@ -3838,10 +3850,19 @@
     <value>Plik taki jak intro_pl.ass w folderze pasuje do filmu intro.mp4 z gry. Filmy można też dodać ręcznie.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} other {Pliku nie można odczytać jako filmu}}</value>
+    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
+  </data>
+  <data name="Creator_FilmWayOut" xml:space="preserve">
+    <value>{problem, select, CannotRead {Gotowy film można dołączyć do paczki krokiem „Skopiuj plik”.} other {Ta wersja potrzebuje osobnego kroku, a oba kroki trzeba ograniczyć do ich wersji.}}</value>
+  </data>
+  <data name="Creator_FilmWhole" xml:space="preserve">
+    <value>Przetwarzaj w całości</value>
   </data>
   <data name="Creator_FilmEncoding" xml:space="preserve">
     <value>kodowanie {name}</value>
+  </data>
+  <data name="Creator_FilmLarger" xml:space="preserve">
+    <value>Wynik jest {times}× większy od oryginału.{crf, select, true { Mniejszy plik da wyższa wartość -crf w argumentach.} other {}}</value>
   </data>
   <data name="Creator_FilmFonts" xml:space="preserve">
     <value>Czcionki: {folder}</value>
