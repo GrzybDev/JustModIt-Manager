@@ -73,6 +73,11 @@ internal static class AutomationPolicy
             return AnnounceChoice(game, history);
         }
 
+        if (game.Project.Plan is null)
+        {
+            return AutomationDecision.Skip(AutomationReason.CannotMakeFiles);
+        }
+
         // The player can still install it by hand; the app just does not push it on a game its store already offers in
         // the language.
         var reason = !autoInstall ? AutomationReason.AutoInstallOff

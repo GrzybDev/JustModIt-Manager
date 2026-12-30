@@ -45,6 +45,11 @@ public sealed class TrayContentTests
             .Should().Be("Waiting for Example Game to close…");
 
     [Fact]
+    public void A_job_that_makes_files_says_so() =>
+        TrayContent.Status(Loaded with { Jobs = [Job(JobKind.Install) with { Stage = JobStage.Preparing, Step = new StepProgress("intro.mp4", 2, 4) }] })
+            .Should().Be("Making files for Example Game…");
+
+    [Fact]
     public void Jobs_come_before_checks_and_a_pending_exit_before_jobs()
     {
         var busy = Loaded with

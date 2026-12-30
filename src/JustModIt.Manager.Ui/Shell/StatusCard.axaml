@@ -15,14 +15,14 @@
         </Panel>
         <StackPanel x:Name="Texts" Grid.Column="1" VerticalAlignment="Center" Spacing="7">
           <StackPanel>
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel>
               <TextBlock Classes="statusTitle" Classes.single="{Binding Detail, Converter={x:Static ObjectConverters.IsNull}}"
                          Text="{Binding Title}" />
               <StackPanel Orientation="Horizontal" IsVisible="{Binding Suffix, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBlock Classes="statusSeparator" Text="·" />
                 <TextBlock Classes="statusSuffix" Text="{Binding Suffix}" />
               </StackPanel>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock Classes="statusDetail" Text="{Binding Detail}"
                        IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </StackPanel>

@@ -1,10 +1,8 @@
-using System.Globalization;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Protocol.Messages;
-using JustModIt.Manager.Protocol.Transport;
 using JustModIt.Manager.Protocol.Views;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Diagnostics;
@@ -34,8 +32,6 @@ public sealed record ReportField(string Label, string Value);
 /// </summary>
 public sealed partial class UncleanExitDialogViewModel : DialogViewModel<bool>
 {
-    private const string ReportExtension = ".zip";
-
     private readonly UiServices _services;
     private readonly Uri? _report;
     private readonly ErrorReport? _errorReport;
@@ -175,22 +171,9 @@ public sealed partial class UncleanExitDialogViewModel : DialogViewModel<bool>
     [RelayCommand]
     private async Task SaveReportAsync()
     {
-        var name = Text.Format(Strings.Shell_ReportFileName, ("product", _services.Context.ProductName),
-            ("date", _services.Clock.GetLocalNow().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
-        var report = new FileKind(Strings.Shell_ReportFileType, ReportExtension);
-        if (await _services.Pickers.PickSaveFileAsync(Strings.Shell_SaveReportTitle, name, report).ConfigureAwait(true) is not { } path)
+        if (await ProblemReports.SaveAsync(_services).ConfigureAwait(true) is { } saved)
         {
-            return;
-        }
-
-        try
-        {
-            await _services.Agent.RequestAsync(new SaveDiagnosticReport(path)).ConfigureAwait(true);
-            (IsSaved, SaveResult) = (true, Text.Format(Strings.Shell_ReportSaved, ("file", Path.GetFileName(path))));
-        }
-        catch (Exception exception) when (exception is IOException or TimeoutException or RequestFailedException)
-        {
-            (IsSaved, SaveResult) = (false, Strings.Shell_ReportFailed);
+            (IsSaved, SaveResult) = saved;
         }
     }
 

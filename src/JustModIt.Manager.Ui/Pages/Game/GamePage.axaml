@@ -395,11 +395,11 @@
               <DataTemplate x:DataType="game:FeaturePill">
                 <ToggleButton Theme="{StaticResource OptionPill}" Classes="feature" IsChecked="{Binding IsOn, Mode=OneWay}" IsEnabled="{Binding CanTurn}"
                               Command="{Binding TurnCommand}" AutomationProperties.Name="{Binding Name}"
-                              AutomationProperties.HelpText="{Binding Description}" ToolTip.ServiceEnabled="{Binding HasDescription}"
+                              AutomationProperties.HelpText="{Binding Tip}" ToolTip.ServiceEnabled="{Binding HasTip}"
                               ToolTip.Placement="Right" ToolTip.HorizontalOffset="12" ToolTip.VerticalOffset="0" ToolTip.ShowOnDisabled="True"
                               ui:ToolTipAssist.ShowOnFocus="True">
                   <ToolTip.Tip>
-                    <ToolTip Classes="description" Content="{Binding Description}" />
+                    <ToolTip Classes="description" Content="{Binding Tip}" />
                   </ToolTip.Tip>
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <ui:Icon Data="{Binding Icon}" Width="14" Height="14" VerticalAlignment="Center" />
@@ -425,11 +425,11 @@
                         <RadioButton Theme="{StaticResource ChoicePill}" Classes="feature" IsChecked="{Binding IsOn, Mode=OneWay}"
                                      GroupName="{Binding $parent[ItemsControl].((game:FeatureGroupView)DataContext).Name}" IsEnabled="{Binding CanTurn}"
                                      Command="{Binding TurnCommand}" AutomationProperties.Name="{Binding Name}"
-                                     AutomationProperties.HelpText="{Binding Description}" ToolTip.ServiceEnabled="{Binding HasDescription}"
+                                     AutomationProperties.HelpText="{Binding Tip}" ToolTip.ServiceEnabled="{Binding HasTip}"
                                      ToolTip.Placement="Right" ToolTip.HorizontalOffset="12" ToolTip.VerticalOffset="0" ToolTip.ShowOnDisabled="True"
                                      ui:ToolTipAssist.ShowOnFocus="True">
                           <ToolTip.Tip>
-                            <ToolTip Classes="description" Content="{Binding Description}" />
+                            <ToolTip Classes="description" Content="{Binding Tip}" />
                           </ToolTip.Tip>
                           <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
@@ -557,11 +557,11 @@
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
             <WrapPanel ItemSpacing="20" LineSpacing="6">
               <TextBlock Classes="bandTitle" Text="{Binding Title}" />
-              <ItemsControl ItemsSource="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).Steps}" IsVisible="{Binding IsJob}"
+              <ItemsControl ItemsSource="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).Steps}" IsVisible="{Binding ShowsStages}"
                             VerticalAlignment="Center">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="14" />
+                    <WrapPanel ItemSpacing="14" LineSpacing="6" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -596,6 +596,9 @@
             <Button x:Name="CheckFilesUnder" Classes="outline onArt checkFiles" Margin="0,8,0,0" HorizontalAlignment="Left"
                     IsVisible="{Binding ChecksUnder}" AutomationProperties.Name="{Binding CheckFilesLabel}"
                     Command="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).CheckFilesCommand}" Content="{Binding}" ContentTemplate="{StaticResource CheckFilesBody}" />
+            <Button x:Name="SaveReport" Classes="outline onArt" Margin="0,8,0,0" HorizontalAlignment="Left" IsVisible="{Binding OffersReport}"
+                    Content="{x:Static loc:Strings.Shell_SaveReportTitle}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Save}"
+                    Command="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).SaveReportCommand}" />
             <Grid Margin="0,8,0,0" IsVisible="{Binding IsJob}">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MaxWidth="640" />
@@ -603,8 +606,8 @@
               <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <TextBlock Text="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).StageText}" FontSize="13"
-                           Foreground="{StaticResource TextEmphasisBrush}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).PercentText}"
+                           LineHeight="18" Foreground="{StaticResource TextEmphasisBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).PercentText}" VerticalAlignment="Bottom"
                            FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
               </Grid>
               <ProgressBar x:Name="JobProgress" Value="{Binding $parent[UserControl].((game:GamePageViewModel)DataContext).Progress}"

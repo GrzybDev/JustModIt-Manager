@@ -160,7 +160,7 @@ public sealed partial class GameCardViewModel(GameKey key) : GameCardBaseViewMod
         HasAchievementTexts = game.AchievementTexts is { ReachesSteam: true };
         // The line of a game listed only for its texts says so already.
         _achievementsName = HasAchievementTexts && (game.Installs.Count > 0 || game.Projects.Count > 0) ? Strings.Library_AchievementsChipName : null;
-        Show(GameLines.Card(game));
+        Show(GameLines.Card(game, state));
     }
 
     /// <summary>

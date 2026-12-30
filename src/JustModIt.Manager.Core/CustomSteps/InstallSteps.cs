@@ -36,6 +36,9 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
     private readonly SemaphoreSlim _playersSlot = new(1, 1);
     private readonly SemaphoreSlim _automaticSlot = new(1, 1);
 
+    /// <summary>Whether this system can run custom steps; the first look starts a program.</summary>
+    public bool IsAvailable => runner is { IsAvailable: true };
+
     /// <summary>The files that custom steps made.</summary>
     internal StepResults Results => results;
 
@@ -61,6 +64,7 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
     /// <exception cref="JobFailedException">The disk with the app's cache is full or fails.</exception>
     internal async Task MakeAsync(JobContext job, StepsPendingException pending, CancellationToken cancellationToken)
     {
+        job.ShowFilesMade(false);
         var slot = job.Origin == JobOrigin.Automatic ? _automaticSlot : _playersSlot;
         if (!await slot.WaitAsync(0, cancellationToken).ConfigureAwait(false))
         {
@@ -77,6 +81,7 @@ public sealed partial class InstallSteps(StepResults results, PackageReader pack
                 await InFolderAsync(job.Game, folder => MakeAsync(job, pending.Request, steps, folder, cancellationToken)).ConfigureAwait(false);
             }
 
+            job.ShowFilesMade(pending.Steps.All(step => step.IsMade(results) || job.Steps.HasFailed(pending.Request, step)));
             job.Enter(JobStage.Checking);
         }
         finally

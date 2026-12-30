@@ -67,6 +67,9 @@ public sealed partial class JobRunner : IAsyncDisposable
 
     public IInstallPolicy InstallPolicy { get; }
 
+    /// <inheritdoc cref="InstallSteps.IsAvailable"/>
+    public bool CanMakeFiles => _steps.IsAvailable;
+
     /// <summary>A job started, or changed its stage or what it waits for.</summary>
     public event EventHandler<JobSnapshot>? Changed;
 

@@ -217,6 +217,7 @@ public sealed class CustomStepJobTests : IAsyncLifetime
         await _jobs.WaitsAsync(handle.Job.Id, JobWaitReason.GameRunning);
         await Eventually.HoldsAsync(() => _jobs.RunningGames.Waits == 1, "the job waits for the game to exit");
 
+        _jobs.Runner.Active.Single().AreFilesMade.Should().BeTrue();
         _game.Snapshot().Should().BeEquivalentTo(before);
         ShouldKeep("video+one", "credits+names");
         _jobs.Library.Probes.Clear();
@@ -315,12 +316,29 @@ public sealed class CustomStepJobTests : IAsyncLifetime
 
         var result = await _jobs.RunAsync(new UpdateJobRequest(installed));
 
-        result.Failure.Should().Be(new JobFailure(reason) { Step = new StepFailure(problem, isMissing ? "intro.bik" : "credits.bik") });
+        result.Failure.Should().Be(new JobFailure(reason) { Step = new StepFailure(problem, isMissing ? Film : "movies/credits.bik") });
         result.RemovedPrevious.Should().BeFalse();
         _game.Snapshot().Should().BeEquivalentTo(before);
         _jobs.Modules.Seen.Count.Should().Be(isMissing ? 0 : 2, "nothing more is made once the install cannot go ahead");
         ShouldKeep(isMissing ? [] : ["video+two"]);
         _jobs.MarkerFiles.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Nothing_is_downloaded_for_files_this_system_cannot_make_once_the_site_tells_of_them()
+    {
+        _jobs.Modules.IsAvailable = false;
+        var steps = new CustomStepsSummary(1, 60, 60);
+        Publish(ReleaseOne, new TestPackage().Make(Film, "video", "+one"), steps);
+
+        var refused = await _jobs.RunAsync(JobsHarness.Install());
+        PublishWithVoices(ReleaseTwo, new TestPackage().Make(Film, "video", "+voices"), steps);
+        var installed = await _jobs.RunAsync(JobsHarness.Install());
+
+        refused.Failure.Should().Be(new JobFailure(JobFailureReason.StepNotRun) { Step = new StepFailure(StepProblem.SandboxMissing, "") });
+        refused.PackageFileIds.Should().BeEmpty();
+        installed.PackageFileIds.Should().Equal(FileTwo);
+        (installed.Installed!.LeftOutFeatures, _game.ReadGameFile("readme.txt")).Should().Be((null, "Release two"));
     }
 
     [Fact]
@@ -416,7 +434,7 @@ public sealed class CustomStepJobTests : IAsyncLifetime
 
         var automatic = await _jobs.RunAsync(new UpdateJobRequest(installed, JobOrigin.Automatic));
 
-        automatic.Failure.Should().Be(new JobFailure(reason) { Step = new StepFailure(problem, "intro.bik") });
+        automatic.Failure.Should().Be(new JobFailure(reason) { Step = new StepFailure(problem, Film) });
         _game.Snapshot().Should().BeEquivalentTo(before);
         (await _jobs.RunAsync(new UpdateJobRequest(installed))).Installed!.LeftOutFeatures.Should().ContainSingle("the player may update without it");
     }
@@ -439,9 +457,11 @@ public sealed class CustomStepJobTests : IAsyncLifetime
         shown.Select(job => (job.Stage, job.Step)).Should().Equal(
             (JobStage.Preparing, new StepProgress("intro.bik", 1, 2, "Films with subtitles")),
             (JobStage.Preparing, new StepProgress("credits.bik", 2, 2, "Films with subtitles")));
+        shown.Should().OnlyContain(job => job.AreFilesMade == false);
         shown.Select(job => (job.Fraction, job.TimeLeft)).Should().Equal([(0, estimate), (0.5, TimeSpan.FromSeconds(20))],
             "the estimate gives way to the pace");
-        result.Job.Should().Match<JobSnapshot>(job => job.Stage == JobStage.Installing && job.Step == null && job.TimeLeft == null);
+        result.Job.Should().Match<JobSnapshot>(job => job.Stage == JobStage.Installing && job.Step == null && job.TimeLeft == null
+            && job.AreFilesMade == true);
     }
 
     [Fact]
@@ -469,15 +489,15 @@ public sealed class CustomStepJobTests : IAsyncLifetime
     private static TestPackage Broken() => new TestPackage()
         .Operation(new CopyOperation("readme.txt", "files/readme.txt", 11, new string('0', 64))).Entry("files/readme.txt", "Release two");
 
-    private void Publish(Guid release, TestPackage package)
+    private void Publish(Guid release, TestPackage package, CustomStepsSummary? steps = null)
     {
         var file = release == ReleaseOne ? FileOne : FileTwo;
         Keep(file, package);
-        _jobs.Catalogue.Add(Page(release: Release(release, release == ReleaseOne ? 1 : 2, File(file, requiresManager: true))));
+        _jobs.Catalogue.Add(Page(release: Release(release, release == ReleaseOne ? 1 : 2, File(file, requiresManager: true) with { CustomSteps = steps })));
     }
 
     // A base with a read me of its own and an add-on that is on by default.
-    private void PublishWithVoices(Guid release, TestPackage voices)
+    private void PublishWithVoices(Guid release, TestPackage voices, CustomStepsSummary? steps = null)
     {
         var (file, version, name) = release == ReleaseOne ? (FileOne, 1, "Release one") : (FileTwo, 2, "Release two");
         var addOn = release == ReleaseOne ? VoicesFile : VoiceFile;
@@ -485,7 +505,7 @@ public sealed class CustomStepJobTests : IAsyncLifetime
         Keep(addOn, voices);
         _jobs.Catalogue.Add(Page(release: Release(release, version, File(file, "", requiresManager: true)) with
         {
-            Features = [Feature("voices", "Voices", files: AddOn(addOn))],
+            Features = [Feature("voices", "Voices", files: AddOn(addOn) with { CustomSteps = steps })],
         }));
     }
 

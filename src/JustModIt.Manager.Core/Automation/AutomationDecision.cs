@@ -46,6 +46,9 @@ internal enum AutomationReason
     /// <summary>The store already offers the game in the app's target language.</summary>
     TargetLanguageOffered,
 
+    /// <summary>The project's files are made on the player's computer, which this one cannot do.</summary>
+    CannotMakeFiles,
+
     /// <summary>The same action on the same release was tried a short while ago, or failed on this very build.</summary>
     RecentlyTried,
 

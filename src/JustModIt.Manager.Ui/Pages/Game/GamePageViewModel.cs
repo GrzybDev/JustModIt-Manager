@@ -5,6 +5,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Installation;
 using JustModIt.Manager.Core.Jobs;
@@ -33,6 +34,9 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
     // Sizes below these take seconds, about a minute, or longer to install, as the install step says.
     private const long QuickPackage = 50L << 20;
     private const long MinutePackage = 500L << 20;
+
+    // The stage of a job that makes files with custom steps.
+    private const string Making = "Process";
 
     private readonly UiServices _services;
     private readonly GameKey _key;
@@ -469,6 +473,16 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
     }
 
     [RelayCommand]
+    private async Task SaveReportAsync()
+    {
+        if (await ProblemReports.SaveAsync(_services).ConfigureAwait(true) is { } saved)
+        {
+            _services.Toasts.Show(new ToastViewModel(saved.IsSaved ? ToastTone.Success : ToastTone.Danger,
+                saved.IsSaved ? Icons.CircleCheck : Icons.CircleX, saved.Text, null));
+        }
+    }
+
+    [RelayCommand]
     private Task UninstallAsync(Guid? install) => install is { } id ? ConfirmUninstallAsync(id) : Task.CompletedTask;
 
     [RelayCommand]
@@ -558,7 +572,7 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
     {
         if (_job is { } known && jobs.FirstOrDefault(job => job.Id == known.Id) is { } moved && moved.Sequence > known.Sequence)
         {
-            var sameStep = known.Stage == moved.Stage && known.WaitReason == moved.WaitReason;
+            var sameStep = known.Stage == moved.Stage && known.WaitReason == moved.WaitReason && known.AreFilesMade == moved.AreFilesMade;
             _job = moved;
             if (sameStep)
             {
@@ -732,7 +746,7 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         Step = step is null ? null : step with { IsCompact = IsCompact };
         ChangesTitle = Text.Format(Strings.GamePage_ChangesTitle, ("version", GameWording.Version(project?.Release)));
         OnPropertyChanged(nameof(ShowsChangesSection));
-        if (_job is { } job && step?.Kind == StepKind.Job)
+        if (_job is { } job && step is { ShowsStages: true })
         {
             ShowProgress(job);
         }
@@ -744,10 +758,11 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         StoreName = store;
         StorePage = PageLinks.StorePage(game.Key);
         StoreLinkName = Text.Format(Strings.GamePage_OpenInStore, ("game", game.Name), ("store", store));
-        // Like uninstalling, starting the game waits for the job, which a running game would hold up. Game Mode shows only what
-        // Steam starts, and no file manager.
+        // Like uninstalling, starting the game waits for the job, which a running game would hold up unless it still makes its
+        // files. Game Mode shows only what Steam starts, and no file manager.
         var inGameMode = _services.Context.InGameMode;
-        CanLaunch = game.Detected is { CanLaunch: true } && _job is null && (!inGameMode || game.Key.Store == StoreId.Steam);
+        CanLaunch = game.Detected is { CanLaunch: true } && _job is null or { AreFilesMade: false, Stage: not JobStage.Waiting }
+            && (!inGameMode || game.Key.Store == StoreId.Steam);
         HasFolder = game.Detected is not null && !inGameMode;
         FolderPath = game.Detected?.InstallDirectory ?? "";
         Build = install?.Status.Update == UpdateState.NotForThisGame || game.Project?.Unavailable is SelectionUnavailability.OtherStores
@@ -804,7 +819,7 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
             { State: MyGameState.NeedsRepair } status => (Text.Format(Strings.GamePage_FilesChanged, ("reason", status.Repair?.ToString() ?? ""),
                 ("store", GameWording.StoreName(game.Key.Store))), true),
             _ when install.LeftOut.Count > 0 => (string.Join(" ", install.LeftOut.Select(feature => Text.Format(Strings.GamePage_FeatureLeftOut,
-                ("reason", feature.Reason == PartLeftOutReason.NewerApp ? "app" : "other"), ("name", Quoted(feature.Name))))), true),
+                ("reason", LeftOutReason(feature)), ("name", Quoted(feature.Name))))), true),
             { State: MyGameState.Orphaned, Orphan: OrphanReason.GameNotDetected } =>
                 (Text.Format(Strings.GamePage_BackupsStay, ("volume", drive.Kind), ("drive", drive.Name)), false),
             { State: MyGameState.Orphaned, Orphan: OrphanReason.GameMoved } =>
@@ -857,12 +872,23 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
             panel.PropertyChanged += OnFeaturesChanged;
         }
 
-        // An add-on the install went without on this release stays off; turning it on again would only leave it out again.
-        var leftOut = install is not null && install.ReleaseId == offer.Release?.Id
-            ? install.LeftOut.Select(feature => feature.Key).Where(key => offer.Features.Any(feature => feature.Key == key && !feature.IsOn))
-                .ToHashSet(StringComparer.Ordinal)
-            : [];
-        panel.Follow(offer.Features, offer.IsLegacy ? Strings.GamePage_RowVariant : null, leftOut, pill => Turned(panel, pill));
+        // An add-on the install went without on this release stays off, since turning it on again would only leave it out again,
+        // unless what kept its files from being made may have passed.
+        var leftOut = (install?.ReleaseId == offer.Release?.Id ? install?.LeftOut : null) ?? [];
+        var cannotMake = _services.Agent.State.CannotMakeFiles;
+        var off = offer.Features.Where(feature => (cannotMake && feature.Package.CustomSteps is not null)
+            || (!feature.IsOn && leftOut.Any(entry => entry.Key == feature.Key && !entry.MayPass)))
+            .Select(feature => feature.Key).ToHashSet(StringComparer.Ordinal);
+        panel.Follow(offer.Features, offer.IsLegacy ? Strings.GamePage_RowVariant : null, off, pill => Turned(panel, pill));
+        foreach (var feature in offer.Features)
+        {
+            var making = cannotMake && feature.Package.CustomSteps is not null ? Strings.GamePage_FeatureStepsUnavailable
+                : GameWording.FilesToMake([feature.Package]) is { } made ? Text.Format(Strings.GamePage_FeatureSteps, ("time", made.Time))
+                : "";
+            panel.Pills.First(pill => pill.Key == feature.Key).Tip =
+                string.Join(Environment.NewLine, new[] { feature.Description, making }.Where(line => line.Length > 0));
+        }
+
         // An install changes its add-ons through the current release, so only while that is its own or an update of it, and
         // only while its originals can be put back, which a change needs as much as an update.
         panel.CanChange = _job is null && install?.Status.Update is null or UpdateState.UpToDate or UpdateState.Available
@@ -938,6 +964,14 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         var quoted = string.Join(", ", names.Select(Quoted));
         return (Text.Format(Strings.GamePage_FeaturesLine, ("count", names.Count), ("names", quoted)), quoted);
     }
+
+    // A computer that cannot isolate the tool gets no further by another try, whatever the engine allows once its system is newer.
+    private static string LeftOutReason(LeftOutFeature feature) => feature switch
+    {
+        { Step: { } problem } => feature.MayPass && problem != StepProblem.SandboxMissing ? "stepLater" : "step",
+        { Reason: PartLeftOutReason.NewerApp } => "app",
+        _ => "other",
+    };
 
     private static string Quoted(string name) => Text.Format(Strings.GamePage_FeatureQuoted, ("name", name));
 
@@ -1150,14 +1184,21 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
                 Text.Format(Strings.GamePage_Unavailable, ("reason", project.Unavailable?.ToString() ?? "")));
         }
 
+        if (GameWording.CannotMake(state, project))
+        {
+            return CannotMake(isUpdate: false);
+        }
+
         var size = NewSize(project);
         return new NextStep(StepKind.Install, Tone.Accent, Icons.Download, Strings.GamePage_InstallTitle,
-            Text.Format(Strings.GamePage_InstallText, ("duration", size switch
-            {
-                null or < QuickPackage => "short",
-                < MinutePackage => "minute",
-                _ => "long",
-            })))
+            GameWording.FilesToMake(Packages(project, NewFeatures)) is { } made
+                ? Text.Format(Strings.GamePage_InstallTextSteps, ("count", made.Files), ("time", made.Time))
+                : Text.Format(Strings.GamePage_InstallText, ("duration", size switch
+                {
+                    null or < QuickPackage => "short",
+                    < MinutePackage => "minute",
+                    _ => "long",
+                })))
         {
             Meta = Released(project),
             MetaWarning = project.IsOutdated ? Strings.GamePage_Outdated : "",
@@ -1176,6 +1217,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         // Pills the player turned go with the pending update or repair, so its button applies them too.
         var panel = _features.GetValueOrDefault(install.Id);
         var turned = panel is { HasChanges: true } ? new ApplyFeatures(install.Id, panel.Changes()) : null;
+        // The install may hold some of the files already, which only the job finds out.
+        var made = project is null ? null : GameWording.FilesToMake(Packages(project, panel));
         if (install.Status.State == MyGameState.NeedsRepair)
         {
             var size = PendingSize(install, panel);
@@ -1183,6 +1226,7 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
                 Text.Format(Strings.GamePage_RepairText, ("reason", install.Status.Repair?.ToString() ?? ""),
                     ("store", GameWording.StoreName(game.Key.Store))))
             {
+                Note = made is { } files ? Text.Format(Strings.GamePage_StepsNote, ("count", files.Files), ("time", files.Time)) : "",
                 Primary = Strings.GamePage_Repair,
                 PrimaryIcon = Icons.Wrench,
                 PrimaryCaption = size > 0 && project is not null ? Caption(Strings.GamePage_Caption, project, size) : Strings.GamePage_RepairCaption,
@@ -1205,7 +1249,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
                     PrimaryRequest = turned ?? (Message)new UpdateProject(install.Id),
                 }
                 : new NextStep(StepKind.Update, Tone.Info, Icons.CircleArrowUp,
-                    replaced ? Strings.GamePage_UpdateFixTitle : Strings.GamePage_UpdateTitle, Strings.GamePage_UpdateText)
+                    replaced ? Strings.GamePage_UpdateFixTitle : Strings.GamePage_UpdateTitle,
+                    made is { } files ? Text.Format(Strings.GamePage_UpdateTextSteps, ("count", files.Files), ("time", files.Time)) : Strings.GamePage_UpdateText)
                 {
                     Warning = Drops(install, panel),
                     Meta = Released(project),
@@ -1219,12 +1264,17 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
 
         if (install.Status.Update == UpdateState.NotForThisGame)
         {
-            return new NextStep(StepKind.Unavailable, Tone.Neutral, Icons.Ban, Strings.GamePage_UnavailableTitle, Strings.GamePage_NotForThisGame);
+            return GameWording.CannotMake(_services.Agent.State, project)
+                ? CannotMake(isUpdate: true)
+                : new NextStep(StepKind.Unavailable, Tone.Neutral, Icons.Ban, Strings.GamePage_UnavailableTitle, Strings.GamePage_NotForThisGame);
         }
 
         return new NextStep(StepKind.Current, Tone.Success, Icons.Check, Strings.GamePage_CurrentTitle,
             Text.Format(Strings.GamePage_CurrentText, ("auto", AutomaticNow(game) ? "true" : "false")));
     }
+
+    private static NextStep CannotMake(bool isUpdate) => new(StepKind.Unavailable, Tone.Warning, Icons.Ban,
+        Text.Format(Strings.GamePage_StepsUnavailableTitle, ("update", isUpdate ? "true" : "false")), Strings.GamePage_StepsUnavailable);
 
     private static NextStep JobStep(GameView game, AppStateView state, JobView job, string store)
     {
@@ -1236,12 +1286,17 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         });
         switch (job.Stage)
         {
+            case JobStage.Queued when job.AreFilesMade is false:
+                return cancel(new NextStep(StepKind.Queued, Tone.Accent, Icons.Hourglass, Strings.Library_JobQueued, Strings.GamePage_QueuedSteps));
             case JobStage.Queued:
             case JobStage.Waiting when job.WaitReason is JobWaitReason.Download:
                 var other = state.Jobs.FirstOrDefault(entry => entry.Id != job.Id && entry.Stage is not (JobStage.Queued or JobStage.Waiting));
                 return cancel(new NextStep(StepKind.Queued, Tone.Accent, Icons.Hourglass, Strings.Library_JobQueued, other is null
                     ? Text.Format(Strings.GamePage_QueuedText, ("kind", job.Kind.ToString()))
                     : Text.Format(Strings.GamePage_QueuedAfter, ("kind", job.Kind.ToString()), ("other", other.GameName))));
+            case JobStage.Waiting when job is { WaitReason: JobWaitReason.GameRunning, AreFilesMade: true }:
+                return cancel(new NextStep(StepKind.Waiting, Tone.Accent, Icons.Clock, Text.Format(Strings.GamePage_JobTitle, ("kind", job.Kind.ToString())),
+                    Text.Format(Strings.GamePage_FilesReady, ("kind", job.Kind.ToString()))) { ShowsStages = true });
             case JobStage.Waiting when job.WaitReason is JobWaitReason.GameRunning:
                 var processes = job.RunningProcesses.Count > 0 ? job.RunningProcesses : game.RunningProcesses;
                 return cancel(new NextStep(StepKind.Waiting, Tone.Accent, Icons.Clock, Strings.GamePage_WaitingGameTitle,
@@ -1257,7 +1312,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
                     JobStage.RestoringPrevious => Strings.Shell_JobRestoringPrevious,
                     _ => Text.Format(Strings.GamePage_JobTitle, ("kind", job.Kind.ToString())),
                 };
-                return cancel(new NextStep(StepKind.Job, Tone.Accent, Icons.LoaderCircle, title, Strings.GamePage_DontRun) { OffersHelp = true });
+                return cancel(new NextStep(StepKind.Job, Tone.Accent, Icons.LoaderCircle, title,
+                    job.AreFilesMade is false ? Strings.GamePage_StepText : Strings.GamePage_DontRun) { OffersHelp = true });
         }
     }
 
@@ -1267,8 +1323,11 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
             ? Strings.Library_PreviousLost
             : GameWording.FailureReason(failure.Failure, game.Key.Store, game.Name, _services.Agent.State.Volumes);
         var version = install is null ? "" : GameWording.Version(install);
-        var kept = install is not null && failure.Kind is JobKind.Update or JobKind.Repair && !failure.LostPrevious && version.Length > 0
-            ? " " + Text.Format(Strings.GamePage_FailedKept, ("version", version))
+        // A computer that cannot isolate the tool made nothing, and its logs tell no more.
+        var isStep = failure.Failure?.Step is { Problem: not StepProblem.SandboxMissing };
+        var kept = isStep ? " " + Strings.GamePage_StepsKept
+            : install is not null && failure.Kind is JobKind.Update or JobKind.Repair && !failure.LostPrevious && version.Length > 0
+                ? " " + Text.Format(Strings.GamePage_FailedKept, ("version", version))
             : "";
         // Installing a package made for another version anyway downloads nothing, since the package was kept.
         var unconfirmed = failure.Failure?.Reason == JobFailureReason.OtherVersionUnconfirmed;
@@ -1303,6 +1362,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
             CheckFilesLabel = CheckFilesLabel(),
             Note = failure.Failure is { } builds ? GameWording.FailureBuilds(builds) : "",
             Files = Kept(_failureFiles, install?.Id ?? Guid.Empty, failure.Failure is { } files ? GameWording.FailureFiles(files) : null),
+            // Game Mode has no file picker.
+            OffersReport = isStep && !_services.Context.InGameMode,
             Meta = Formats.RelativeTime(failure.At, _services.Clock),
             OffersHelp = true,
             Primary = request is null ? null : Strings.Library_Retry,
@@ -1349,7 +1410,8 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         // Only a job that got as far as removing the installed release has put it back.
         var told = job is { Kind: JobKind.Update or JobKind.Repair, Stage: < JobStage.Uninstalling } ? JobKind.Install : job.Kind;
         return new NextStep(StepKind.Cancelled, Tone.Neutral, Icons.Undo, Text.Format(Strings.GamePage_CancelledTitle, ("kind", job.Kind.ToString())),
-            Text.Format(Strings.GamePage_CancelledText, ("kind", told.ToString()), ("version", install is null ? "" : GameWording.Version(install))))
+            Text.Format(Strings.GamePage_CancelledText, ("kind", told.ToString()), ("version", install is null ? "" : GameWording.Version(install)))
+                + (job.AreFilesMade is null ? "" : " " + Strings.GamePage_StepsKept))
         {
             CanDismiss = true,
         };
@@ -1404,13 +1466,18 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
     private void ShowProgress(JobView job)
     {
         var stages = Stages(job);
-        var current = Math.Max(0, Array.FindIndex(stages, stage => stage.Stages.Contains(job.Stage)));
+        // While the finished files wait for the game, nothing goes on.
+        var isWaiting = job.Stage == JobStage.Waiting;
+        var current = isWaiting ? Array.FindIndex(stages, stage => stage.Name == Making) + 1
+            : Math.Max(0, Array.FindLastIndex(stages, stage => stage.Stages.Contains(job.Stage)));
         var steps = stages.Select((stage, index) => new JobStepView(index + 1,
             Text.Format(Strings.GamePage_Step, ("step", stage.Name)),
-            index < current ? StepState.Done : index == current ? StepState.Current : StepState.Pending)).ToList();
+            index < current ? StepState.Done : index == current && !isWaiting ? StepState.Current : StepState.Pending)).ToList();
         CardGrid.Sync(Steps, steps);
 
-        var stage = GameWording.Stage(job);
+        var stage = job.Step is not { } step ? GameWording.Stage(job)
+            : Text.Format(Strings.GamePage_StepProgress, ("hasTitle", step.Title is null ? "false" : "true"), ("title", step.Title ?? ""),
+                ("number", step.Number), ("count", step.Count), ("file", step.File));
         var speed = Speed(job);
         var parts = new List<string> { stage };
         if (job.BytesTotal is { } total && job.Stage == JobStage.Downloading)
@@ -1424,7 +1491,7 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         }
 
         StageText = GameWording.Join(parts);
-        PercentText = GameWording.Percent(job) ?? "";
+        PercentText = GameWording.Join([GameWording.Percent(job) ?? "", GameWording.TimeLeft(job.SecondsLeft is { } seconds ? TimeSpan.FromSeconds(seconds) : null)]);
         Progress = Math.Clamp(job.Fraction ?? 0, 0, 1) * 100;
         IsIndeterminate = job.Fraction is null;
     }
@@ -1452,13 +1519,13 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         { Kind: JobKind.TestInstall } or { Kind: JobKind.Install, InstallId: null } =>
         [
             ("Download", [JobStage.Preparing, JobStage.Downloading]),
-            ("Check", [JobStage.Checking]),
+            Check(job),
             ("Install", [JobStage.Installing, JobStage.Verifying, JobStage.RollingBack]),
         ],
         { Kind: JobKind.Update or JobKind.Repair or JobKind.Install } =>
         [
             ("Download", [JobStage.Preparing, JobStage.Downloading]),
-            ("Check", [JobStage.Checking]),
+            Check(job),
             ("Remove", [JobStage.Uninstalling]),
             ("Install", [JobStage.Installing, JobStage.Verifying, JobStage.RollingBack, JobStage.RestoringPrevious]),
         ],
@@ -1469,6 +1536,11 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
         ],
         _ => [],
     };
+
+    // Making files takes the job through its earlier stages again, for the module and a second check, which would look like a step back.
+    private static (string Name, JobStage[] Stages) Check(JobView job) => job.AreFilesMade is null
+        ? ("Check", [JobStage.Checking])
+        : (Making, [JobStage.Preparing, JobStage.Downloading, JobStage.Checking]);
 
     private void LoadDetails(ProjectOfferView? project)
     {
@@ -1529,20 +1601,18 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
 
     private InstallView? SubjectInstall() => _game is null ? null : Subject(_game).Install;
 
-    // What installing the project downloads: its base and the add-ons the line names.
-    private long? NewSize(ProjectOfferView project)
+    // What an install takes: the base and the add-ons that are on, as the pills have them now.
+    private static IEnumerable<PackageView> Packages(ProjectOfferView project, FeaturePanel? panel)
     {
-        var features = NewFeatures is { } panel && panel.Project == project.ProjectId
-            ? panel.Pills.Where(pill => pill.IsOn).Select(pill => pill.Size)
-            : project.Features.Where(feature => feature.IsOn).Select(feature => feature.Package.Size);
-        long? total = project.Base is { } package ? package.Size : 0;
-        foreach (var size in features)
-        {
-            total += size;
-        }
-
-        return total;
+        IEnumerable<FeaturePill> pills = panel?.Project == project.ProjectId ? panel.Pills : [];
+        var features = project.Features.Where(feature => pills.FirstOrDefault(pill => pill.Key == feature.Key)?.IsOn ?? feature.IsOn)
+            .Select(feature => feature.Package);
+        return project.Base is { } package ? features.Prepend(package) : features;
     }
+
+    // What installing the project downloads; null when the site does not say every size.
+    private long? NewSize(ProjectOfferView project) =>
+        Packages(project, NewFeatures).Aggregate((long?)0, (total, package) => total + package.Size);
 
     // What the pending update or repair downloads, with the add-ons the player turned since.
     private static long? PendingSize(InstallView install, FeaturePanel? panel) =>

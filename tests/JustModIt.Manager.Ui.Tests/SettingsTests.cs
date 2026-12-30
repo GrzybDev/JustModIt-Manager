@@ -328,10 +328,12 @@ public sealed class SettingsTests
         await UiHarness.WaitUntilAsync(() => data.IsMeasured);
         data.Usage.Should().Be("Folder danych aplikacji na dysku C: zajmuje 303,0\u00A0MB.");
         (data.Downloads, data.ImagesAndCatalogue, data.Logs).Should().Be(("214,0\u00A0MB", "86,0\u00A0MB", "3,2\u00A0MB"));
+        (data.CustomSteps, ui.Find<Grid>("CustomSteps").IsVisible).Should().Be(("100,0\u00A0MB", true));
         ui.Find<WrapPanel>("DataSizes").Children.Select(ToolTip.GetTip).Should().AllSatisfy(tip => tip.Should().BeNull(),
             "the sentence names the one folder everything lies in");
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
         ui.Render("settings-app-data", height: 3200);
+        await ui.RenderBothAsync("settings-app-data-sizes", ui.Find<WrapPanel>("DataSizes").BringIntoView);
 
         var answer = ui.Agent.Answer;
         ui.Agent.Answer = request => request is OpenFolder ? new FolderToOpen(@"D:\Example Data") : answer(request);
@@ -345,6 +347,7 @@ public sealed class SettingsTests
         ui.Push(state with { Version = 3 });
         ui.Click(ui.Find<Button>("ClearCache"));
         await UiHarness.WaitUntilAsync(() => data.Downloads == "0\u00A0B");
+        ui.Find<Grid>("CustomSteps").IsVisible.Should().BeFalse("nobody without such files hears of them");
 
         ui.Agent.Requests.OfType<ClearCache>().Should().ContainSingle();
         data.ClearText.Should().Be("Pamięć podręczna została wyczyszczona. Zwolniono 399,2\u00A0MB.");
@@ -362,7 +365,7 @@ public sealed class SettingsTests
             {
                 GetAppDataUsage => new AppDataUsage(Path.Join(home, "Data"), 317_718_528, 224_395_264, 90_177_536, 3_355_443,
                     Path.Join(profile, ".cache", "ExampleVendor", "ExampleApp"),
-                    Path.Join(profile, ".local", "state", "ExampleVendor", "ExampleApp", "logs")),
+                    Path.Join(profile, ".local", "state", "ExampleVendor", "ExampleApp", "logs"), CustomSteps: 1_932_735_283),
                 ValidateBackupFolder => new BackupFolderChecked(AvailableBytes: 871_878_361_088),
                 _ => null,
             });
@@ -374,7 +377,7 @@ public sealed class SettingsTests
 
         Page(ui).Data.Usage.Should().Be("Dane aplikacji zajmują 303,0 MB.");
         var cache = Path.Join("~", ".cache", "ExampleVendor", "ExampleApp");
-        ui.Find<WrapPanel>("DataSizes").Children.Select(ToolTip.GetTip).Should().Equal([cache, cache,
+        ui.Find<WrapPanel>("DataSizes").Children.Select(ToolTip.GetTip).Should().Equal([cache, cache, cache,
             Path.Join("~", ".local", "state", "ExampleVendor", "ExampleApp", "logs")], "each size names the folder it lies in");
         Page(ui).Backups.FreeSpace.Should().Be("Wolne miejsce na dysku z folderem domowym 812,0 GB");
         ui.Render("settings-app-data-folders", height: 3200);

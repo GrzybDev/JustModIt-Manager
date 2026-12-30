@@ -42,6 +42,9 @@ public sealed record JobView
     /// <summary>How many seconds making the files still takes; null while the job makes none.</summary>
     public int? SecondsLeft { get; init; }
 
+    /// <inheritdoc cref="JobSnapshot.AreFilesMade"/>
+    public bool? AreFilesMade { get; init; }
+
     public long Sequence { get; init; }
 
     /// <summary>Maps a job as it is now.</summary>
@@ -64,6 +67,7 @@ public sealed record JobView
             BytesTotal = job.BytesTotal,
             Step = job.Step,
             SecondsLeft = job.TimeLeft is { } left ? (int)Math.Ceiling(left.TotalSeconds) : null,
+            AreFilesMade = job.AreFilesMade,
             Sequence = job.Sequence,
         };
     }

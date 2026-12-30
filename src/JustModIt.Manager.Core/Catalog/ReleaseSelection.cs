@@ -100,6 +100,12 @@ public sealed record FeatureChoices
 
     /// <summary>The release <see cref="LeftOut"/> holds for; null when nothing was left out on this game build.</summary>
     public Guid? LeftOutRelease { get; init; }
+
+    /// <summary>
+    /// This system cannot isolate the modules of custom steps, so the plan goes without the add-ons that need them, and there is
+    /// none when the base does, or every variant of a release from before add-ons.
+    /// </summary>
+    public bool CannotMakeFiles { get; init; }
 }
 
 /// <summary>What a project offers one game: the base and the add-ons that fit it.</summary>
@@ -138,12 +144,14 @@ public sealed record ReleaseSelection
     /// <returns>Null when nothing can be installed.</returns>
     public ReleasePlan? Plan(FeatureChoices choices)
     {
-        if (!IsInstallable)
+        if (!IsInstallable || (choices.CannotMakeFiles && Base is { CustomSteps: not null }))
         {
             return null;
         }
 
-        var leftOut = choices.LeftOutRelease == Release?.Uuid ? choices.LeftOut.ToHashSet(StringComparer.Ordinal) : [];
+        var leftOut = Features.Where(feature => (choices.CannotMakeFiles && feature.Package.CustomSteps is not null)
+            || (choices.LeftOutRelease == Release?.Uuid && choices.LeftOut.Contains(feature.Key)))
+            .Select(feature => feature.Key).ToHashSet(StringComparer.Ordinal);
         var on = new HashSet<string>(StringComparer.Ordinal);
         foreach (var feature in Features.Where(feature => feature.Group is null && !leftOut.Contains(feature.Key)))
         {
@@ -176,7 +184,7 @@ public sealed record ReleaseSelection
         // A release from before add-ons has no base, so its variant is what the install is for.
         parts.AddRange(Features.Where(feature => on.Contains(feature.Key)).Select(feature =>
             new PlanPart(IsLegacy ? null : feature.Key, feature.Name, feature.Package, IsOptional: !IsLegacy)));
-        return new ReleasePlan(parts, IsLegacy ? [] : [.. Features.Where(feature => on.Contains(feature.Key)).Select(feature => feature.Key)],
+        return parts.Count == 0 ? null : new ReleasePlan(parts, IsLegacy ? [] : [.. Features.Where(feature => on.Contains(feature.Key)).Select(feature => feature.Key)],
             IsLegacy ? Features.FirstOrDefault(feature => on.Contains(feature.Key))?.Key : null);
     }
 

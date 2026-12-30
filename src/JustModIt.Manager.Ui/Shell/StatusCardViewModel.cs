@@ -215,6 +215,7 @@ public sealed partial class StatusCardViewModel : ObservableObject, IDisposable
         {
             JobStage.RollingBack => Strings.Shell_JobRollingBack,
             JobStage.RestoringPrevious => Strings.Shell_JobRestoringPrevious,
+            _ when job.Step is not null => GameWording.Stage(job),
             _ => job.Kind switch
             {
                 JobKind.Update => Strings.Shell_JobUpdating,

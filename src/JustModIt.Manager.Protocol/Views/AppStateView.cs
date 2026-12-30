@@ -56,6 +56,9 @@ public sealed record AppStateView
     /// <inheritdoc cref="AppState.SteamUi"/>
     public SteamUiView SteamUi { get; init; } = new();
 
+    /// <inheritdoc cref="AppState.CannotMakeFiles"/>
+    public bool CannotMakeFiles { get; init; }
+
     /// <summary>The system's drives and shares, which the texts name a Linux path's drive by; none on Windows.</summary>
     public IReadOnlyList<NamedVolume> Volumes { get; init; } = [];
 
@@ -100,6 +103,7 @@ public sealed record AppStateView
             PendingBackupMoves = state.PendingBackupMoves,
             PendingUninstalls = state.PendingUninstalls,
             SteamUi = SteamUiView.From(state),
+            CannotMakeFiles = state.CannotMakeFiles,
         };
     }
 }

@@ -24,7 +24,7 @@ public enum StepProblem
 
 /// <summary>A custom step that gave no file.</summary>
 /// <param name="Problem">What went wrong.</param>
-/// <param name="File">The name of the file it was to make.</param>
+/// <param name="File">The file it was to make, the first of several, game-relative.</param>
 public sealed record StepFailure(StepProblem Problem, string File)
 {
     /// <summary>Whether another try on this computer could end otherwise, unlike a module that fails or gives other bytes.</summary>

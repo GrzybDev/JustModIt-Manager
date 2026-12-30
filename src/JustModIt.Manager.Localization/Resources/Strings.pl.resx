@@ -174,6 +174,9 @@
   <data name="StatusRepairing" xml:space="preserve">
     <value>Naprawianie dla gry {game}…</value>
   </data>
+  <data name="StatusMakingFiles" xml:space="preserve">
+    <value>Przygotowywanie plików dla gry {game}…</value>
+  </data>
   <data name="StatusUninstalling" xml:space="preserve">
     <value>Odinstalowywanie z gry {game}…</value>
   </data>
@@ -1327,7 +1330,7 @@
     <value>Zadanie zostało anulowane.</value>
   </data>
   <data name="GamePage_FailureReason" xml:space="preserve">
-    <value>{reason, select, AlreadyRunning {Dla tej gry trwa już inne zadanie.} GameNotDetected {{store} nie zgłasza już tej gry.} GameNotReady {Gra nie była gotowa: {state}.} GameRunning {Gra była uruchomiona ({processes}).} GameFolderMissing {Brakuje folderu gry.} GameBusy {Inna instalacja zmieniała w tym czasie pliki gry.} FilesLocked {Pliki gry są używane przez: {processes}.} PermissionRequired {Brak uprawnień do zmiany plików gry ({file}).} NotEnoughSpace {Za mało miejsca na dysku {volume, select, home {z folderem domowym} other {{drive}}} (potrzeba {required}, wolne {available}).} OtherGame {Paczka jest przeznaczona dla innej gry.} OtherVersionUnconfirmed {Paczka powstała dla innej wersji gry i czeka na potwierdzenie.} UnsupportedGameVersion {Pliki gry są w innej wersji niż ta, dla której przygotowano paczkę.} GameCaseTwins {W folderze gry są pliki lub foldery o nazwach różniących się tylko wielkością liter ({file}), więc nie wiadomo, który z nich odczytuje gra.} NewReleaseIncompatible {Nowa wersja pasuje do innej wersji gry, więc zainstalowana została bez zmian.} AlreadyApplied {Pliki gry mają już zawartość paczki.} ConflictingInstall {Inny zainstalowany projekt zmienia te same pliki.} KeptFilesPending {Pliki zachowane po wcześniejszym odinstalowaniu wciąż mają zawartość zostawioną przez jego oprogramowanie, więc najpierw trzeba sprawdzić spójność plików gry w {store}.} KeptFilesBlockReplacement {Odinstalowanie zainstalowanej wersji zostawiłoby pliki zmienione przez jej oprogramowanie tak, jak są, a nowe paczki zapisują te same pliki, więc najpierw trzeba ją odinstalować, potem sprawdzić spójność plików gry w {store} i zainstalować ponownie.} OtherProjectInstalled {Do tej gry zainstalowany jest już inny projekt.} ManagedByOtherApp {Plikami gry zarządza inna aplikacja ({app}).} RecoveryPending {Wcześniejsza operacja na tej grze czeka na dokończenie.} InstallNotFound {Ta instalacja już nie istnieje.} UnreadableInstall {Nie udało się odczytać zapisu instalacji; mogła go utworzyć nowsza wersja aplikacji.} BackupFolderUnavailable {Folder z oryginalnymi plikami jest niedostępny ({location}).} OriginalsMissing {Brakuje kopii {files, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}, więc {storeId, select, gog {najpierw trzeba zainstalować grę ponownie w {store}} other {najpierw trzeba sprawdzić spójność plików gry w {store}}}.} ProjectNotFound {Projektu nie ma już w serwisie.} ProjectNotCompleted {Projekt nie jest jeszcze ukończony.} ReleaseUnavailable {Tej wersji nie można już pobrać.} NoPackage {Ta wersja nie ma paczki dla tej gry.} Offline {Brak połączenia z internetem.} ServerError {Serwer nie odpowiedział poprawnie.} DownloadCorrupt {Pobrany plik był uszkodzony.} InvalidPackage {Paczka jest uszkodzona.} AppUpdateRequired {Paczka wymaga nowszej wersji aplikacji.} InstallFailed {Coś poszło nie tak, więc wszystkie zmiany zostały cofnięte.} RollbackIncomplete {Nie wszystkie zmiany udało się już cofnąć; aplikacja spróbuje ponownie przy następnym uruchomieniu.} AccessDenied {Nie udało się uzyskać dostępu do pliku.} DiskError {Zapis na dysku się nie powiódł.} other {Wystąpił nieoczekiwany błąd.}}</value>
+    <value>{reason, select, AlreadyRunning {Dla tej gry trwa już inne zadanie.} GameNotDetected {{store} nie zgłasza już tej gry.} GameNotReady {Gra nie była gotowa: {state}.} GameRunning {Gra była uruchomiona ({processes}).} GameFolderMissing {Brakuje folderu gry.} GameBusy {Inna instalacja zmieniała w tym czasie pliki gry.} FilesLocked {Pliki gry są używane przez: {processes}.} PermissionRequired {Brak uprawnień do zmiany plików gry ({file}).} NotEnoughSpace {Za mało miejsca na dysku{volume, select, none {} home { z folderem domowym} other { {drive}}}{known, select, true { (potrzeba {required}, wolne {available})} other {}}.} OtherGame {Paczka jest przeznaczona dla innej gry.} OtherVersionUnconfirmed {Paczka powstała dla innej wersji gry i czeka na potwierdzenie.} UnsupportedGameVersion {Pliki gry są w innej wersji niż ta, dla której przygotowano paczkę.} GameCaseTwins {W folderze gry są pliki lub foldery o nazwach różniących się tylko wielkością liter ({file}), więc nie wiadomo, który z nich odczytuje gra.} NewReleaseIncompatible {Nowa wersja pasuje do innej wersji gry, więc zainstalowana została bez zmian.} AlreadyApplied {Pliki gry mają już zawartość paczki.} ConflictingInstall {Inny zainstalowany projekt zmienia te same pliki.} KeptFilesPending {Pliki zachowane po wcześniejszym odinstalowaniu wciąż mają zawartość zostawioną przez jego oprogramowanie, więc najpierw trzeba sprawdzić spójność plików gry w {store}.} KeptFilesBlockReplacement {Odinstalowanie zainstalowanej wersji zostawiłoby pliki zmienione przez jej oprogramowanie tak, jak są, a nowe paczki zapisują te same pliki, więc najpierw trzeba ją odinstalować, potem sprawdzić spójność plików gry w {store} i zainstalować ponownie.} OtherProjectInstalled {Do tej gry zainstalowany jest już inny projekt.} ManagedByOtherApp {Plikami gry zarządza inna aplikacja ({app}).} RecoveryPending {Wcześniejsza operacja na tej grze czeka na dokończenie.} InstallNotFound {Ta instalacja już nie istnieje.} UnreadableInstall {Nie udało się odczytać zapisu instalacji; mogła go utworzyć nowsza wersja aplikacji.} BackupFolderUnavailable {Folder z oryginalnymi plikami jest niedostępny ({location}).} OriginalsMissing {Brakuje kopii {files, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}, więc {storeId, select, gog {najpierw trzeba zainstalować grę ponownie w {store}} other {najpierw trzeba sprawdzić spójność plików gry w {store}}}.} ProjectNotFound {Projektu nie ma już w serwisie.} ProjectNotCompleted {Projekt nie jest jeszcze ukończony.} ReleaseUnavailable {Tej wersji nie można już pobrać.} NoPackage {Ta wersja nie ma paczki dla tej gry.} Offline {Brak połączenia z internetem.} ServerError {Serwer nie odpowiedział poprawnie.} DownloadCorrupt {Pobrany plik był uszkodzony.} InvalidPackage {Paczka jest uszkodzona.} AppUpdateRequired {Paczka wymaga nowszej wersji aplikacji.} InstallFailed {Coś poszło nie tak, więc wszystkie zmiany zostały cofnięte.} RollbackIncomplete {Nie wszystkie zmiany udało się już cofnąć; aplikacja spróbuje ponownie przy następnym uruchomieniu.} AccessDenied {Nie udało się uzyskać dostępu do pliku.} DiskError {Zapis na dysku się nie powiódł.} other {Wystąpił nieoczekiwany błąd.}}</value>
   </data>
   <data name="Library_Joined" xml:space="preserve">
     <value>{first} · {second}</value>
@@ -1551,6 +1554,18 @@
   <data name="GamePage_InstallText" xml:space="preserve">
     <value>{duration, select, short {Potrwa to kilka sekund.} minute {Potrwa to około minuty.} other {Potrwa to kilka minut.}} Gra musi być w tym czasie wyłączona.</value>
   </data>
+  <data name="GamePage_InstallTextSteps" xml:space="preserve">
+    <value>Instalacja przygotuje na tym komputerze {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}} z zainstalowanej gry, co potrwa ok. {time}. W tym czasie można grać, a sama instalacja poczeka na zamknięcie gry.</value>
+  </data>
+  <data name="GamePage_StepsNote" xml:space="preserve">
+    <value>Na tym komputerze {count, plural, one {powstanie najwyżej # plik} few {powstaną najwyżej # pliki} many {powstanie najwyżej # plików} other {powstanie najwyżej # pliku}} (do ok. {time}).</value>
+  </data>
+  <data name="GamePage_FeatureSteps" xml:space="preserve">
+    <value>Przygotowywane na tym komputerze, ok. {time}</value>
+  </data>
+  <data name="GamePage_FeatureStepsUnavailable" xml:space="preserve">
+    <value>Ten składnik przygotowuje pliki narzędziem, którego ten system nie potrafi bezpiecznie odizolować, więc nie można go tu włączyć. Pomoże nowsza wersja systemu.</value>
+  </data>
   <data name="GamePage_InstallTitle" xml:space="preserve">
     <value>Projekt czeka na instalację</value>
   </data>
@@ -1680,6 +1695,9 @@
   <data name="GamePage_QueuedAfter" xml:space="preserve">
     <value>{kind, select, Install {Instalacja} Update {Aktualizacja} Repair {Naprawa} Uninstall {Odinstalowanie} other {Zadanie}} ruszy, gdy skończy się zadanie dla gry {other}.</value>
   </data>
+  <data name="GamePage_QueuedSteps" xml:space="preserve">
+    <value>Czeka na przygotowanie plików innej gry.</value>
+  </data>
   <data name="GamePage_QueuedText" xml:space="preserve">
     <value>{kind, select, Install {Instalacja} Update {Aktualizacja} Repair {Naprawa} Uninstall {Odinstalowanie} other {Zadanie}} ruszy za chwilę.</value>
   </data>
@@ -1780,7 +1798,7 @@
     <value>{count, plural, one {Nowa wersja zainstaluje się bez składnika {names}.} other {Nowa wersja zainstaluje się bez składników {names}.}}</value>
   </data>
   <data name="GamePage_FeatureLeftOut" xml:space="preserve">
-    <value>{reason, select, app {Składnik {name} wymaga nowszej wersji aplikacji.} other {Składnik {name} nie pasuje do tej wersji gry.}}</value>
+    <value>{reason, select, app {Składnik {name} wymaga nowszej wersji aplikacji.} step {Składnika {name} nie udało się przygotować na tym komputerze.} stepLater {Tym razem nie udało się przygotować składnika {name}. Można go włączyć, aby spróbować ponownie.} other {Składnik {name} nie pasuje do tej wersji gry.}}</value>
   </data>
   <data name="GamePage_InfoFeatures" xml:space="preserve">
     <value>Składniki</value>
@@ -1807,7 +1825,22 @@
     <value>Co oznaczają statusy?</value>
   </data>
   <data name="GamePage_Step" xml:space="preserve">
-    <value>{step, select, Download {Pobieranie} Check {Sprawdzanie} Remove {Usuwanie starej wersji} Install {Instalowanie} Restore {Przywracanie oryginałów} other {Praca}}</value>
+    <value>{step, select, Download {Pobieranie} Check {Sprawdzanie} Process {Przygotowywanie plików} Remove {Usuwanie starej wersji} Install {Instalowanie} Restore {Przywracanie oryginałów} other {Praca}}</value>
+  </data>
+  <data name="GamePage_StepProgress" xml:space="preserve">
+    <value>{hasTitle, select, true {{title}: plik {number} z {count} ({file})} other {Plik {number} z {count} ({file})}}</value>
+  </data>
+  <data name="GamePage_StepText" xml:space="preserve">
+    <value>Pliki powstają na tym komputerze z zainstalowanej gry, dlatego trwa to dłużej niż kopiowanie. Gra pozostaje bez zmian, dopóki wszystkie nie będą gotowe, więc można w tym czasie grać.</value>
+  </data>
+  <data name="GamePage_FilesReady" xml:space="preserve">
+    <value>Wszystko jest gotowe. {kind, select, Install {Instalacja} Update {Aktualizacja} Repair {Naprawa} other {Zadanie}} ruszy po zamknięciu gry.</value>
+  </data>
+  <data name="GamePage_StepFailure" xml:space="preserve">
+    <value>{problem, select, Blocked {System nie pozwolił uruchomić programu, który przygotowuje plik {file}. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} ResultDiffers {Przygotowany plik {file} różni się od tego, który sprawdzili autorzy paczki, więc nie trafił do gry.} OutOfMemory {Zabrakło pamięci, aby przygotować plik {file}.} TimedOut {Przygotowywanie pliku {file} trwało zbyt długo i zostało przerwane.} other {Nie udało się przygotować pliku {file}.}} Gra została bez zmian.</value>
+  </data>
+  <data name="GamePage_StepsKept" xml:space="preserve">
+    <value>Pobrana paczka i gotowe pliki czekają na następną próbę.</value>
   </data>
   <data name="GamePage_Support" xml:space="preserve">
     <value>Wesprzyj grupę przez {platform}</value>
@@ -1857,6 +1890,12 @@
   <data name="GamePage_UnavailableTitle" xml:space="preserve">
     <value>Projekt nie pasuje do tej wersji gry</value>
   </data>
+  <data name="GamePage_StepsUnavailableTitle" xml:space="preserve">
+    <value>{update, select, true {Nowej wersji nie można tu zainstalować} other {Tego projektu nie można tu zainstalować}}</value>
+  </data>
+  <data name="GamePage_StepsUnavailable" xml:space="preserve">
+    <value>Paczka przygotowuje pliki narzędziem, którego ten system nie potrafi bezpiecznie odizolować, więc nie można jej zainstalować. Pomoże nowsza wersja systemu.</value>
+  </data>
   <data name="GamePage_UninstallProject" xml:space="preserve">
     <value>Odinstaluj projekt</value>
   </data>
@@ -1868,6 +1907,9 @@
   </data>
   <data name="GamePage_UpdateText" xml:space="preserve">
     <value>Najpierw zostanie usunięta obecna wersja, a potem zainstalowana nowa. Gra musi być w tym czasie wyłączona.</value>
+  </data>
+  <data name="GamePage_UpdateTextSteps" xml:space="preserve">
+    <value>Najpierw na tym komputerze {count, plural, one {powstanie najwyżej # plik} few {powstaną najwyżej # pliki} many {powstanie najwyżej # plików} other {powstanie najwyżej # pliku}} (do ok. {time}) i w tym czasie można grać. Potem nowa wersja zastąpi obecną, a gra musi być wtedy wyłączona.</value>
   </data>
   <data name="GamePage_UpdateTitle" xml:space="preserve">
     <value>Jest nowa wersja projektu</value>
@@ -2457,6 +2499,9 @@
   <data name="Settings_DiskUsageUnknown" xml:space="preserve">
     <value>Nie udało się policzyć miejsca zajętego przez folder danych aplikacji.</value>
   </data>
+  <data name="Settings_UsageCustomSteps" xml:space="preserve">
+    <value>Pliki przygotowane dla gier</value>
+  </data>
   <data name="Settings_OpenDataFolder" xml:space="preserve">
     <value>Otwórz folder danych</value>
   </data>
@@ -2473,7 +2518,7 @@
     <value>Wyczyść pamięć podręczną</value>
   </data>
   <data name="Settings_ClearCacheDescription" xml:space="preserve">
-    <value>Usunięte zostaną obrazy, zapisane strony projektów i paczki, których nie potrzebuje żaden zainstalowany projekt. Kopie oryginalnych plików zostaną.</value>
+    <value>Usunięte zostaną obrazy, zapisane strony projektów oraz paczki i przygotowane pliki, których nie potrzebuje żaden zainstalowany projekt. Kopie oryginalnych plików zostaną.</value>
   </data>
   <data name="Settings_ClearCacheBusy" xml:space="preserve">
     <value>Pamięć podręczną można wyczyścić, gdy nie trwa żadne zadanie.</value>

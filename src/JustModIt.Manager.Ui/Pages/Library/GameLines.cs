@@ -56,7 +56,9 @@ internal static class GameLines
     };
 
     /// <summary>The line at the foot of a game's card: its job, or what it is when nothing runs.</summary>
-    public static LineContent Card(GameView game)
+    /// <param name="game">The game.</param>
+    /// <param name="state">The agent's state, which tells whether this computer can make a project's files.</param>
+    public static LineContent Card(GameView game, AppStateView state)
     {
         if (game.Job is { } job)
         {
@@ -91,6 +93,8 @@ internal static class GameLines
             _ when game.Projects.Count == 0 && install is null && game.AchievementTexts is { } texts => new LineContent(Icons.Trophy,
                 texts.ReachesSteam ? Tone.Success : Tone.Neutral,
                 Text.Format(Strings.GamePage_AchievementsTitle, ("on", texts.ReachesSteam ? "true" : "false"))),
+            _ when GameWording.CannotMake(state, game.Project) => new LineContent(Icons.Ban, Tone.Neutral,
+                Text.Format(Strings.GamePage_StepsUnavailableTitle, ("update", "false"))),
             _ => new LineContent(Icons.Download, Tone.Neutral, Strings.Library_CardReady),
         };
     }

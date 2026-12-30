@@ -488,6 +488,7 @@ public sealed partial class StateCoordinator(ILibraryService library, ICatalogue
             Failures = _failures,
             Running = _running.ToImmutableDictionary(),
             SteamUi = _steamUi,
+            CannotMakeFiles = !jobs.CanMakeFiles,
         });
 
         // A failure of an install that is gone, or of a game that left the list, has no card left to show it on. Until a
@@ -526,6 +527,7 @@ public sealed partial class StateCoordinator(ILibraryService library, ICatalogue
                 PendingBackupMoves = WaitingGames(_backupMoves.Keys, JobKind.MoveBackups),
                 PendingUninstalls = WaitingGames(_uninstalls, JobKind.Uninstall),
                 SteamUi = _steamUi,
+                CannotMakeFiles = !jobs.CanMakeFiles,
                 LaunchOptionsGames = [.. _records.Values.Where(record => record.LaunchOptions is { Required.Count: > 0 } or { Added.Count: > 0 })
                     .Select(record => record.Game).Concat(_launchOptions.Removals.Keys).Distinct()],
             };

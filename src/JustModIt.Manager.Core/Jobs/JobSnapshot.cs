@@ -135,6 +135,12 @@ public sealed record JobSnapshot
     /// </summary>
     public TimeSpan? TimeLeft { get; init; }
 
+    /// <summary>
+    /// Whether the files that custom steps make for the job are ready, so it only waits for the game or installs; null for a job
+    /// that needs none.
+    /// </summary>
+    public bool? AreFilesMade { get; init; }
+
     /// <summary>Grows with every snapshot of the job, so one that arrives late can be told apart and dropped.</summary>
     public long Sequence { get; init; }
 

@@ -1,3 +1,5 @@
+using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Jobs;
@@ -62,6 +64,12 @@ internal static class GameWording
             return Strings.GamePage_FailureCancelled;
         }
 
+        if (failure.Step is { } step)
+        {
+            return step.Problem == StepProblem.SandboxMissing ? Strings.GamePage_StepsUnavailable
+                : Text.Format(Strings.GamePage_StepFailure, ("problem", step.Problem.ToString()), ("file", step.File));
+        }
+
         var drive = Drive(failure.Location ?? "", volumes);
         var state = failure.GameState is { } gameState ? GameState(gameState, failure.StateReason ?? GameStateReason.None, store) : "";
         return Text.Format(Strings.GamePage_FailureReason,
@@ -73,8 +81,9 @@ internal static class GameWording
             ("processes", string.Join(", ", failure.Processes)),
             ("file", failure.Files.Count > 0 ? failure.Files[0] : ""),
             ("files", failure.Files.Count),
-            ("volume", drive.Kind),
+            ("volume", failure.Location is null ? "none" : drive.Kind),
             ("drive", drive.Name),
+            ("known", failure.RequiredBytes is null ? "false" : "true"),
             ("location", failure.Location ?? ""),
             ("required", failure.RequiredBytes is { } required ? Formats.FileSize(required) : ""),
             ("available", failure.AvailableBytes is { } available ? Formats.FileSize(available) : ""),
@@ -170,7 +179,26 @@ internal static class GameWording
     }
 
     /// <summary>What a job is doing now, e.g. "Downloading".</summary>
-    public static string Stage(JobView job) => Text.Format(Strings.Library_JobStage, ("stage", job.Stage.ToString()), ("kind", job.Kind.ToString()));
+    public static string Stage(JobView job) => job.Step is null
+        ? Text.Format(Strings.Library_JobStage, ("stage", job.Stage.ToString()), ("kind", job.Kind.ToString()))
+        : Text.Format(Strings.GamePage_Step, ("step", "Process"));
+
+    /// <summary>What making the files of packages takes on this computer, as an install tells it beforehand.</summary>
+    /// <param name="packages">The packages that install.</param>
+    /// <returns>How many files and about how long; null below a minute, and when the site does not say.</returns>
+    public static (int Files, string Time)? FilesToMake(IEnumerable<PackageView> packages)
+    {
+        List<CustomStepsSummary> steps = [.. packages.Select(package => package.CustomSteps).OfType<CustomStepsSummary>()];
+        var time = StepTime.Estimate(StepCost.Total([.. steps.Select(step => new StepCost(step.CpuSeconds, step.LongestSeconds))]),
+            Environment.ProcessorCount);
+        return time < TimeSpan.FromMinutes(1) ? null : (steps.Sum(step => step.Files), MakingTime(time));
+    }
+
+    /// <summary>Whether a project's files would have to be made on this computer, which cannot do it.</summary>
+    /// <param name="state">The agent's state.</param>
+    /// <param name="project">The project; null for none.</param>
+    public static bool CannotMake(AppStateView state, ProjectOfferView? project) => state.CannotMakeFiles && project is not null
+        && (project.IsLegacy ? project.Features.All(variant => variant.Package.CustomSteps is not null) : project.Base?.CustomSteps is not null);
 
     /// <summary>How long making files takes about, in whole minutes from one on, since more would promise more than an estimate knows.</summary>
     /// <param name="estimate">The estimate.</param>

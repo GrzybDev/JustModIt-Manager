@@ -468,6 +468,15 @@
                   <TextBlock Classes="h4" Text="{Binding Data.Downloads}" />
                 </StackPanel>
               </Grid>
+              <Grid x:Name="CustomSteps" Classes="size" ColumnDefinitions="Auto,Auto" ToolTip.Tip="{Binding Data.CacheFolder}"
+                    AutomationProperties.HelpText="{Binding Data.CacheFolder}"
+                    IsVisible="{Binding Data.CustomSteps, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ui:Icon Data="{x:Static theme:Icons.Film}" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Classes="caption" Text="{x:Static loc:Strings.Settings_UsageCustomSteps}" />
+                  <TextBlock Classes="h4" Text="{Binding Data.CustomSteps}" />
+                </StackPanel>
+              </Grid>
               <Grid Classes="size" ColumnDefinitions="Auto,Auto" ToolTip.Tip="{Binding Data.CacheFolder}"
                     AutomationProperties.HelpText="{Binding Data.CacheFolder}">
                 <ui:Icon Data="{x:Static theme:Icons.Image}" />

@@ -38,11 +38,15 @@ public sealed partial class AppDataViewModel : ObservableObject
     [ObservableProperty]
     public partial string ImagesAndCatalogue { get; private set; } = "";
 
+    /// <summary>What the files take that packages made for their games on this computer; empty while there are none.</summary>
+    [ObservableProperty]
+    public partial string CustomSteps { get; private set; } = "";
+
     [ObservableProperty]
     public partial string Logs { get; private set; } = "";
 
     /// <summary>
-    /// Where the packages, images and catalogue are, written from the home folder; null while everything lies in the data
+    /// Where the packages, images, catalogue and made files are, written from the home folder; null while everything lies in the data
     /// folder or the agent does not say.
     /// </summary>
     [ObservableProperty]
@@ -148,6 +152,7 @@ public sealed partial class AppDataViewModel : ObservableObject
                 ("drive", GameWording.Drive(usage.DataFolder, _services.Agent.State.Volumes).Name), ("size", Formats.FileSize(usage.Total)));
             Downloads = Formats.FileSize(usage.Downloads);
             ImagesAndCatalogue = Formats.FileSize(usage.ImagesAndCatalogue);
+            CustomSteps = usage.CustomSteps > 0 ? Formats.FileSize(usage.CustomSteps) : "";
             Logs = Formats.FileSize(usage.Logs);
             CacheFolder = split && usage.CacheFolder is { } cache ? GameWording.FromHome(cache) : null;
             LogsFolder = split && usage.LogsFolder is { } logs ? GameWording.FromHome(logs) : null;

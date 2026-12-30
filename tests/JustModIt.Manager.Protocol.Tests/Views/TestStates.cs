@@ -243,6 +243,7 @@ internal static class TestStates
         CatalogueFetchedAt = Now.AddHours(-7),
         CatalogueFailure = CatalogueErrorReason.Offline,
         PendingRecoveries = [new RecoveredOperation(RecordId, RecoveryOutcome.Unavailable, @"D:\Games\Moved")],
+        CannotMakeFiles = true,
         SteamUi = new SteamUiStatus
         {
             Delivery = SteamUiDelivery.Classic,

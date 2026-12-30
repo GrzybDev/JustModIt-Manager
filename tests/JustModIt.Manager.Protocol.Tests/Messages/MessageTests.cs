@@ -40,7 +40,7 @@ public sealed class MessageTests
         {
             KeptFiles = [new KeptFilesView(KeptReason.GameUpdatedSinceInstall, 1), new KeptFilesView(KeptReason.OriginalUnknown, 1)],
         },
-        new JobProgress([JobView.From(RunningJob with { Step = new StepProgress("intro.mp4", 2, 4), TimeLeft = TimeSpan.FromSeconds(118) })]),
+        new JobProgress([JobView.From(RunningJob with { Step = new StepProgress("intro.mp4", 2, 4), TimeLeft = TimeSpan.FromSeconds(118), AreFilesMade = false })]),
         new JobEnded(JobView.From(RunningJob), JobOutcome.Failed, JobFailureView.From(new JobFailure(JobFailureReason.StepNotRun)
         {
             Step = new StepFailure(StepProblem.OutOfMemory, "intro.mp4"),

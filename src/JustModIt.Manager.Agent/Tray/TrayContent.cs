@@ -102,6 +102,7 @@ public static class TrayContent
     {
         var pattern = job is { Stage: JobStage.Waiting, WaitReason: JobWaitReason.GameRunning }
             ? Strings.StatusWaitingForGame
+            : job.Step is not null ? Strings.StatusMakingFiles
             : job.Kind switch
             {
                 JobKind.Update => Strings.StatusUpdating,

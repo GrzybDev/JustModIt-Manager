@@ -74,7 +74,7 @@ public sealed record ProjectOfferView
             LatestBuild = offer.OutdatedLink?.LatestBuild ?? "",
             UpdatedAt = project.UpdatedAt,
             Release = selection.Release is { } release ? ReleaseView.From(release) : null,
-            Base = selection.Base is { } package ? PackageView.From(package) : null,
+            Base = selection.Base is { } package ? PackageView.From(package, installed) : null,
             Features = [.. selection.Features.Select(feature => FeatureView.From(feature,
                 plan is not null && (plan.FeatureKeys.Contains(feature.Key) || plan.Variant == feature.Key), installed))],
             IsLegacy = selection.IsLegacy,
@@ -193,7 +193,7 @@ public sealed record FeatureView(string Key, string Name, string Description, bo
         return new FeatureView(feature.Key, feature.Name, feature.Description, feature.IsDefault, isOn)
         {
             Group = feature.Group,
-            Package = PackageView.From(feature.Package),
+            Package = PackageView.From(feature.Package, installed),
             IsPresent = installed?.Holds(feature.Package) == true,
         };
     }
@@ -206,10 +206,22 @@ public sealed record PackageView(Guid FileId, string FileName)
 
     public PackageFormat? Format { get; init; }
 
+    /// <summary>
+    /// What making the package's files on this computer takes; null when the site does not say, and for a package the install holds,
+    /// whose files are kept.
+    /// </summary>
+    public CustomStepsSummary? CustomSteps { get; init; }
+
     /// <summary>Maps a release file.</summary>
     /// <param name="file">The file as the release lists it.</param>
-    public static PackageView From(ReleaseFile file)
+    /// <param name="installed">The packages the project's install holds already; null for a new install.</param>
+    public static PackageView From(ReleaseFile file, InstalledRelease? installed = null)
     {
-        return new PackageView(file.Uuid, file.DownloadFilename) { Size = file.DownloadSize, Format = file.Format };
+        return new PackageView(file.Uuid, file.DownloadFilename)
+        {
+            Size = file.DownloadSize,
+            Format = file.Format,
+            CustomSteps = installed?.Holds(file) == true ? null : file.CustomSteps,
+        };
     }
 }

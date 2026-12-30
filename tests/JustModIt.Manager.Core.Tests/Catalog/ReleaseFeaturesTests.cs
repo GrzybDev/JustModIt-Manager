@@ -1,6 +1,8 @@
 using System.Text.Json;
 using JustModIt.Manager.Core.Catalog;
+using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Packages;
+using static JustModIt.Manager.Core.Tests.TestSupport.TestProjects;
 
 namespace JustModIt.Manager.Core.Tests.Catalog;
 
@@ -68,6 +70,49 @@ public sealed class ReleaseFeaturesTests
         file.Layout!.Folders.Should().Equal(new FolderRename("Ember Isles_Data", "EmberIsles_Data"));
         file.Layout.ObjectSha256.Should().Be("abc");
         file.DownloadSize.Should().Be(1200100);
+    }
+
+    [Fact]
+    public void Reads_what_making_a_package_s_files_takes_and_an_older_site_says_nothing()
+    {
+        var files = Read("""
+            {
+              "uuid": "22222222-0000-4000-8000-000000000002",
+              "files": [
+                {"uuid": "33333333-0000-4000-8000-000000000001", "name": "", "custom_steps": {"files": 4, "cpu_seconds": 1096, "longest_seconds": 11,
+                  "modules": [{"id": "ffmpeg", "sha256": "00ff"}]}},
+                {"uuid": "33333333-0000-4000-8000-000000000002", "name": "", "custom_steps": null},
+                {"uuid": "33333333-0000-4000-8000-000000000003", "name": ""}
+              ]
+            }
+            """).Files;
+
+        files.Select(file => file.CustomSteps).Should().Equal(new CustomStepsSummary(4, 1096, 11), null, null);
+    }
+
+    [Fact]
+    public void A_system_that_cannot_make_files_plans_without_the_add_ons_that_need_it_and_not_at_all_when_the_base_does()
+    {
+        var steps = new CustomStepsSummary(1, 60, 60);
+        var release = Release(ReleaseOne, 1, File(FileOne, "")) with
+        {
+            Features =
+            [
+                Feature("films", "Films", files: AddOn(VoiceFile) with { CustomSteps = steps }),
+                Feature("signs", "Signs", files: AddOn(FileTwo)),
+            ],
+        };
+        var withBase = release with { Files = [File(FileOne, "") with { CustomSteps = steps }] };
+        var variants = release with { Files = [File(FileOne, "Subtitles") with { CustomSteps = steps }, File(FileTwo, "Voices") with { CustomSteps = steps }], Features = [] };
+        ReleasePlan? Plan(Release release, bool cannot) => ReleaseSelector.Select(Page(release: release), Game, OperatingSystemKind.Windows)
+            .Plan(FeatureChoices.None with { CannotMakeFiles = cannot });
+
+        Plan(release, cannot: true)!.FeatureKeys.Should().Equal("signs");
+        Plan(release, cannot: false)!.FeatureKeys.Should().Equal("films", "signs");
+        Plan(withBase, cannot: true).Should().BeNull();
+        Plan(withBase, cannot: false).Should().NotBeNull();
+        Plan(variants, cannot: true).Should().BeNull("a release from before add-ons has no base");
+        Plan(variants, cannot: false).Should().NotBeNull();
     }
 
     [Theory]

@@ -452,11 +452,10 @@ internal sealed partial class JobPipeline(
 
         // An add-on the site added since the state was made follows its author's default and is remembered nowhere.
         var choices = InstallChoices.For(settings.Current.GetGame(game.Key), detail.Uuid, record, game.BuildId,
-            retriesSteps: job.Origin == JobOrigin.User);
-        var plan = selection.Plan(choices) ?? throw new JobFailedException(new JobFailure(JobFailureReason.NoPackage)
-        {
-            Unavailability = selection.Unavailable,
-        });
+            retriesSteps: job.Origin == JobOrigin.User) with { CannotMakeFiles = !steps.IsAvailable };
+        var plan = selection.Plan(choices) ?? throw new JobFailedException(selection.IsInstallable
+            ? JobFailures.OfStep(new StepFailure(StepProblem.SandboxMissing, ""))
+            : new JobFailure(JobFailureReason.NoPackage) { Unavailability = selection.Unavailable });
         // The automation never removes the player's add-on or variant, nor gives an install from before add-ons any, so
         // what only the player may do fails before anything is downloaded, and counted.
         if (job.Origin == JobOrigin.Automatic && record is not null && InstallChoices.InstalledReleaseOf(record) is { } installed

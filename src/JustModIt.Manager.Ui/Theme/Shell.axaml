@@ -209,7 +209,7 @@
     <Setter Property="LineHeight" Value="18" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
-    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="TextBlock.statusTitle.single">
     <Setter Property="FontWeight" Value="Medium" />

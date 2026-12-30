@@ -47,6 +47,18 @@ public sealed class StateCoordinatorTests
     }
 
     [Fact]
+    public async Task A_system_that_cannot_run_custom_steps_says_so_and_plans_no_project_that_needs_them()
+    {
+        await using var app = new CoordinatorHarness().WithGameAndProject();
+        app.Catalogue.Publish(CatalogueState.Fresh,
+            Entry(release: Release(ReleaseOne, 1, File(FileOne) with { CustomSteps = new CustomStepsSummary(1, 60, 60) })));
+
+        var state = await app.StartAsync();
+
+        (state.CannotMakeFiles, state.Find(Game)!.Project!.Plan).Should().Be((true, null));
+    }
+
+    [Fact]
     public async Task A_job_shows_at_once_and_its_outcome_arrives_together_with_the_install()
     {
         await using var app = new CoordinatorHarness().WithGameAndProject();

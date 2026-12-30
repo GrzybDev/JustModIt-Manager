@@ -150,6 +150,7 @@ public sealed class InstallStepsTests : IDisposable
         await make();
         ResultsShouldBe([.. films.Except([films[^2]]).Select(film => film + "+subs")]);
         _runner.Works.Select(work => work.Jobs.Count).Should().Equal(InstallSteps.MaxAtOnce, 2);
+        _job.Snapshot.AreFilesMade.Should().BeFalse("a film is still to be made");
         await make();
         (await make.Should().ThrowAsync<InstallBlockedException>()).Which.Issues.Should().Equal(isLocked
             ? new FileLockedIssue(films[^2] + ".mp4", []) : new FileMismatchIssue(films[^2] + ".mp4", AlreadyPatched: false));
@@ -170,7 +171,7 @@ public sealed class InstallStepsTests : IDisposable
         await Eventually.HoldsAsync(() => _runner.Works.Count == 2, "both make their files");
         var waiting = _steps.MakeAsync(second, pending, Token);
 
-        (player.Snapshot.Stage, second.Snapshot.Stage).Should().Be((JobStage.Preparing, JobStage.Queued));
+        (player.Snapshot.Stage, second.Snapshot.Stage, second.Snapshot.AreFilesMade).Should().Be((JobStage.Preparing, JobStage.Queued, false));
         _runner.Works.Select(work => (work.IsBackground, work.Parallel)).Should().BeEquivalentTo(
             [(true, StepLimits.RunsAtOnce(1 << 20, isBackground: true)), (false, StepLimits.RunsAtOnce(1 << 20, isBackground: false))]);
         gate.SetResult(null);

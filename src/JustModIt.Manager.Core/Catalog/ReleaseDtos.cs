@@ -151,6 +151,9 @@ public sealed record ReleaseFile
     /// <summary>Pages on other hosts; never direct and never counted, so never used for installing.</summary>
     public IReadOnlyList<ReleaseFileMirror> Mirrors { get; init => field = value ?? []; } = [];
 
+    /// <summary>What making the files of the package's custom steps takes; null when the site does not say, even if the package has some.</summary>
+    public CustomStepsSummary? CustomSteps { get; init; }
+
     public DateTimeOffset? CreatedAt { get; init; }
 
     [JsonIgnore]
@@ -181,6 +184,12 @@ public sealed record ReleaseFileMirror
 
     public int Position { get; init; }
 }
+
+/// <summary>What the custom steps of a package make on the player's computer, and what that took on its author's.</summary>
+/// <param name="Files">How many files they make.</param>
+/// <param name="CpuSeconds">The processor time of all their runs together.</param>
+/// <param name="LongestSeconds">The processor time of the longest run.</param>
+public sealed record CustomStepsSummary(int Files, double CpuSeconds, double LongestSeconds);
 
 /// <summary>A plain archive shared by several store versions, and where its folders lie on the versions of one release file.</summary>
 public sealed record FileLayout

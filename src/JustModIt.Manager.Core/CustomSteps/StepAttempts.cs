@@ -39,7 +39,7 @@ internal sealed class StepAttempts
     /// <exception cref="InstallBlockedException">The install needs the step's package.</exception>
     public void Fail(InstallRequest request, PendingStep step, StepProblem problem)
     {
-        var failure = new StepFailure(problem, step.File);
+        var failure = new StepFailure(problem, step.Step.Outputs[0].Path);
         if (step.Part is not { } part)
         {
             throw new InstallBlockedException([new StepFailedIssue(failure)]);

@@ -47,6 +47,9 @@ public sealed record MyGamesInput
 
     /// <summary>What the app knows of its way into Steam's interface.</summary>
     public SteamUiStatus SteamUi { get; init; } = SteamUiStatus.None;
+
+    /// <inheritdoc cref="FeatureChoices.CannotMakeFiles"/>
+    public bool CannotMakeFiles { get; init; }
 }
 
 /// <summary>
@@ -65,8 +68,7 @@ public static class MyGamesComposer
         foreach (var key in input.Library.Games.Keys.Union(recordsByGame.Keys))
         {
             var game = input.Library.Find(key);
-            var offer = Planned(GameOffer.For(input.Index, key, game?.Platform ?? OperatingSystemKind.Unknown, input.Language),
-                input.Settings.GetGame(key), game);
+            var offer = Planned(GameOffer.For(input.Index, key, game?.Platform ?? OperatingSystemKind.Unknown, input.Language), input, game);
             var records = InOrder(recordsByGame.GetValueOrDefault(key) ?? [], game);
             var texts = AchievementTextsRules.For(input, key, records);
             if (records.Count == 0 && offer.Projects.Count == 0 && texts is null)
@@ -118,20 +120,23 @@ public static class MyGamesComposer
         .ThenByDescending(record => record.InstalledAt)];
 
     // Each project on offer as a new install would take it, with the player's choices.
-    private static GameOffer Planned(GameOffer offer, GamePreferences preferences, InstalledGame? game) => offer with
+    private static GameOffer Planned(GameOffer offer, MyGamesInput input, InstalledGame? game) => offer with
     {
         Projects = [.. offer.Projects.Select(project => project with
         {
-            Plan = project.Selection.Plan(InstallChoices.For(preferences, project.Project.ProjectUuid, null, game?.BuildId)),
+            Plan = project.Selection.Plan(ChoicesFor(input, offer.Game, project.Project.ProjectUuid, null, game)),
         })],
     };
+
+    private static FeatureChoices ChoicesFor(MyGamesInput input, GameKey key, Guid project, InstallRecord? record, InstalledGame? game) =>
+        InstallChoices.For(input.Settings.GetGame(key), project, record, game?.BuildId) with { CannotMakeFiles = input.CannotMakeFiles };
 
     // The game is what its store reports, and current the same, running when it is known to run.
     private static MyInstall Install(MyGamesInput input, InstallRecord record, GameKey key, InstalledGame? game, InstalledGame? current,
         GameOffer offer, bool hasJob)
     {
         var choices = record.Source?.ProjectUuid is { } uuid
-            ? InstallChoices.For(input.Settings.GetGame(key), uuid, record, game?.BuildId)
+            ? ChoicesFor(input, key, uuid, record, game)
             : FeatureChoices.None;
         var project = InstalledProject(input.Index, offer, record, key, game) is { } offered
             ? offered with { Plan = offered.Selection.Plan(choices) }

@@ -118,6 +118,10 @@ internal sealed class JobContext
     public void ReportStep(StepProgress step, double fraction, TimeSpan timeLeft) =>
         Report(JobStage.Preparing, fraction, snapshot => snapshot with { Step = step, TimeLeft = timeLeft });
 
+    /// <summary>Notes whether the files that custom steps make are ready.</summary>
+    /// <param name="made">Whether the install can go ahead with them.</param>
+    public void ShowFilesMade(bool made) => Change(snapshot => snapshot with { AreFilesMade = made });
+
     /// <summary>Cancels the job.</summary>
     /// <param name="byPlayer">Whether the player cancelled it, rather than the app's exit.</param>
     public void Cancel(bool byPlayer)

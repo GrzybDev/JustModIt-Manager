@@ -23,7 +23,7 @@ public sealed class AppStateViewTests
         var view = View;
 
         view.Version.Should().Be(40);
-        view.IsLoaded.Should().BeTrue();
+        (view.IsLoaded, view.CannotMakeFiles).Should().Be((true, true));
         view.Activity.IsChecking.Should().BeTrue();
         view.Update.Should().Be(new AppUpdateView { State = AppUpdateState.Ready, Version = "1.1.0" });
         view.Jobs.Should().ContainSingle().Which.Should().BeEquivalentTo(view.Games[0].Job);
@@ -155,12 +155,16 @@ public sealed class AppStateViewTests
     public void An_install_s_offer_marks_the_add_ons_whose_package_it_holds_itself_or_as_the_file_it_copies(bool copied)
     {
         var held = Guid.NewGuid();
-        var feature = copied ? Voice with { Package = Voice.Package with { Uuid = Guid.NewGuid(), CopiedFrom = held } } : Voice;
+        var package = Voice.Package with { CustomSteps = new CustomStepsSummary(2, 60, 11) };
+        var feature = Voice with { Package = copied ? package with { Uuid = Guid.NewGuid(), CopiedFrom = held } : package };
         var offer = Offer with { Selection = Offer.Selection with { Features = [feature] } };
         var installed = new InstalledRelease(ReleaseOne, 1, null, [FileOne, copied ? held : Voice.Package.Uuid]);
 
-        ProjectOfferView.From(offer, installed).Features.Single().IsPresent.Should().BeTrue();
-        ProjectOfferView.From(offer, new InstalledRelease(ReleaseOne, 1, null, [FileOne])).Features.Single().IsPresent.Should().BeFalse();
+        var present = ProjectOfferView.From(offer, installed).Features.Single();
+        var missing = ProjectOfferView.From(offer, new InstalledRelease(ReleaseOne, 1, null, [FileOne])).Features.Single();
+
+        (present.IsPresent, present.Package.CustomSteps).Should().Be((true, null), "the files it made are kept");
+        (missing.IsPresent, missing.Package.CustomSteps).Should().Be((false, new CustomStepsSummary(2, 60, 11)));
     }
 
     [Fact]

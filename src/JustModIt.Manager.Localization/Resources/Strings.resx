@@ -183,6 +183,9 @@
   <data name="StatusRepairing" xml:space="preserve">
     <value>Repairing for {game}…</value>
   </data>
+  <data name="StatusMakingFiles" xml:space="preserve">
+    <value>Making files for {game}…</value>
+  </data>
   <data name="StatusUninstalling" xml:space="preserve">
     <value>Uninstalling from {game}…</value>
   </data>
@@ -1343,7 +1346,7 @@
     <value>The job was cancelled.</value>
   </data>
   <data name="GamePage_FailureReason" xml:space="preserve">
-    <value>{reason, select, AlreadyRunning {Another job runs for this game.} GameNotDetected {{store} no longer reports this game.} GameNotReady {The game was not ready: {state}.} GameRunning {The game was running ({processes}).} GameFolderMissing {The game's folder is missing.} GameBusy {Another install was changing the game's files at the time.} FilesLocked {Some of the game's files are in use by: {processes}.} PermissionRequired {There is no permission to change the game's files ({file}).} NotEnoughSpace {Not enough space on {volume, select, home {the home folder's disk} other {{drive}}} ({required} needed, {available} free).} OtherGame {The package was made for another game.} OtherVersionUnconfirmed {The package was made for another version of the game and waits for confirmation.} UnsupportedGameVersion {The game's files are another version than the package was made for.} GameCaseTwins {The game's folder has files or folders whose names differ only in letter case ({file}), so it is not clear which one the game reads.} NewReleaseIncompatible {The new release was made for another version of the game, so the installed one stayed.} AlreadyApplied {The game's files already have the package's content.} ConflictingInstall {Another installed project changes the same files.} KeptFilesPending {Files kept after an earlier uninstall still hold what its software left, so checking the game's files in {store} comes first.} KeptFilesBlockReplacement {Uninstalling the installed release would leave the files its software changed as they are, and the new packages write the same files, so uninstalling comes first, then checking the game's files in {store}, then installing again.} OtherProjectInstalled {Another project is installed on this game.} ManagedByOtherApp {Another app manages the game's files ({app}).} RecoveryPending {An earlier operation on this game waits to be finished.} InstallNotFound {This install is gone.} UnreadableInstall {The install's record cannot be read; a newer version of the app may have written it.} BackupFolderUnavailable {The folder with the original files is not available ({location}).} OriginalsMissing {The copy of the {files, plural, one {original of # file} other {originals of # files}} is missing, so {storeId, select, gog {reinstalling the game in {store}} other {checking the game's files in {store}}} comes first.} ProjectNotFound {The project is no longer on the site.} ProjectNotCompleted {The project is not completed yet.} ReleaseUnavailable {This release can no longer be downloaded.} NoPackage {This release has no package for this game.} Offline {There is no connection to the internet.} ServerError {The site did not answer properly.} DownloadCorrupt {The downloaded file was damaged.} InvalidPackage {The package is damaged.} AppUpdateRequired {The package needs a newer version of the app.} InstallFailed {Something went wrong, so every change was undone.} RollbackIncomplete {Not every change could be undone yet; the app tries again when it starts.} AccessDenied {A file could not be accessed.} DiskError {Writing to the disk failed.} other {Something unexpected went wrong.}}</value>
+    <value>{reason, select, AlreadyRunning {Another job runs for this game.} GameNotDetected {{store} no longer reports this game.} GameNotReady {The game was not ready: {state}.} GameRunning {The game was running ({processes}).} GameFolderMissing {The game's folder is missing.} GameBusy {Another install was changing the game's files at the time.} FilesLocked {Some of the game's files are in use by: {processes}.} PermissionRequired {There is no permission to change the game's files ({file}).} NotEnoughSpace {Not enough space on {volume, select, none {the disk} home {the home folder's disk} other {{drive}}}{known, select, true { ({required} needed, {available} free)} other {}}.} OtherGame {The package was made for another game.} OtherVersionUnconfirmed {The package was made for another version of the game and waits for confirmation.} UnsupportedGameVersion {The game's files are another version than the package was made for.} GameCaseTwins {The game's folder has files or folders whose names differ only in letter case ({file}), so it is not clear which one the game reads.} NewReleaseIncompatible {The new release was made for another version of the game, so the installed one stayed.} AlreadyApplied {The game's files already have the package's content.} ConflictingInstall {Another installed project changes the same files.} KeptFilesPending {Files kept after an earlier uninstall still hold what its software left, so checking the game's files in {store} comes first.} KeptFilesBlockReplacement {Uninstalling the installed release would leave the files its software changed as they are, and the new packages write the same files, so uninstalling comes first, then checking the game's files in {store}, then installing again.} OtherProjectInstalled {Another project is installed on this game.} ManagedByOtherApp {Another app manages the game's files ({app}).} RecoveryPending {An earlier operation on this game waits to be finished.} InstallNotFound {This install is gone.} UnreadableInstall {The install's record cannot be read; a newer version of the app may have written it.} BackupFolderUnavailable {The folder with the original files is not available ({location}).} OriginalsMissing {The copy of the {files, plural, one {original of # file} other {originals of # files}} is missing, so {storeId, select, gog {reinstalling the game in {store}} other {checking the game's files in {store}}} comes first.} ProjectNotFound {The project is no longer on the site.} ProjectNotCompleted {The project is not completed yet.} ReleaseUnavailable {This release can no longer be downloaded.} NoPackage {This release has no package for this game.} Offline {There is no connection to the internet.} ServerError {The site did not answer properly.} DownloadCorrupt {The downloaded file was damaged.} InvalidPackage {The package is damaged.} AppUpdateRequired {The package needs a newer version of the app.} InstallFailed {Something went wrong, so every change was undone.} RollbackIncomplete {Not every change could be undone yet; the app tries again when it starts.} AccessDenied {A file could not be accessed.} DiskError {Writing to the disk failed.} other {Something unexpected went wrong.}}</value>
   </data>
   <data name="Library_Joined" xml:space="preserve">
     <value>{first} · {second}</value>
@@ -1567,6 +1570,22 @@
   <data name="GamePage_InstallText" xml:space="preserve">
     <value>{duration, select, short {It takes a few seconds.} minute {It takes about a minute.} other {It takes a few minutes.}} The game must not run meanwhile.</value>
   </data>
+  <data name="GamePage_InstallTextSteps" xml:space="preserve">
+    <value>{count, plural, one {# file is} other {# files are}} made on this computer from the installed game, which takes about {time}. The game can be played meanwhile; the install itself waits until it is closed.</value>
+    <comment>Instead of GamePage_InstallText for a package that makes files on this computer; time is a duration such as "4 min".</comment>
+  </data>
+  <data name="GamePage_StepsNote" xml:space="preserve">
+    <value>At most {count, plural, one {# file is} other {# files are}} made on this computer (up to about {time}).</value>
+    <comment>Under the text of an update or a repair.</comment>
+  </data>
+  <data name="GamePage_FeatureSteps" xml:space="preserve">
+    <value>Made on this computer, about {time}</value>
+    <comment>In an add-on's tooltip.</comment>
+  </data>
+  <data name="GamePage_FeatureStepsUnavailable" xml:space="preserve">
+    <value>This add-on makes files with a tool that this system cannot isolate safely, so it cannot be turned on here. A newer version of the system helps.</value>
+    <comment>In an add-on's tooltip.</comment>
+  </data>
   <data name="GamePage_InstallTitle" xml:space="preserve">
     <value>The project is ready to install</value>
   </data>
@@ -1696,6 +1715,9 @@
   <data name="GamePage_QueuedAfter" xml:space="preserve">
     <value>{kind, select, Install {Installing} Update {Updating} Repair {Repairing} Uninstall {Uninstalling} other {The job}} starts once the job for {other} is done.</value>
   </data>
+  <data name="GamePage_QueuedSteps" xml:space="preserve">
+    <value>Waiting until the files for another game are made.</value>
+  </data>
   <data name="GamePage_QueuedText" xml:space="preserve">
     <value>{kind, select, Install {Installing} Update {Updating} Repair {Repairing} Uninstall {Uninstalling} other {The job}} starts in a moment.</value>
   </data>
@@ -1796,7 +1818,7 @@
     <value>{count, plural, one {The new version installs without the add-on {names}.} other {The new version installs without the add-ons {names}.}}</value>
   </data>
   <data name="GamePage_FeatureLeftOut" xml:space="preserve">
-    <value>{reason, select, app {The add-on {name} needs a newer version of the app.} other {The add-on {name} does not fit this version of the game.}}</value>
+    <value>{reason, select, app {The add-on {name} needs a newer version of the app.} step {The add-on {name} could not be made on this computer.} stepLater {The add-on {name} could not be made this time. It can be turned on to try again.} other {The add-on {name} does not fit this version of the game.}}</value>
   </data>
   <data name="GamePage_InfoFeatures" xml:space="preserve">
     <value>Add-ons</value>
@@ -1823,7 +1845,24 @@
     <value>What do the statuses mean?</value>
   </data>
   <data name="GamePage_Step" xml:space="preserve">
-    <value>{step, select, Download {Downloading} Check {Checking} Remove {Removing the old version} Install {Installing} Restore {Restoring the originals} other {Working}}</value>
+    <value>{step, select, Download {Downloading} Check {Checking} Process {Making files} Remove {Removing the old version} Install {Installing} Restore {Restoring the originals} other {Working}}</value>
+  </data>
+  <data name="GamePage_StepProgress" xml:space="preserve">
+    <value>{hasTitle, select, true {{title}: file {number} of {count} ({file})} other {File {number} of {count} ({file})}}</value>
+    <comment>title is the author's name of the step, e.g. "Films with subtitles".</comment>
+  </data>
+  <data name="GamePage_StepText" xml:space="preserve">
+    <value>The files are made on this computer from the installed game, so it takes longer than copying. The game stays unchanged until all of them are ready, so it can be played meanwhile.</value>
+  </data>
+  <data name="GamePage_FilesReady" xml:space="preserve">
+    <value>Everything is ready. {kind, select, Install {Installing} Update {Updating} Repair {Repairing} other {The job}} starts once the game is closed.</value>
+  </data>
+  <data name="GamePage_StepFailure" xml:space="preserve">
+    <value>{problem, select, Blocked {The system did not allow the program that makes the file {file} to start. An antivirus or a policy of this computer may be the reason.} ResultDiffers {The file {file} came out different from the one the package's authors checked, so it did not reach the game.} OutOfMemory {There was not enough memory to make the file {file}.} TimedOut {Making the file {file} took too long and was stopped.} other {The file {file} could not be made.}} The game was left unchanged.</value>
+    <comment>file is a path in the game, e.g. Movies/intro.mp4.</comment>
+  </data>
+  <data name="GamePage_StepsKept" xml:space="preserve">
+    <value>The downloaded package and the finished files are kept for the next try.</value>
   </data>
   <data name="GamePage_Support" xml:space="preserve">
     <value>Support the team via {platform}</value>
@@ -1873,6 +1912,12 @@
   <data name="GamePage_UnavailableTitle" xml:space="preserve">
     <value>The project does not fit this version of the game</value>
   </data>
+  <data name="GamePage_StepsUnavailableTitle" xml:space="preserve">
+    <value>{update, select, true {The new version cannot be installed here} other {The project cannot be installed here}}</value>
+  </data>
+  <data name="GamePage_StepsUnavailable" xml:space="preserve">
+    <value>This package makes files with a tool that this system cannot isolate safely, so it cannot be installed. A newer version of the system helps.</value>
+  </data>
   <data name="GamePage_UninstallProject" xml:space="preserve">
     <value>Uninstall project</value>
   </data>
@@ -1884,6 +1929,10 @@
   </data>
   <data name="GamePage_UpdateText" xml:space="preserve">
     <value>The installed version is removed first, then the new one is installed. The game must not run meanwhile.</value>
+  </data>
+  <data name="GamePage_UpdateTextSteps" xml:space="preserve">
+    <value>First, at most {count, plural, one {# file is} other {# files are}} made on this computer (up to about {time}), and the game can be played meanwhile. Then the new version replaces the installed one, and the game must not run for that.</value>
+    <comment>In place of GamePage_UpdateText for an update that makes files.</comment>
   </data>
   <data name="GamePage_UpdateTitle" xml:space="preserve">
     <value>A new version of the project is out</value>
@@ -2474,6 +2523,9 @@
   <data name="Settings_DiskUsageUnknown" xml:space="preserve">
     <value>The space the app's data folder takes could not be measured.</value>
   </data>
+  <data name="Settings_UsageCustomSteps" xml:space="preserve">
+    <value>Files made for games</value>
+  </data>
   <data name="Settings_OpenDataFolder" xml:space="preserve">
     <value>Open the data folder</value>
   </data>
@@ -2490,7 +2542,7 @@
     <value>Clear the cache</value>
   </data>
   <data name="Settings_ClearCacheDescription" xml:space="preserve">
-    <value>Images, saved project pages and the packages that no installed project needs are deleted. The backups of original files stay.</value>
+    <value>Images, saved project pages, and the packages and made files that no installed project needs are deleted. The backups of original files stay.</value>
   </data>
   <data name="Settings_ClearCacheBusy" xml:space="preserve">
     <value>The cache can be cleared once no job is running.</value>

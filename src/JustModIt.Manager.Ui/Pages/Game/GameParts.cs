@@ -108,6 +108,12 @@ public sealed record NextStep(StepKind Kind, Tone Tone, Geometry Icon, string Ti
     /// <summary>The step points to the team's notes further down.</summary>
     public bool PointsToNotes { get; init; }
 
+    /// <summary>The step offers to save the logs as a diagnostic report.</summary>
+    public bool OffersReport { get; init; }
+
+    /// <summary>The stages of the job stand beside the title, as for every job under way and for one whose files wait for the game.</summary>
+    public bool ShowsStages { get => field || IsJob; init; }
+
     /// <summary>The files the step is about, unfolded under its text on request; null for none.</summary>
     public FileListView? Files { get; init; }
 
@@ -302,7 +308,6 @@ public sealed partial class FeaturePill : ObservableObject
         _turned = turned;
         Key = feature.Key;
         Name = feature.Name;
-        Description = feature.Description;
         IsRecommended = feature.IsDefault;
         Baseline = feature.IsOn;
         IsOn = feature.IsOn;
@@ -314,10 +319,15 @@ public sealed partial class FeaturePill : ObservableObject
 
     public string Name { get; }
 
-    /// <summary>Plain text, shown beside the pill under the pointer or the keyboard's focus; empty for none.</summary>
-    public string Description { get; }
+    /// <summary>
+    /// The add-on's description, with how long making its files takes or why it stays off, shown beside the pill under the pointer
+    /// or the keyboard's focus; empty for none.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTip))]
+    public partial string Tip { get; set; } = "";
 
-    public bool HasDescription => Description.Length > 0;
+    public bool HasTip => Tip.Length > 0;
 
     /// <summary>The member a group recommends, marked as such.</summary>
     public bool IsRecommended { get; }
@@ -335,7 +345,7 @@ public sealed partial class FeaturePill : ObservableObject
     [NotifyPropertyChangedFor(nameof(Icon))]
     public partial bool IsOn { get; set; }
 
-    /// <summary>False while the install went without the add-on on this game build, so it cannot be turned on here.</summary>
+    /// <summary>False while the add-on cannot be turned on here: the install went without it on this game build, or this computer cannot make its files.</summary>
     [ObservableProperty]
     public partial bool CanTurn { get; set; } = true;
 
@@ -447,7 +457,7 @@ public sealed partial class FeaturePanel(Guid? install, Guid project) : Observab
     /// </summary>
     /// <param name="features">The add-ons as the agent offers them.</param>
     /// <param name="variantCaption">The caption of the variants of a release from before add-ons; null for any other release.</param>
-    /// <param name="leftOut">The add-ons the install went without on this game build, by key.</param>
+    /// <param name="leftOut">The add-ons that cannot be turned on here, by key.</param>
     /// <param name="turned">Told when the player turns or chooses a pill.</param>
     public void Follow(IReadOnlyList<FeatureView> features, string? variantCaption, IReadOnlySet<string> leftOut, Action<FeaturePill> turned)
     {

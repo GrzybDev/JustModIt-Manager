@@ -75,6 +75,16 @@ public sealed class AutomationPolicyTests
     }
 
     [Fact]
+    public void Leaves_a_project_whose_files_this_system_cannot_make()
+    {
+        var release = Release(ReleaseTwo, 2, File(FileTwo) with { CustomSteps = new CustomStepsSummary(1, 60, 60) });
+
+        Decide(Game(release, cannotMakeFiles: true)).Reason.Should().Be(AutomationReason.CannotMakeFiles);
+        Decide(Game(release, Record(), cannotMakeFiles: true)).Reason.Should().Be(AutomationReason.UpToDate, "the installed release stays");
+        Decide(Game(release, Record())).Action.Should().Be(AutomationAction.Update);
+    }
+
+    [Fact]
     public void Does_nothing_before_the_first_run_setup_nor_for_hidden_games()
     {
         Decide(Game(One), Automatic with { OnboardingCompleted = false }).Reason.Should().Be(AutomationReason.OnboardingPending);
@@ -305,7 +315,7 @@ public sealed class AutomationPolicyTests
         AutomationPolicy.Decide(game, settings ?? Automatic, history ?? AutomationHistory.Empty, now ?? Now).Single();
 
     private static MyGame Game(Release? release, InstallRecord? record = null, AppSettings? settings = null, RepairReason? repair = null,
-        InstalledGame? installed = null, bool detected = true, bool backupsUnavailable = false)
+        InstalledGame? installed = null, bool detected = true, bool backupsUnavailable = false, bool cannotMakeFiles = false)
     {
         var input = new MyGamesInput
         {
@@ -317,6 +327,7 @@ public sealed class AutomationPolicyTests
                 ? ImmutableDictionary<Guid, RepairReason>.Empty.Add(record.Id, reason)
                 : ImmutableDictionary<Guid, RepairReason>.Empty,
             UnavailableBackups = record is not null && backupsUnavailable ? ImmutableHashSet.Create(record.Id) : ImmutableHashSet<Guid>.Empty,
+            CannotMakeFiles = cannotMakeFiles,
         };
         return MyGamesComposer.Compose(input).Single();
     }
