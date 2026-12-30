@@ -90,6 +90,49 @@
   <Style Selector="creator|ProjectPage.short ListBox.stepItems">
     <Setter Property="MaxHeight" Value="184" />
   </Style>
+  <!-- The preview of a film's subtitles beside the films; under them the still leaves its controls the room at its right. -->
+  <Style Selector="creator|FilmStepView Border#Preview">
+    <Setter Property="Grid.Column" Value="1" />
+    <Setter Property="Width" Value="340" />
+    <Setter Property="Margin" Value="16,0,0,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="creator|FilmStepView StackPanel#StillControls">
+    <Setter Property="Grid.Row" Value="2" />
+    <Setter Property="Grid.ColumnSpan" Value="2" />
+    <Setter Property="Margin" Value="0,12,0,0" />
+  </Style>
+  <Style Selector="creator|FilmStepView.narrow Border#Preview">
+    <Setter Property="Grid.Column" Value="0" />
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="Width" Value="NaN" />
+    <Setter Property="Margin" Value="0,16,0,0" />
+  </Style>
+  <Style Selector="creator|FilmStepView.narrow StackPanel#StillControls">
+    <Setter Property="Grid.Row" Value="1" />
+    <Setter Property="Grid.Column" Value="1" />
+    <Setter Property="Grid.ColumnSpan" Value="1" />
+    <Setter Property="Margin" Value="18,0,0,0" />
+  </Style>
+  <!-- The preview has the button beside its arrows, and the film's row tells how it stands. -->
+  <Style Selector="creator|FilmStepView Panel#Start">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Button.arrow">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="creator|FilmStepView TransitioningContentControl">
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="creator|FilmStepView TransitioningContentControl.drawing">
+    <Setter Property="Opacity" Value="0.3" />
+  </Style>
   <Style Selector="ScrollViewer.unmatched">
     <Setter Property="MaxHeight" Value="108" />
   </Style>

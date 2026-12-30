@@ -146,12 +146,17 @@ internal static class CreatorWording
         ]);
     }
 
+    /// <summary>Why FFmpeg did not do what it was asked for.</summary>
+    /// <param name="problem">How it ended.</param>
+    public static string FfmpegProblem(StepProblem problem) => problem == StepProblem.ModuleFailed ? Text.Format(Strings.Creator_FilmState, ("state", "Failed"))
+        : Text.Format(Strings.Creator_TrialProblem, ("problem", problem.ToString()), ("name", ""));
+
     /// <summary>Why a custom step gave no file, as sentences.</summary>
     /// <param name="failed">The failure.</param>
     /// <param name="file">The file it is about, as the author knows it.</param>
     public static string StepFailure(PackageBuildException failed, string file) => failed.Failure != BuildFailure.StepFailed
         ? Text.Format(Strings.Creator_BuildFailed, ("failure", failed.Failure.ToString()), ("files", failed.Paths.Count), ("file", file))
-        : failed is { Problem: StepProblem.ModuleFailed, Operation.Item.Modules.Count: 0 } ? Text.Format(Strings.Creator_FilmState, ("state", "Failed"))
+        : failed is { Problem: { } ended, Operation.Item.Modules.Count: 0 } ? FfmpegProblem(ended)
         : Text.Format(Strings.Creator_TrialProblem, ("problem", failed.Problem switch
             {
                 null => "NotWritten",

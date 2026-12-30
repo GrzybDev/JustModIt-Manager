@@ -41,8 +41,11 @@ public sealed partial class StepItemRow(int index) : ObservableObject
     public partial Geometry Icon { get; set; } = Icons.File;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Spoken), nameof(RemoveName))]
+    [NotifyPropertyChangedFor(nameof(Spoken), nameof(RemoveName), nameof(ShortName))]
     public partial string Name { get; set; } = "";
+
+    /// <summary>The name without a film's folders, for a place that has no room for them.</summary>
+    public string ShortName => CreatorWording.GameIndexName(Name);
 
     /// <summary>The files it takes, in a few words.</summary>
     [ObservableProperty]

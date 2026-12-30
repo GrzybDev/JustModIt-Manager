@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using JustModIt.Manager.Core.Collections;
-using JustModIt.Manager.Core.CustomSteps;
-using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Planning;
 
 namespace JustModIt.Manager.Creator.Films;
@@ -25,12 +23,8 @@ public sealed partial record SubtitleCheck(bool IsSubtitles, bool IsReadable, Va
     /// <param name="film">A film's item of a plan, which gives the files as the step takes them.</param>
     /// <param name="filter">What <see cref="FilmArguments.Subtitles"/> gives for them.</param>
     /// <param name="seconds">How long the film is.</param>
-    public static FilmRun RunFor(PlannedItem film, string filter, double seconds)
-    {
-        var run = FilmArguments.Run(["-filter_complex", $"color=size=64x36:rate=5:duration={seconds.ToString("0.###", CultureInfo.InvariantCulture)},{filter}", "-f", "null", "-"]);
-        return new FilmRun([.. film.Payloads.Select(file => new ModuleInput(file.ModulePath, file.File!.FullPath))],
-            StepArguments.Expand(run.ToModuleRun(run.Module), film.ModulePaths)[0]);
-    }
+    public static FilmRun RunFor(PlannedItem film, string filter, double seconds) =>
+        FilmRun.Over(film, ["-filter_complex", $"color=size=64x36:rate=5:duration={seconds.ToString("0.###", CultureInfo.InvariantCulture)},{filter}", "-f", "null", "-"]);
 
     /// <summary>Reads what the run told.</summary>
     /// <param name="result">What came of <see cref="RunFor"/>.</param>

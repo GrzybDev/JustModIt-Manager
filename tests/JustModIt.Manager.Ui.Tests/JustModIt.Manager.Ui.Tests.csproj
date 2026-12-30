@@ -25,10 +25,13 @@
     <Compile Include="..\JustModIt.Manager.Core.Tests\TestSupport\HangingFileSystem.cs" Link="TestSupport\HangingFileSystem.cs" />
     <Compile Include="..\JustModIt.Manager.Core.Tests\TestSupport\TestPaths.cs" Link="TestSupport\TestPaths.cs" />
     <Compile Include="..\JustModIt.Manager.Creator.Tests\TestSupport\FakeFfmpeg.cs" Link="TestSupport\FakeFfmpeg.cs" />
+    <Compile Include="..\JustModIt.Manager.Host.Tests\TestSupport\ComposedAgent.cs" Link="TestSupport\ComposedAgent.cs" />
+    <Compile Include="..\JustModIt.Manager.Host.Tests\TestSupport\Session.cs" Link="TestSupport\Session.cs" />
+    <Compile Include="..\JustModIt.Manager.Host.Tests\TestSupport\TestSite.cs" Link="TestSupport\TestSite.cs" />
     <Using Include="JustModIt.Manager.Tests" />
   </ItemGroup>
 
-  <!-- The host composes the sandbox in which the opt-in tests make files with the real FFmpeg. -->
+  <!-- The host composes the sandbox and the agent with which the opt-in tests make and install films with the real FFmpeg. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\JustModIt.Manager.Host\JustModIt.Manager.Host.csproj" />
     <ProjectReference Include="..\..\src\JustModIt.Manager.Ui\JustModIt.Manager.Ui.csproj" />

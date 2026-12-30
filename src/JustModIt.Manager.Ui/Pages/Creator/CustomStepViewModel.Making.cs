@@ -24,7 +24,7 @@ public abstract partial class CustomStepViewModel
 
     /// <summary>Files are being made, which freezes the step until it ends or is stopped.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanEdit), nameof(TellsOfMaking))]
     public partial bool IsMaking { get; private set; }
 
     partial void OnIsMakingChanged(bool value) => Page.ShowBar();
@@ -44,7 +44,10 @@ public abstract partial class CustomStepViewModel
     [ObservableProperty]
     public partial bool CanMake { get; private set; }
 
-    /// <summary>What is being made and how far it is, in percent.</summary>
+    /// <summary>What is being made, while the page shows another film; one of several sets of files is always named.</summary>
+    public string MakingName => IsMaking && Items.Count > 1 && (IsOwn || _made != _chosen) ? Items[_made].ShortName : "";
+
+    /// <summary>How far the making is, in percent.</summary>
     [ObservableProperty]
     public partial string MakingText { get; private set; } = "";
 
@@ -60,13 +63,16 @@ public abstract partial class CustomStepViewModel
 
     /// <summary>Why the chosen result could not be made; empty while nothing went wrong.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsLog))]
+    [NotifyPropertyChangedFor(nameof(ShowsLog), nameof(TellsOfMaking))]
     public partial string MakingProblem { get; private set; } = "";
 
     /// <summary>What the modules wrote the last time; null for nothing.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsLog))]
+    [NotifyPropertyChangedFor(nameof(ShowsLog), nameof(TellsOfMaking))]
     public partial StepLogView? Log { get; private set; }
+
+    /// <summary>The chosen result is being made, or its last making left something to tell.</summary>
+    public bool TellsOfMaking => IsMaking || MakingProblem.Length > 0 || Log is not null;
 
     /// <summary>The log stands by itself, since no problem holds it.</summary>
     public bool ShowsLog => Log is not null && MakingProblem.Length == 0;
@@ -176,13 +182,13 @@ public abstract partial class CustomStepViewModel
         Progress = percent;
         MakingText = GameWording.Join(
         [
-            Items.Count > 1 ? Items[_made].Name : "",
             Text.Format(Strings.Creator_FilmState, ("state", "Making"), ("percent", Formats.Percent(percent))),
             progress is { Count: > 1 } ? Text.Format(Strings.Creator_FileOf, ("number", progress.Number), ("count", progress.Count))
                 : IsOwn ? Text.Format(Strings.Creator_TrialRun, ("second", percent >= 50 ? "true" : "false")) : "",
         ]);
         TimeLeft = GameWording.TimeLeft(progress?.Left);
         Items[_made].State = StateOf(_made);
+        OnPropertyChanged(nameof(MakingName));
     }
 
     /// <summary>Follows what keeps the version's game from being used, such as a test package installed on it.</summary>
@@ -195,6 +201,7 @@ public abstract partial class CustomStepViewModel
         Outcome = made is null ? StateOf(_chosen) : new LineContent(Icons.Check, Tone.Success, Tell(made));
         (MakingProblem, Log) = (ended?.Problem ?? "", ended?.Log);
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(MakingName));
     }
 
     /// <summary>What made a result here; null while it is still to be made.</summary>

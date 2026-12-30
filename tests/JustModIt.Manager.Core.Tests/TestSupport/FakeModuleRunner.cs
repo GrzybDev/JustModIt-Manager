@@ -45,6 +45,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>Gives what a run with these arguments writes over these files in the tool's place; null leaves it to the tool.</summary>
     public Func<IReadOnlyList<string>, IReadOnlyDictionary<string, string>, string?>? OnRun { get; set; }
 
+    /// <summary>Gives what a job writes into its first output in place of a text, such as a picture; null leaves it to the tool.</summary>
+    public Func<ModuleJob, byte[]?>? OnOutput { get; set; }
+
     /// <summary>Tells what a file is as a module; null takes every file for one the sandbox runs.</summary>
     public Func<string, ModuleInfo>? OnInspect { get; set; }
 
@@ -76,6 +79,10 @@ internal sealed class FakeModuleRunner : IModuleRunner
             {
                 files = Run(job.Stages.Select(stage => stage.Runs), files);
                 job.Outputs.ToList().ForEach(output => File.WriteAllText(output.HostPath, files.GetValueOrDefault(output.ModulePath)));
+                if (OnOutput?.Invoke(job) is { } bytes)
+                {
+                    await File.WriteAllBytesAsync(job.Outputs[0].HostPath, bytes, cancellationToken);
+                }
             }
 
             if (progress is not null)

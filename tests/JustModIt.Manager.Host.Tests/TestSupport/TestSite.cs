@@ -78,7 +78,7 @@ internal sealed class TestSite(GameKey game, string module) : HttpMessageHandler
                         {
                             new
                             {
-                                uuid = _release.File, name = "Lantern Isle", requires_manager = true, status = "ready", download_filename = "package" + ProductConfiguration.PackageExtension,
+                                uuid = _release.File, name = "Lantern Isle", requires_manager = true, status = "ready", download_filename = "package" + Path.GetExtension(_release.Package),
                                 size = new FileInfo(_release.Package).Length,
                             },
                         },

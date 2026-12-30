@@ -1,5 +1,7 @@
 using System.Text;
 using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Core.Packages;
+using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Steps;
 
 namespace JustModIt.Manager.Creator.Films;
@@ -11,6 +13,16 @@ public sealed record FilmRun(IReadOnlyList<ModuleInput> Inputs, IReadOnlyList<st
 {
     /// <summary>Where the run writes its answer.</summary>
     public const string OutputPath = "/out/answer";
+
+    /// <summary>A question about the author's files of a film.</summary>
+    /// <param name="film">The film's item of a plan, which gives the files as the step takes them.</param>
+    /// <param name="arguments">FFmpeg's arguments, with the variables of those files.</param>
+    /// <param name="inputs">Other files it takes.</param>
+    internal static FilmRun Over(PlannedItem film, IEnumerable<string> arguments, params ReadOnlySpan<ModuleInput> inputs)
+    {
+        var run = FilmArguments.Run(arguments);
+        return new FilmRun([.. inputs, .. film.Payloads.Select(file => new ModuleInput(file.ModulePath, file.File!.FullPath))], StepArguments.Expand(run.ToModuleRun(run.Module), film.ModulePaths)[0]);
+    }
 }
 
 /// <summary>What came of a question.</summary>

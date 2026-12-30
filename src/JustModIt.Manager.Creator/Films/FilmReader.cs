@@ -122,6 +122,12 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
         return problem;
     }
 
+    /// <summary>Draws a picture of a film with its subtitles.</summary>
+    /// <param name="still">The picture.</param>
+    /// <param name="cancellationToken">Ends FFmpeg at once.</param>
+    /// <returns>The picture as a PNG, or why there is none.</returns>
+    public async Task<FilmRunResult> DrawAsync(FilmStill still, CancellationToken cancellationToken) => (await runs.RunAsync([still.Run()], cancellationToken).ConfigureAwait(false))[0];
+
     private void TellUnreadable(FileReference film)
     {
         var start = new byte[4];

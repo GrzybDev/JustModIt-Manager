@@ -61,6 +61,7 @@ public sealed partial class FilmStepViewModel
     internal override void ShowBlock()
     {
         base.ShowBlock();
+        ShowPreview();
         _ = LookAsync();
     }
 
@@ -250,7 +251,7 @@ public sealed partial class FilmStepViewModel
             {
                 if (await Page.Creator.Films!.AskAsync(checks, unread, () => answers.Report(true), _asking.Token).ConfigureAwait(true) is { } failed)
                 {
-                    FfmpegProblem = Text.Format(Strings.Creator_TrialProblem, ("problem", failed.ToString()), ("name", ""));
+                    FfmpegProblem = CreatorWording.FfmpegProblem(failed);
                 }
             }).ConfigureAwait(true);
         }

@@ -80,6 +80,9 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
 
     public bool ShowsFiles => HasFiles && WritesArguments;
 
+    /// <summary>Making the chosen result has a card of its own at the page's end.</summary>
+    public virtual bool ShowsMaking => HasFiles;
+
     /// <summary>The page lists the step's results; one set of files needs no list.</summary>
     public abstract bool ShowsItems { get; }
 
@@ -141,6 +144,7 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(HasFiles));
         OnPropertyChanged(nameof(WritesArguments));
         OnPropertyChanged(nameof(ShowsFiles));
+        OnPropertyChanged(nameof(ShowsMaking));
     }
 
     // The look at the sandbox starts a program, so the page may be there before it ends.

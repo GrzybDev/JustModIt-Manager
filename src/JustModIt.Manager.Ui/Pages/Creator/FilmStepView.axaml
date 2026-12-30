@@ -94,51 +94,100 @@
       </StackPanel>
     </Border>
 
-    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding !IsEmptyPreset}">
-      <StackPanel>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,12,14,12">
-          <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
-            <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Films}" />
-            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding MatchedText}" />
-          </WrapPanel>
-          <Button x:Name="AddItem" Grid.Column="1" Classes="link" FontSize="13" VerticalAlignment="Center" Content="{Binding AddItemText}"
-                  Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
-        </Grid>
-        <creator:StepItemList />
-        <ScrollViewer Classes="unmatched" IsVisible="{Binding !!Unmatched.Count}">
-          <ItemsControl ItemsSource="{Binding Unmatched}" IsEnabled="{Binding CanEdit}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <VirtualizingStackPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="creator:UnmatchedFile">
-                <Border Classes="stepFile">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <ui:Icon Data="{x:Static theme:Icons.Info}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Foreground="{StaticResource InfoTextBrush}" />
-                    <TextBlock Grid.Column="1" Classes="caption" LineHeight="20" Text="{Binding Text}" />
-                    <Button Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{Binding ActionText}" AutomationProperties.HelpText="{Binding Text}"
-                            CommandParameter="{Binding}" Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).ChooseFilmCommand}" />
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-        <Border x:Name="FontsRow" Classes="stepFile" IsVisible="{Binding FontsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-            <ui:Icon Data="{x:Static theme:Icons.Baseline}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" />
-            <StackPanel Grid.Column="1" Spacing="1">
-              <TextBlock Classes="rowText" LineHeight="20" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding FontsText}" />
-              <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_FilmFontNote}" />
-            </StackPanel>
-            <Button x:Name="ChangeFonts" Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{x:Static loc:Strings.Creator_ChangeOutput}"
-                    AutomationProperties.Name="{x:Static loc:Strings.Creator_ChooseFonts}" Command="{Binding ChooseFontsCommand}" IsEnabled="{Binding CanEdit}" />
+    <!-- The films, and beside them, or under them in a narrow window, how the subtitles look on the chosen one. -->
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding !IsEmptyPreset}">
+      <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" VerticalAlignment="Top">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,12,14,12">
+            <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
+              <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Films}" />
+              <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding MatchedText}" />
+            </WrapPanel>
+            <Button x:Name="AddItem" Grid.Column="1" Classes="link" FontSize="13" VerticalAlignment="Center" Content="{Binding AddItemText}"
+                    Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
           </Grid>
-        </Border>
-      </StackPanel>
-    </Border>
+          <creator:StepItemList />
+          <ScrollViewer Classes="unmatched" IsVisible="{Binding !!Unmatched.Count}">
+            <ItemsControl ItemsSource="{Binding Unmatched}" IsEnabled="{Binding CanEdit}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="creator:UnmatchedFile">
+                  <Border Classes="stepFile">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                      <ui:Icon Data="{x:Static theme:Icons.Info}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Foreground="{StaticResource InfoTextBrush}" />
+                      <TextBlock Grid.Column="1" Classes="caption" LineHeight="20" Text="{Binding Text}" />
+                      <Button Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{Binding ActionText}" AutomationProperties.HelpText="{Binding Text}"
+                              CommandParameter="{Binding}" Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).ChooseFilmCommand}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <Border x:Name="FontsRow" Classes="stepFile" IsVisible="{Binding FontsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <ui:Icon Data="{x:Static theme:Icons.Baseline}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" />
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Classes="rowText" LineHeight="20" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding FontsText}" />
+                <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_FilmFontNote}" />
+              </StackPanel>
+              <Button x:Name="ChangeFonts" Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{x:Static loc:Strings.Creator_ChangeOutput}"
+                      AutomationProperties.Name="{x:Static loc:Strings.Creator_ChooseFonts}" Command="{Binding ChooseFontsCommand}" IsEnabled="{Binding CanEdit}" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+      <Border x:Name="Preview" Classes="creatorCard" Padding="18,14,18,16" IsVisible="{Binding HasPreview}">
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+          <WrapPanel Grid.ColumnSpan="2" ItemSpacing="10" Margin="0,0,0,10">
+            <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Preview}" />
+            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding Chosen.ShortName, FallbackValue=''}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Chosen.Name, FallbackValue={x:Null}}" />
+          </WrapPanel>
+          <Border x:Name="StillFrame" Grid.Row="1" Width="302" Height="170" CornerRadius="10" ClipToBounds="True" VerticalAlignment="Top" Background="{StaticResource SurfaceSunkenBrush}">
+            <Panel>
+              <ui:Icon Data="{x:Static theme:Icons.Film}" Width="26" Height="26" Foreground="{StaticResource TextMutedBrush}" IsVisible="{Binding !IsDrawing}" />
+              <TransitioningContentControl Content="{Binding Still}" Classes.drawing="{Binding IsDrawing}">
+                <TransitioningContentControl.PageTransition>
+                  <theme:PageTransition Offset="0" />
+                </TransitioningContentControl.PageTransition>
+                <TransitioningContentControl.ContentTemplate>
+                  <DataTemplate x:DataType="Bitmap">
+                    <Image Source="{Binding}" Stretch="Uniform" AutomationProperties.Name="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).StillName}" />
+                  </DataTemplate>
+                </TransitioningContentControl.ContentTemplate>
+              </TransitioningContentControl>
+              <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsDrawing}">
+                <ui:Icon Classes="spin" Data="{x:Static theme:Icons.LoaderCircle}" Width="16" Height="16" />
+                <TextBlock Classes="rowText" Text="{x:Static loc:Strings.Creator_StillMaking}" />
+              </StackPanel>
+            </Panel>
+          </Border>
+          <StackPanel x:Name="StillControls" Spacing="12">
+            <WrapPanel ItemSpacing="10" LineSpacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding StillName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <Button x:Name="PreviousLine" Classes="outline arrow" ToolTip.Tip="{x:Static loc:Strings.Creator_PreviousLine}" AutomationProperties.Name="{x:Static loc:Strings.Creator_PreviousLine}" Command="{Binding PreviousLineCommand}">
+                  <ui:Icon Data="{x:Static theme:Icons.ChevronLeft}" Width="16" Height="16" />
+                </Button>
+                <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding StillName}" />
+                <Button x:Name="NextLine" Classes="outline arrow" ToolTip.Tip="{x:Static loc:Strings.Creator_NextLine}" AutomationProperties.Name="{x:Static loc:Strings.Creator_NextLine}" Command="{Binding NextLineCommand}">
+                  <ui:Icon Data="{x:Static theme:Icons.ChevronRight}" Width="16" Height="16" />
+                </Button>
+              </StackPanel>
+              <Button Classes="outline headerAction" Content="{Binding MakeText}" IsEnabled="{Binding CanMake}" IsVisible="{Binding !IsMaking}" ToolTip.Tip="{Binding MakeHint}"
+                      ui:ToolTipAssist.ShowOnFocus="True" AutomationProperties.HelpText="{Binding MakeHint}" Command="{Binding MakeCommand}" />
+            </WrapPanel>
+            <ui:Callout x:Name="StillFailure" Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}" Message="{Binding StillProblem}"
+                        Content="{Binding StillLog}" ContentTemplate="{StaticResource StepLog}" theme:Motion.Enter="True"
+                        IsVisible="{Binding StillProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <creator:StepMaking IsVisible="{Binding TellsOfMaking}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
 
     <!-- What the preset runs, to read. -->
     <Border x:Name="PresetArguments" Classes="creatorCard" Padding="20,12,14,12" IsVisible="{Binding HasPreset}">

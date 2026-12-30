@@ -3906,6 +3906,21 @@
   <data name="Creator_FilmFontNote" xml:space="preserve">
     <value>The font files go into the package, so their licence has to allow it.</value>
   </data>
+  <data name="Creator_Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Creator_StillName" xml:space="preserve">
+    <value>Picture at {time}</value>
+  </data>
+  <data name="Creator_StillMaking" xml:space="preserve">
+    <value>Making the picture</value>
+  </data>
+  <data name="Creator_PreviousLine" xml:space="preserve">
+    <value>Previous subtitle</value>
+  </data>
+  <data name="Creator_NextLine" xml:space="preserve">
+    <value>Next subtitle</value>
+  </data>
   <data name="Creator_ChooseFilmFile" xml:space="preserve">
     <value>Choose subtitles…</value>
   </data>

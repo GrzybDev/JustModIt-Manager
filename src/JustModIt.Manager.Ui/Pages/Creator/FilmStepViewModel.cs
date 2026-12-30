@@ -100,6 +100,8 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
 
     public override bool WritesArguments => !HasPreset;
 
+    public override bool ShowsMaking => HasFiles && !HasPreview;
+
     public override bool ShowsItems => true;
 
     public override string ItemsName => Strings.Creator_Films;
@@ -162,6 +164,7 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
         ShowFonts();
         ShowMatch();
         OnPropertyChanged(nameof(IsEmptyPreset));
+        ShowPreview();
         _ = LookAsync();
     }
 

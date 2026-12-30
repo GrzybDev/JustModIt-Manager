@@ -3888,6 +3888,21 @@
   <data name="Creator_FilmFontNote" xml:space="preserve">
     <value>Pliki czcionek trafiają do paczki, więc ich licencja musi na to pozwalać.</value>
   </data>
+  <data name="Creator_Preview" xml:space="preserve">
+    <value>Podgląd</value>
+  </data>
+  <data name="Creator_StillName" xml:space="preserve">
+    <value>Klatka z {time}</value>
+  </data>
+  <data name="Creator_StillMaking" xml:space="preserve">
+    <value>Przygotowywanie klatki</value>
+  </data>
+  <data name="Creator_PreviousLine" xml:space="preserve">
+    <value>Poprzedni napis</value>
+  </data>
+  <data name="Creator_NextLine" xml:space="preserve">
+    <value>Następny napis</value>
+  </data>
   <data name="Creator_ChooseFilmFile" xml:space="preserve">
     <value>Wybierz napisy…</value>
   </data>

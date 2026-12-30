@@ -1,9 +1,12 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
@@ -12,13 +15,19 @@ using JustModIt.Manager.Core.Jobs;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Films;
+using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Creator.Tests.TestSupport;
+using JustModIt.Manager.Host;
+using JustModIt.Manager.Host.Tests.TestSupport;
 using JustModIt.Manager.Localization;
+using JustModIt.Manager.Platform.Windows;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Protocol.Views;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Pages.Creator;
 using JustModIt.Manager.Ui.Tests.TestSupport;
+using Microsoft.Extensions.Logging.Abstractions;
+using SkiaSharp;
 
 namespace JustModIt.Manager.Ui.Tests;
 
@@ -94,6 +103,7 @@ public sealed partial class CreatorStepTests
         step.CanMake.Should().BeTrue();
         ui.Push(TestStates.Idle(creatorMode: true) with { Version = 100, Games = [_work.LanternWithTestInstall(Guid.NewGuid())] });
         await UiHarness.WaitUntilAsync(() => !step.CanMake);
+        step.StillName.Should().BeEmpty("the game holds the package's film now");
         await ui.RenderAsync("k2-test-installed", 1200);
     }
 
@@ -170,11 +180,18 @@ public sealed partial class CreatorStepTests
         var hold = Hold();
         step.Chosen = step.Items[8];
         await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => _runner.Report is not null);
+        ui.Clock.Advance(TimeSpan.FromMinutes(1));
+        _runner.Report!(0.3);
+        await UiHarness.WaitUntilAsync(() => step.TimeLeft.Length > 0);
+        step.MakingName.Should().BeEmpty("the page shows the film");
+        await ui.RenderBothAsync("k2-making-with-preview", () => ui.Find<Border>("Preview").BringIntoView());
         step.Chosen = step.Items[0];
         UiHarness.Settle();
+        step.MakingName.Should().StartWith("i_the_ending");
         step.IsMaking.Should().BeTrue("the author may look at another film meanwhile");
         string[] asked = [.. ui.Pickers.Asked];
-        step.Items[8].State.Label.Should().Be("Przetwarzanie 0%");
+        step.Items[8].State.Label.Should().Be("Przetwarzanie 30%");
         ui.Find<Button>("EditArguments").IsEffectivelyEnabled.Should().BeFalse();
         ui.Click(ui.Find<ListBox>("ItemList"));
         ui.Press(Key.Delete);
@@ -183,7 +200,7 @@ public sealed partial class CreatorStepTests
         step.Chosen = step.Items[0];
         UiHarness.Settle();
         await ui.RenderAsync("k2-states-making", 1300);
-        ui.Click(ui.Find<Button>("StopMaking"));
+        ui.Click(ui.Button(Strings.Creator_Stop));
         await UiHarness.WaitUntilAsync(() => !step.IsMaking);
         hold.SetResult();
         step.Items[8].State.Label.Should().Be("przerwano");
@@ -200,8 +217,9 @@ public sealed partial class CreatorStepTests
         ItemsOf(page)[6].Runs.Should().ContainSingle().Which.Segments.Should().BeNull("Enter does what the row's link says");
         _work.Author("subs/title.srt", "1\n00:00:01,000 --> 00:00:02,000\nLogo\n");
         page.OnWindowActivated();
-        ui.Find<ListBox>("ItemList").ScrollIntoView(9);
         await UiHarness.WaitUntilAsync(() => step.Unmatched.Count == 1);
+        step.Chosen = step.Items[9];
+        UiHarness.Settle();
         ui.Pickers.File = Author("subs/title.srt");
         // Films that are read while the author holds the button show the rows anew, which must not take the press away.
         var choose = ui.Button("Wybierz napisy…");
@@ -379,7 +397,257 @@ public sealed partial class CreatorStepTests
         await UiHarness.WaitUntilAsync(() => step.Items.All(row => !row.HasProblem) && !step.IsReading && step.CanMake);
     }
 
-    public static string Ass(string text) => $"[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:01.00,0:00:05.00,Default,{text}\nDialogue: 0,0:00:42.00,0:00:46.50,Default,Wyspy pamiętają każdego, kto odpłynął.\n";
+    [AvaloniaFact]
+    public async Task All_that_a_step_s_page_runs_ends_with_the_page()
+    {
+        AddFilms("intro");
+        await AddFontAsync();
+        List<string> started = [], ended = [];
+        var held = "framemd5";
+        _runner.OnJob = async (job, token) =>
+        {
+            var run = job.Stages[0].Runs[0];
+            if (held != "libx264" ? run.Contains(held) : job.Stages.Count > 1)
+            {
+                started.Add(held);
+                await Task.Delay(Timeout.Infinite, token).ContinueWith(_ => ended.Add(held), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+                token.ThrowIfCancellationRequested();
+            }
+
+            return null;
+        };
+        using var ui = await OpenWithFfmpegAsync();
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+
+        await AddFfmpegAsync(ui);
+        await UiHarness.WaitUntilAsync(() => started.Count == 1);
+        ui.Press(Key.Escape);
+        await UiHarness.WaitUntilAsync(() => ended.Count == 1);
+        held = "image2";
+        await OpenAsync(ui, 1);
+        await UiHarness.WaitUntilAsync(() =>
+        {
+            ui.Clock.Advance(TimeSpan.FromSeconds(0.1));
+            return started.Count == 2;
+        });
+        ui.Press(Key.Escape);
+        await UiHarness.WaitUntilAsync(() => ended.Count == 2);
+        held = "libx264";
+        var step = await OpenAsync(ui, 1);
+        ui.Shell.Toasts.Items.ToList().ForEach(ui.Shell.Toasts.Dismiss);
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => started.Count == 3);
+        ui.Press(Key.Escape);
+        await UiHarness.WaitUntilAsync(() => ended.Count == 3);
+        ui.Shell.Toasts.Items.Should().ContainSingle().Which.Title.Should().Be("Przerwano przetwarzanie pliku intro.mp4");
+
+        // The page closes while the change before the making is still being planned.
+        step = await OpenAsync(ui, 1);
+        await UiHarness.WaitUntilAsync(() => step.CanMake);
+        step.Title = "Filmy z napisami";
+        var making = step.MakeCommand.ExecuteAsync(null);
+        page.CloseStep();
+        await making;
+        started.Should().HaveCount(3);
+        await OpenAsync(ui, 1);
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => started.Count == 4);
+        await page.CloseAsync();
+        await UiHarness.WaitUntilAsync(() => ended.Count == 4);
+    }
+
+    [AvaloniaFact]
+    public async Task A_still_of_the_chosen_film_follows_the_subtitles_and_only_the_newest_change_is_drawn()
+    {
+        AddFilms("intro", "credits");
+        await AddFontAsync();
+        using var ui = await OpenWithFfmpegAsync();
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+        var step = await AddFfmpegAsync(ui);
+        await UiHarness.WaitUntilAsync(() => !step.IsReading && step.StillName.Length > 0);
+        List<string> drawn = [];
+        TaskCompletionSource? hold = new();
+        _runner.OnJob = async (job, token) =>
+        {
+            if (TimeOf(job) is { } time)
+            {
+                drawn.Add(time);
+                await (hold?.Task.WaitAsync(token) ?? Task.CompletedTask);
+            }
+
+            return null;
+        };
+        (step.StillName, step.PreviousLineCommand.CanExecute(null), step.NextLineCommand.CanExecute(null)).Should().Be(("Klatka z 0:03", false, true));
+
+        await DrawAsync(() => drawn.Count == 1);
+        await ui.RenderBothAsync("k2-still-drawing", () => ui.Find<Border>("Preview").BringIntoView());
+        ui.Click(ui.Find<Button>("NextLine"));
+        step.StillName.Should().Be("Klatka z 0:13");
+        hold.SetResult();
+        await DrawAsync(() => step.Still is not null);
+        drawn.Should().Equal("3", "13.25");
+        step.Still!.PixelSize.Should().Be(new PixelSize(840, 472));
+        step.Title = "Filmy z napisami";
+        await UiHarness.WaitUntilAsync(() => !page.Session!.IsPlanning);
+        step.IsDrawing.Should().BeFalse("the step's name changes no picture");
+        ui.Unnamed().Should().BeEmpty();
+        await ui.RenderBothAsync("k2-still", () => ui.Find<CustomStepView>().Single().BringIntoView());
+        await ui.RenderAsync("k2-still-whole", 1200);
+        (ui.Window.Width, ui.Window.Height) = (960, 600);
+        UiHarness.Settle();
+        ui.Find<Border>("Preview").BringIntoView();
+        await ui.RenderAsync("k2-still-under-960");
+        (ui.Window.Width, ui.Window.Height) = (1280, 800);
+
+        // Two films passed over in a moment draw one still.
+        step.Chosen = step.Items[1];
+        ui.Clock.Advance(TimeSpan.FromSeconds(0.3));
+        step.Chosen = step.Items[0];
+        _runner.OnLog = _ => "[in#0] moov atom not found\nError opening input: Invalid data";
+        _runner.OnJob = (job, _) => Task.FromResult<StepProblem?>(TimeOf(job) is null ? null : StepProblem.ModuleFailed);
+        await DrawAsync(() => step.StillProblem.Length > 0);
+        (step.StillProblem, step.StillLog!.Text).Should().Be(("FFmpeg przerwał pracę", "[in#0] moov atom not found\nError opening input: Invalid data"));
+        step.StillLog.ToggleCommand.Execute(null);
+        await ui.RenderAsync("k2-still-failed", 1200);
+
+        async Task DrawAsync(Func<bool> isThere) => await UiHarness.WaitUntilAsync(() =>
+        {
+            ui.Clock.Advance(TimeSpan.FromSeconds(0.1));
+            return isThere();
+        });
+
+        static string? TimeOf(ModuleJob job) => job.Stages[0].Runs[0] is var run && run.Contains("image2") ? run[run.ToList().IndexOf("-ss") + 1] : null;
+    }
+
+    [AvaloniaFact]
+    public async Task The_real_ffmpeg_draws_subtitles_into_a_still_and_the_films_of_a_build_and_runs_a_pasted_command()
+    {
+        var module = Environment.GetEnvironmentVariable("MANAGER_FFMPEG_MODULE") ?? "";
+        Assert.SkipWhen(module.Length == 0, "MANAGER_FFMPEG_MODULE does not name the FFmpeg module.");
+        var app = HostEnvironment.Create(new ProductSettings
+        {
+            ProductName = "Example App", AppId = "ExampleApp", VendorId = "ExampleVendor", AppSlug = "example-app", DesktopId = "org.example.ExampleApp", PackageExtension = ".examplemod",
+            CreatorProjectExtension = ".exampleproj", ApiUrl = "https://api.example.com/", ModulesUrl = "https://modules.example.com/", IsDevelopmentBuild = true, DevelopmentName = "UiTests",
+        }, new InstallLocation(Environment.ProcessPath!, AppContext.BaseDirectory, IsInstalled: false));
+        var runner = AgentPlatform.StepRunner(app.Identity, NullLoggerFactory.Instance)!;
+        Assert.SkipUnless(runner.IsAvailable, "This system lacks the sandbox.");
+        var films = new FilmRuns(runner, (_, _) => Task.FromResult(module), Path.Combine(_work.Root, "films"));
+        _work.Game("Movies/intro.mp4", "");
+        await File.WriteAllBytesAsync(Game("Movies/intro.mp4"), (await AskAsync(new FilmRun([],
+        [
+            .. FilmArguments.Common, "-filter_complex", "color=0x24405A:size=640x360:rate=25:duration=12[picture];sine=duration=12[sound]", "-map", "[picture]", "-map", "[sound]",
+            "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", "-f", "mp4", FilmRun.OutputPath,
+        ]))).Output, TestContext.Current.CancellationToken);
+        _work.Author("subs/intro_pl.srt", "1\n00:00:00,500 --> 00:00:03,500\nZażółć gęślą jaźń\n\n2\n00:00:09,000 --> 00:00:11,500\nWyspy pamiętają każdego\n");
+        await AddFontAsync();
+        using var ui = await _work.OpenAsync(steps: runner);
+        ui.Agent.Answer = request => request is PrepareModule ? new ModulePrepared(module) : _work.Answer(request);
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+        var step = await AddFfmpegAsync(ui);
+
+        var first = await LettersAsync("0:02");
+        step.FontProblems.Should().BeEmpty();
+        ui.Click(ui.Find<Button>("NextLine"));
+        var second = await LettersAsync("0:10");
+        first.Should().BeGreaterThan(500, "the plain picture has no white of its own").And.BeLessThan(second, "the second subtitle is longer");
+        await ui.RenderAsync("k2-real-still", 1200);
+
+        await BuildAsync("1.0");
+        await using var package = await ZipFile.OpenReadAsync(page.Build.First!.Path, TestContext.Current.CancellationToken);
+        package.Entries.Select(entry => entry.FullName).Should().BeEquivalentTo("files/steps/fonts/Inter-Regular.ttf", "files/steps/parts-1.txt", "files/steps/subs/intro_pl.srt", "manifest.json");
+        using var manifest = await JsonDocument.ParseAsync(await package.GetEntry("manifest.json")!.OpenAsync(TestContext.Current.CancellationToken), default, TestContext.Current.CancellationToken);
+        var sha256 = page.Record!.Steps!.Single().Outputs.Single().Value.Sha256;
+        manifest.RootElement.ToString().Should().Contain(sha256);
+        var made = Directory.EnumerateFiles(page.Creator.Services.Context.CustomStepsDirectory, sha256, SearchOption.AllDirectories).Single();
+        FilmFacts.Read(await AskAsync(FilmFacts.RunFor(made)))!.Frames.Times.Should().HaveCount(300, "twelve seconds at 25 frames each");
+        await PlayAsync(page.Build.First.Path);
+
+        ui.Click(Pill(ui, "Własne argumenty"));
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 4);
+        step.Arguments.Should().StartWith("-i {in:video} -map 0:v:0 ", "the preset's arguments are where the author starts");
+        step.Arguments = "ffmpeg -i {in:video} -vf \"subtitles={pkg:subtitles}:fontsdir={pkg:fonts}:force_style='FontName=Inter'\" -c:v libx264 -preset veryfast -c:a copy {out:video}";
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking, () => step.MakingText, TimeSpan.FromMinutes(5));
+        step.MakingProblem.Should().BeEmpty(step.Log?.Text);
+        await ui.RenderAsync("k2-real-film", 1500);
+        await BuildAsync("1.1");
+        await PlayAsync(page.Build.First!.Path);
+
+        // The first line is in Windows-1250, which the arguments do not say; FFmpeg leaves it out and ends well thanks to the last one.
+        await File.WriteAllBytesAsync(Author("subs/intro_pl.srt"), [.. "1\n00:00:00,500 --> 00:00:03,500\nWi"u8, 0xEA, .. "cej\n\n2\n00:00:09,000 --> 00:00:11,500\nTak\n"u8], TestContext.Current.CancellationToken);
+        await page.CheckAsync(anyway: true);
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking, () => step.MakingText, TimeSpan.FromMinutes(5));
+        step.MakingProblem.Should().StartWith("Nie można odczytać części napisów filmu intro.mp4", step.Log?.Text);
+        if (OperatingSystem.IsWindows())
+        {
+            AppContainerSandbox.DeleteProfile(app.Identity.InstanceName);
+        }
+
+        async Task BuildAsync(string version)
+        {
+            await page.ReleaseAsAsync(version);
+            await UiHarness.WaitUntilAsync(() => page.CanBuild);
+            ui.Click(ui.Find<Button>("BuildButton"));
+            await UiHarness.WaitUntilAsync(() => page.Build.IsBuilt || page.Build.HasProblem, () => page.Build.Stage, TimeSpan.FromMinutes(5));
+            page.Build.ProblemText.Should().BeEmpty(page.Build.StepFailure?.Text);
+        }
+
+        async Task<FilmRunResult> AskAsync(FilmRun run)
+        {
+            var answer = (await films.RunAsync([run], TestContext.Current.CancellationToken))[0];
+            answer.Problem.Should().BeNull(answer.Log);
+            return answer;
+        }
+
+        // On a player's computer, which has only the game and the package.
+        async Task PlayAsync(string path)
+        {
+            var original = await File.ReadAllBytesAsync(Game("Movies/intro.mp4"), TestContext.Current.CancellationToken);
+            await using var agent = await ComposedAgent.CreateAsync(app, new TestSite(CreatorWorkspace.Lantern, module).Connect);
+            var game = await agent.AddGameAsync(("Movies/intro.mp4", original), (Atlas, "letters"u8.ToArray()));
+            var film = Path.Combine(game.InstallDirectory, "Movies", "intro.mp4");
+
+            var installed = await agent.RunAsync(new TestInstallJobRequest(game.Key, game.Name, [path]));
+            installed.Failure.Should().BeNull();
+            Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(film, TestContext.Current.CancellationToken))).Should().Be(page.Record!.Steps![0].Outputs.Single().Value.Sha256);
+
+            (await agent.RunAsync(new UninstallJobRequest(installed.Installed!))).Failure.Should().BeNull();
+            (await File.ReadAllBytesAsync(film, TestContext.Current.CancellationToken)).Should().Equal(original);
+        }
+
+        async Task<int> LettersAsync(string time)
+        {
+            await UiHarness.WaitUntilAsync(() =>
+            {
+                ui.Clock.Advance(TimeSpan.FromSeconds(0.1));
+                return step.StillName == "Klatka z " + time && !step.IsDrawing && (step.Still is not null || step.StillProblem.Length > 0);
+            }, limit: TimeSpan.FromMinutes(2));
+            step.StillProblem.Should().BeEmpty(step.StillLog?.Text);
+            Directory.CreateDirectory(UiHarness.RendersDirectory);
+            var file = Path.Combine(UiHarness.RendersDirectory, $"real-still-{time.Replace(':', '-')}.png");
+            step.Still!.Save(file, new PngBitmapEncoderOptions());
+            using var picture = SKBitmap.Decode(file);
+            return picture.Pixels.Count(pixel => pixel is { Red: > 200, Green: > 200, Blue: > 200 });
+        }
+    }
+
+    // What FFmpeg would draw: a landscape with a subtitle.
+    private static byte[] Picture()
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(840, 472));
+        using var sky = SKShader.CreateLinearGradient(default, new SKPoint(0, 472), [new SKColor(0x24, 0x40, 0x5A), new SKColor(0x3B, 0x64, 0x78), new SKColor(0x1F, 0x3B, 0x3C), new SKColor(0x12, 0x23, 0x26)], [0, 0.45f, 0.46f, 1], SKShaderTileMode.Clamp);
+        using var paint = new SKPaint { Shader = sky };
+        using var white = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        using var font = new SKFont(SKTypeface.Default, 38);
+        surface.Canvas.DrawPaint(paint);
+        surface.Canvas.DrawText("Wyspy pamiętają każdego, kto odpłynął.", 420, 430, SKTextAlign.Center, font, white);
+        using var picture = surface.Snapshot();
+        using var png = picture.Encode(SKEncodedImageFormat.Png, 100);
+        return png.ToArray();
+    }
+
+    public static string Ass(string text) => $"[Script Info]\nScriptType: v4.00+\n\n[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:01.00,0:00:05.00,Default,{text}\nDialogue: 0,0:00:12.00,0:00:14.50,Default,Wyspy pamiętają każdego, kto odpłynął.\n";
 
     private static List<StepItem> ItemsOf(ProjectPageViewModel page) => [.. page.Session!.Part.Steps.OfType<CustomStep>().Single().Items];
 
@@ -399,6 +667,7 @@ public sealed partial class CreatorStepTests
 
         _runner.OnRun = (args, files) => args.Contains("framemd5") ? FakeFfmpeg.Frames(200, files.FirstOrDefault(file => file.Key.StartsWith("/in/", StringComparison.Ordinal)).Value.Split(' ')[0])
             : args[^1] == "/out/video.mp4" ? "a film with subtitles" : null;
+        _runner.OnOutput = job => job.Stages[0].Runs[0].Contains("image2") ? Picture() : null;
     }
 
     // The app's own typeface, optionally under another name of five letters, which only its table of names tells.

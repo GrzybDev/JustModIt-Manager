@@ -154,6 +154,10 @@ public static class Formats
     public static string Duration(TimeSpan duration) =>
         Duration((long)Math.Round(Math.Max(duration.TotalSeconds, 0), MidpointRounding.AwayFromZero));
 
+    /// <summary>A place in a film, such as 0:42 or 1:02:42.</summary>
+    /// <param name="place">The time from the film's start.</param>
+    public static string Position(TimeSpan place) => place.ToString(place.TotalHours < 1 ? @"m\:ss" : @"h\:mm\:ss", Text.Culture);
+
     /// <summary>The time left, rounded up so an estimate never reads "0 s" while work remains.</summary>
     /// <param name="remaining">The estimate; a negative one counts as zero.</param>
     public static string TimeRemaining(TimeSpan remaining) =>

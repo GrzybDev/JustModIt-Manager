@@ -124,31 +124,8 @@
 
     <creator:ArgumentsBox IsEnabled="{Binding CanEdit}" IsVisible="{Binding WritesArguments}" />
 
-    <!-- Making the files here, which a build otherwise does, and what the modules said. -->
-    <Border x:Name="Making" Classes="creatorCard" Padding="20,14" IsVisible="{Binding HasFiles}">
-      <StackPanel Spacing="12">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" IsVisible="{Binding !IsMaking}">
-          <Button x:Name="Make" Classes="outline headerAction" Content="{Binding MakeText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Play}" IsEnabled="{Binding CanMake}"
-                  ToolTip.Tip="{Binding MakeHint}" ui:ToolTipAssist.ShowOnFocus="True" AutomationProperties.HelpText="{Binding MakeHint}"
-                  Command="{Binding MakeCommand}" />
-          <ui:StatusLine Grid.Column="1" VerticalAlignment="Center" FontSize="13" LineHeight="20" Icon="{Binding Outcome.Icon}" Tone="{Binding Outcome.Tone}" Label="{Binding Outcome.Label}" />
-        </Grid>
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" IsVisible="{Binding IsMaking}">
-          <ui:Icon Classes="spin" Data="{x:Static theme:Icons.LoaderCircle}" Width="18" Height="18" VerticalAlignment="Center" Foreground="{StaticResource InfoTextBrush}" />
-          <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBlock Classes="rowText" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding MakingText}" />
-              <TextBlock Grid.Column="1" Classes="caption" Text="{Binding TimeLeft}" />
-            </Grid>
-            <ProgressBar Classes="thin" Maximum="100" Value="{Binding Progress}" AutomationProperties.Name="{Binding MakingText}" />
-          </StackPanel>
-          <Button Grid.Column="2" x:Name="StopMaking" Classes="outline headerAction" Content="{x:Static loc:Strings.Creator_Stop}" Command="{Binding StopMakingCommand}" />
-        </Grid>
-        <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}" Message="{Binding MakingProblem}"
-                    Content="{Binding Log}" ContentTemplate="{StaticResource StepLog}" theme:Motion.Enter="True"
-                    IsVisible="{Binding MakingProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <ContentControl Content="{Binding Log}" ContentTemplate="{StaticResource StepLog}" IsVisible="{Binding ShowsLog}" />
-      </StackPanel>
+    <Border x:Name="Making" Classes="creatorCard" Padding="20,14" IsVisible="{Binding ShowsMaking}">
+      <creator:StepMaking />
     </Border>
   </StackPanel>
 </UserControl>

@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:ui="using:JustModIt.Manager.Ui.Controls"
+             xmlns:theme="using:JustModIt.Manager.Ui.Theme"
+             xmlns:loc="using:JustModIt.Manager.Localization"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.StepMaking"
+             x:DataType="creator:CustomStepViewModel">
+  <StackPanel Spacing="12">
+    <Panel x:Name="Start">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" IsVisible="{Binding !IsMaking}">
+        <Button x:Name="Make" Classes="outline headerAction" Content="{Binding MakeText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Play}" IsEnabled="{Binding CanMake}"
+                ToolTip.Tip="{Binding MakeHint}" ui:ToolTipAssist.ShowOnFocus="True" AutomationProperties.HelpText="{Binding MakeHint}"
+                Command="{Binding MakeCommand}" />
+        <ui:StatusLine Grid.Column="1" VerticalAlignment="Center" FontSize="13" LineHeight="20" Icon="{Binding Outcome.Icon}" Tone="{Binding Outcome.Tone}" Label="{Binding Outcome.Label}"
+                       IsVisible="{Binding MakingProblem, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+      </Grid>
+    </Panel>
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" IsVisible="{Binding IsMaking}">
+      <ui:Icon Classes="spin" Data="{x:Static theme:Icons.LoaderCircle}" Width="18" Height="18" VerticalAlignment="Center" Foreground="{StaticResource InfoTextBrush}" />
+      <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+        <!-- In one line, or below each other beside a film's preview. -->
+        <WrapPanel ItemSpacing="12">
+          <TextBlock Classes="rowText" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding MakingName}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MakingName}"
+                     IsVisible="{Binding MakingName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="rowText" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding MakingText}" />
+          <TextBlock Classes="caption" LineHeight="20" Text="{Binding TimeLeft}" IsVisible="{Binding TimeLeft, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </WrapPanel>
+        <ProgressBar Classes="thin" Maximum="100" Value="{Binding Progress}" AutomationProperties.Name="{Binding MakingText}" />
+      </StackPanel>
+      <Button Grid.Column="2" x:Name="StopMaking" Classes="outline headerAction" Content="{x:Static loc:Strings.Creator_Stop}" Command="{Binding StopMakingCommand}" />
+    </Grid>
+    <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}" Message="{Binding MakingProblem}"
+                Content="{Binding Log}" ContentTemplate="{StaticResource StepLog}" theme:Motion.Enter="True"
+                IsVisible="{Binding MakingProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <ContentControl Content="{Binding Log}" ContentTemplate="{StaticResource StepLog}" IsVisible="{Binding ShowsLog}" />
+  </StackPanel>
+</UserControl>
