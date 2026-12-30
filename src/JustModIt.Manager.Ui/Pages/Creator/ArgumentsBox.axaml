@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:loc="using:JustModIt.Manager.Localization"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.ArgumentsBox"
+             x:DataType="creator:CustomStepViewModel">
+  <Border Classes="creatorCard" Padding="20,16">
+    <StackPanel Spacing="10">
+      <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Arguments}" />
+      <TextBox x:Name="Box" Classes="arguments" Text="{Binding Arguments}" Classes.faulty="{Binding HasArgumentsProblem}"
+               AutomationProperties.Name="{x:Static loc:Strings.Creator_Arguments}" />
+      <ItemsControl ItemsSource="{Binding ArgumentsProblems}" ItemTemplate="{StaticResource FindingTemplate}" Margin="0,-6,0,0" IsVisible="{Binding HasArgumentsProblem}" />
+      <ItemsControl x:Name="Variables" ItemsSource="{Binding Files}" ItemsPanel="{StaticResource WrapItems8}" IsVisible="{Binding !!Files.Count}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="creator:StepFileRow">
+            <Button Classes="outline small" Content="{Binding InsertText}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="caption" Text="{x:Static creator:CustomStepViewModel.ArgumentsHelp}" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -3610,7 +3610,7 @@
     <value>{reason, select, NewFile {Gra nie ma tego pliku, więc trafi do niej w całości.} ChangedFile {Zmieniony plik gry: paczka zapisze tylko różnice, a nie cały plik.} ReplacedFile {Cały plik zastąpi plik gry.} OriginalRenamedAway {Ten plik zajmie miejsce oryginału, któremu operacja {number} zmieniła nazwę.} RenamedGameFile {Plik {name} ma tę samą treść co oryginalny {from}, więc paczka zmieni nazwę pliku gry zamiast pakować jego kopię.} RemovedFile {Paczka usunie ten plik u graczy; oryginał trafi do kopii zapasowej.} AddedStep {Operacja dodana ręcznie.} other {}}</value>
   </data>
   <data name="Creator_Finding" xml:space="preserve">
-    <value>{kind, select, ChangedAfterStoreInstall {„{path}” zmienił się po instalacji lub aktualizacji gry przez sklep, więc świeża instalacja ma tam zwykle inny plik. Sprawdź pliki w sklepie i porównaj ponownie, a jeśli zapisuje go oprogramowanie paczki, zadeklaruj go w „Pliki zmieniane w grze”.} EmptyPackage {Paczka niczego nie zmienia.} InvalidPath {Ścieżka „{path}” jest pusta albo nieprawidłowa.} PathEscapesFolder {Ścieżka „{path}” wychodzi poza folder gry.} ReservedPath {„{path}” leży w folderze aplikacji albo sklepu w grze, a tam paczka nie może zapisywać.} DuplicatePath {Paczka zapisuje „{path}” drugi raz, więc pierwszy zapis przepadnie.} AuthorFilesOnOnePath {„{path}” i „{related}” z folderu z plikami trafiają w grze w to samo miejsce, więc paczka może objąć tylko jeden z nich; drugi trzeba usunąć z folderu.}ConflictingOperations {Ta operacja cofa wcześniejszą, np. usuwa plik zapisany przez paczkę albo zmienia nazwę pliku na tę samą: „{path}”.} PathConflict {W miejscu „{path}” jest folder tam, gdzie paczka potrzebuje pliku, albo plik tam, gdzie potrzebuje folderu.} GameCaseTwins {Gra ma zarówno „{path}”, jak i „{related}”, które różnią się tylko wielkością liter, więc nie wiadomo, który z nich odczytuje.} AuthorFileMissing {W folderze z plikami nie ma „{path}” – pliki można porównać ponownie.} GameFileMissing {Nie ma pliku „{path}” w grze ani w krokach przed tym.} GameFileNotFromStore {„{path}” nie pochodzi ze sklepu, więc gracze go nie mają. Taki plik może trafić do paczki tylko w całości.} FileRemovedEarlier {Wcześniejsza operacja usunęła już „{path}” albo zmieniła jego nazwę.} RenameOverwritesFile {Zmiana nazwy zastąpi plik gry „{path}”.} RenamedFileNotReplaced {Po zmianie nazwy w grze zabraknie pliku „{related}”, bo paczka nie zapisuje niczego w jego miejscu.} TooManyFiles {Paczka ma więcej plików, niż aplikacja instaluje z jednej paczki.} PackageTooLarge {Paczka jest większa, niż aplikacja instaluje z jednej paczki.} TooManyThirdPartyNotices {Opis paczki mieści licencję i kod źródłowy najwyżej {notices, plural, one {# narzędzia lub biblioteki} few {# narzędzi i bibliotek} many {# narzędzi i bibliotek} other {# narzędzia lub biblioteki}}.} MissingTitle {Paczka aplikacji potrzebuje nazwy.} MissingVersion {Paczka aplikacji potrzebuje wersji.} LargerThanSiteTakes {Paczka ma {size}, czyli więcej, niż strona przyjmuje jako plik wydania.} FormatNotOnSite {Strona nie przyjmuje plików wydań w tym formacie.} RuntimeFileInGame {Gra ma już „{path}”, choć tworzy go oprogramowanie z paczki, więc pewnie była już z nim uruchamiana. Najlepiej przywrócić oryginalne pliki gry, usunąć ten plik i ponownie porównać pliki.} RuntimeFileKept {Cofnięcie testu zostawiło „{path}” w postaci zmienionej przez oprogramowanie z paczki, więc gra nie ma już pliku dostarczanego przez sklep. Pomoże przywrócenie oryginalnych plików gry, usunięcie zachowanych kopii i ponowne porównanie plików.} RuntimeFileAltered {„{path}” różni się teraz od pliku ze sklepu, a paczka zapamiętałaby go jako oryginał. Pomoże przywrócenie oryginalnych plików gry i ponowne porównanie plików.} RuntimeFilePatched {„{path}” zmienia się podczas gry, {step, select, true {więc nie może go użyć krok niestandardowy, który wymaga pliku w postaci dostarczanej przez sklep.} other {więc nie może go zmienić łatka, która wymaga pliku w postaci dostarczanej przez sklep – zamiast niej paczka może zawierać cały plik.}}} TooManyRuntimePaths {Na liście mieści się najwyżej {files, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.} RuntimeWithoutCode {Paczka nie zawiera programu, a tylko program z paczki może zmieniać pliki podczas gry. Pliki, które gra zmienia sama, zostają poza listą.} StepWithoutItems {Krok nie tworzy jeszcze żadnego pliku.} StepFileNotChosen {{path} nie ma jeszcze pliku.} StepUnknownVariable {{related} nie należy do plików kroku.} StepInputChanged {„{path}” to inny plik niż ten, dla którego ustawiono krok, więc trzeba go odczytać ponownie.} PatchOfStepResult {Z pliku „{path}” nie da się zrobić łatki, bo krok niestandardowy tworzy go dopiero u gracza.} other {„{path}” jest niezgodne z zasadami strony.}}</value>
+    <value>{kind, select, ChangedAfterStoreInstall {„{path}” zmienił się po instalacji lub aktualizacji gry przez sklep, więc świeża instalacja ma tam zwykle inny plik. Sprawdź pliki w sklepie i porównaj ponownie, a jeśli zapisuje go oprogramowanie paczki, zadeklaruj go w „Pliki zmieniane w grze”.} EmptyPackage {Paczka niczego nie zmienia.} InvalidPath {Ścieżka „{path}” jest pusta albo nieprawidłowa.} PathEscapesFolder {Ścieżka „{path}” wychodzi poza folder gry.} ReservedPath {„{path}” leży w folderze aplikacji albo sklepu w grze, a tam paczka nie może zapisywać.} DuplicatePath {Paczka zapisuje „{path}” drugi raz, więc pierwszy zapis przepadnie.} AuthorFilesOnOnePath {„{path}” i „{related}” z folderu z plikami trafiają w grze w to samo miejsce, więc paczka może objąć tylko jeden z nich; drugi trzeba usunąć z folderu.}ConflictingOperations {Ta operacja cofa wcześniejszą, np. usuwa plik zapisany przez paczkę albo zmienia nazwę pliku na tę samą: „{path}”.} PathConflict {W miejscu „{path}” jest folder tam, gdzie paczka potrzebuje pliku, albo plik tam, gdzie potrzebuje folderu.} GameCaseTwins {Gra ma zarówno „{path}”, jak i „{related}”, które różnią się tylko wielkością liter, więc nie wiadomo, który z nich odczytuje.} AuthorFileMissing {W folderze z plikami nie ma „{path}” – pliki można porównać ponownie.} GameFileMissing {Nie ma pliku „{path}” w grze ani w krokach przed tym.} GameFileNotFromStore {„{path}” nie pochodzi ze sklepu, więc gracze go nie mają. Taki plik może trafić do paczki tylko w całości.} FileRemovedEarlier {Wcześniejsza operacja usunęła już „{path}” albo zmieniła jego nazwę.} RenameOverwritesFile {Zmiana nazwy zastąpi plik gry „{path}”.} RenamedFileNotReplaced {Po zmianie nazwy w grze zabraknie pliku „{related}”, bo paczka nie zapisuje niczego w jego miejscu.} TooManyFiles {Paczka ma więcej plików, niż aplikacja instaluje z jednej paczki.} PackageTooLarge {Paczka jest większa, niż aplikacja instaluje z jednej paczki.} TooManyThirdPartyNotices {Opis paczki mieści licencję i kod źródłowy najwyżej {notices, plural, one {# narzędzia lub biblioteki} few {# narzędzi i bibliotek} many {# narzędzi i bibliotek} other {# narzędzia lub biblioteki}}.} MissingTitle {Paczka aplikacji potrzebuje nazwy.} MissingVersion {Paczka aplikacji potrzebuje wersji.} LargerThanSiteTakes {Paczka ma {size}, czyli więcej, niż strona przyjmuje jako plik wydania.} FormatNotOnSite {Strona nie przyjmuje plików wydań w tym formacie.} RuntimeFileInGame {Gra ma już „{path}”, choć tworzy go oprogramowanie z paczki, więc pewnie była już z nim uruchamiana. Najlepiej przywrócić oryginalne pliki gry, usunąć ten plik i ponownie porównać pliki.} RuntimeFileKept {Cofnięcie testu zostawiło „{path}” w postaci zmienionej przez oprogramowanie z paczki, więc gra nie ma już pliku dostarczanego przez sklep. Pomoże przywrócenie oryginalnych plików gry, usunięcie zachowanych kopii i ponowne porównanie plików.} RuntimeFileAltered {„{path}” różni się teraz od pliku ze sklepu, a paczka zapamiętałaby go jako oryginał. Pomoże przywrócenie oryginalnych plików gry i ponowne porównanie plików.} RuntimeFilePatched {„{path}” zmienia się podczas gry, {step, select, true {więc nie może go użyć krok niestandardowy, który wymaga pliku w postaci dostarczanej przez sklep.} other {więc nie może go zmienić łatka, która wymaga pliku w postaci dostarczanej przez sklep – zamiast niej paczka może zawierać cały plik.}}} TooManyRuntimePaths {Na liście mieści się najwyżej {files, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.} RuntimeWithoutCode {Paczka nie zawiera programu, a tylko program z paczki może zmieniać pliki podczas gry. Pliki, które gra zmienia sama, zostają poza listą.} StepWithoutItems {Krok nie tworzy jeszcze żadnego pliku.} StepFileNotChosen {{path} nie ma jeszcze pliku.} StepUnknownVariable {{related} nie należy do plików kroku.} StepArgumentsTooLong {Krok ma więcej albo dłuższe argumenty, niż mieści paczka: najwyżej {arguments, number}, a każdy do {characters, number} znaków.} StepInputChanged {„{path}” to inny plik niż ten, dla którego ustawiono krok, więc trzeba go odczytać ponownie.} PatchOfStepResult {Z pliku „{path}” nie da się zrobić łatki, bo krok niestandardowy tworzy go dopiero u gracza.} other {„{path}” jest niezgodne z zasadami strony.}}</value>
   </data>
   <data name="Creator_FindingSuggestion" xml:space="preserve">
     <value>{finding} Czy chodziło o {path}?</value>
@@ -3780,6 +3780,9 @@
   <data name="Creator_ShowStep" xml:space="preserve">
     <value>Pokaż krok</value>
   </data>
+  <data name="Creator_CopiesTaken" xml:space="preserve">
+    <value>{count, plural, one {Usunięto # krok kopiowania, bo jego plik należy teraz do tego kroku.} few {Usunięto # kroki kopiowania, bo ich pliki należą teraz do tego kroku.} many {Usunięto # kroków kopiowania, bo ich pliki należą teraz do tego kroku.} other {Usunięto # kroku kopiowania, bo ich pliki należą teraz do tego kroku.}}</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Własny moduł</value>
   </data>
@@ -3810,8 +3813,47 @@
   <data name="Creator_FilmState" xml:space="preserve">
     <value>{state, select, Ready {gotowe} other {jeszcze nie przetworzono}}</value>
   </data>
+  <data name="Creator_StepFiles" xml:space="preserve">
+    <value>Pliki kroku</value>
+  </data>
+  <data name="Creator_StepFilesText" xml:space="preserve">
+    <value>Moduł widzi tylko te pliki.</value>
+  </data>
+  <data name="Creator_AddStepFile" xml:space="preserve">
+    <value>{kind, select, in {Plik gry} pkg {Plik z folderu} folder {Folder} other {Wynik}}</value>
+  </data>
+  <data name="Creator_StepFileKind" xml:space="preserve">
+    <value>{kind, select, in {plik gry} pkg {plik z paczki} folder {folder z paczki} instead {wynik zamiast pliku gry} other {wynik jako nowy plik}}</value>
+  </data>
+  <data name="Creator_StepFileOutside" xml:space="preserve">
+    <value>Plik albo folder kroku musi leżeć w folderze z plikami.</value>
+  </data>
+  <data name="Creator_ChooseFile" xml:space="preserve">
+    <value>Wybierz…</value>
+  </data>
+  <data name="Creator_ChangeFileName" xml:space="preserve">
+    <value>Zmień plik {name}</value>
+  </data>
+  <data name="Creator_TakeOff" xml:space="preserve">
+    <value>Usuń z listy: {name}</value>
+  </data>
   <data name="Creator_SetName" xml:space="preserve">
     <value>Zestaw {number}</value>
+  </data>
+  <data name="Creator_ResultTitle" xml:space="preserve">
+    <value>Gdzie ma trafić wynik?</value>
+  </data>
+  <data name="Creator_ResultPlace" xml:space="preserve">
+    <value>{kind, select, instead {Zamiast pliku gry} other {Nowy plik}}</value>
+  </data>
+  <data name="Creator_Arguments" xml:space="preserve">
+    <value>Argumenty</value>
+  </data>
+  <data name="Creator_ArgumentsHelp" xml:space="preserve">
+    <value>'{in:…}' to plik gry, '{pkg:…}' plik lub folder z paczki, a '{out:…}' wynik. Plik z listą, np. do sklejania filmów, podaje je jako /in/nazwa i /pkg/nazwa z rozszerzeniem pliku. Sieć i inne pliki są niedostępne.</value>
+  </data>
+  <data name="Creator_InsertVariable" xml:space="preserve">
+    <value>Wstaw {name}</value>
   </data>
   <data name="Creator_StepLog" xml:space="preserve">
     <value>{own, select, true {Dziennik modułu} other {Dziennik FFmpeg}}</value>

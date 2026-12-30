@@ -8,6 +8,7 @@ using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Pages.Library;
+using JustModIt.Manager.Ui.Theme;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
@@ -16,10 +17,25 @@ public sealed partial class ReviewViewModel
 {
     private const int FindingsShown = 3;
 
-    /// <summary>Puts a changed custom step into the part shown.</summary>
+    /// <summary>
+    /// Puts a changed custom step into the part shown. The steps that copied the files it takes now go with the same change, and a toast
+    /// offers them back.
+    /// </summary>
     /// <param name="index">The place of the step it replaces.</param>
     /// <param name="step">The step.</param>
-    internal void ChangeCustom(int index, CustomStep step) => _session.ChangePart(part => part with { Steps = new(part.Steps.Items.SetItem(index, step)) });
+    internal void ChangeCustom(int index, CustomStep step)
+    {
+        var part = _session.Part;
+        var changed = part.WithCustomStep(step, index);
+        if (changed.Steps.Count < part.Steps.Count)
+        {
+            List<(int Index, ProjectStep Step)> taken = [.. part.Steps.Index().Where(each => each.Item is CopyFileStep && !changed.Steps.Contains(each.Item))];
+            Follow([.. Places().Where(place => !taken.Exists(gone => gone.Index == place))]);
+            ShowWayBack(Icons.Info, Text.Format(Strings.Creator_CopiesTaken, ("count", taken.Count)), () => PutBack(part.Name, taken));
+        }
+
+        _session.ChangePart(_ => changed);
+    }
 
     /// <summary>The plans of the part's versions that run a step, the chosen version's first.</summary>
     /// <param name="step">The step's place.</param>
@@ -66,7 +82,7 @@ public sealed partial class ReviewViewModel
         List<FindingLine> lines =
         [
             .. findings.Select(finding => (Line: Line(finding, isStep: true), Finding: finding))
-                .Select(found => step.Items.Count < 2 || found.Finding.Kind == FindingKind.StepUnknownVariable ? found.Line
+                .Select(found => step.Items.Count < 2 || found.Finding.Kind is FindingKind.StepUnknownVariable or FindingKind.StepArgumentsTooLong ? found.Line
                     : found.Line with { Text = Text.Format(Strings.Creator_ItemFinding, ("item", NameOf(plan.Operations[found.Finding.OperationIndex!.Value].Item!.Index)), ("finding", found.Line.Text)) })
                 .Distinct(),
         ];

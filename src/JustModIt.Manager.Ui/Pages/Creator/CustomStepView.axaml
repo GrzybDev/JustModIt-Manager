@@ -54,7 +54,7 @@
 
     <ContentControl Content="{Binding}" />
 
-    <!-- The step's results: the arrows choose the one the page speaks of. -->
+    <!-- The step's results: the arrows choose the one whose files stand below. -->
     <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding ShowsItems}">
       <ListBox x:Name="ItemList" Classes="stepItems" ItemsSource="{Binding Items}" SelectedItem="{Binding Chosen}" theme:Motion.Stagger="True">
         <ListBox.Styles>
@@ -78,5 +78,64 @@
         </ListBox.ItemTemplate>
       </ListBox>
     </Border>
+
+    <!-- The files the modules see, by the variables that name them. -->
+    <Border x:Name="StepFiles" Classes="creatorCard" ClipToBounds="True">
+      <StackPanel>
+        <StackPanel Spacing="2" Margin="20,16,14,14">
+          <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_StepFiles}" />
+          <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_StepFilesText}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Files}" theme:Motion.Stagger="True">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="creator:StepFileRow">
+              <Border Classes="stepFile" Classes.problem="{Binding HasProblem}">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                  <ui:Icon Data="{Binding Icon}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Classes.dangerText="{Binding HasProblem}" />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Classes="mono" Text="{Binding Name}" />
+                    <TextBlock Classes="caption" IsVisible="{Binding ShowsPath}">
+                      <Run Text="{Binding Kind}" /><Run Text=" · " /><Run FontFamily="{StaticResource MonoFont}" Text="{Binding Path}" /><Run Text="{Binding Count}" />
+                    </TextBlock>
+                    <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ResultTitle}" IsVisible="{Binding IsAsking}" />
+                    <StackPanel Spacing="4" IsVisible="{Binding IsNew}">
+                      <TextBlock Classes="caption" Text="{Binding Kind}" />
+                      <TextBox Classes="monoField" Text="{Binding Path}" PlaceholderText="{x:Static loc:Strings.Creator_RuntimePathName}" Classes.faulty="{Binding HasProblem}"
+                               AutomationProperties.Name="{x:Static loc:Strings.Creator_RuntimePathName}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Findings}" ItemTemplate="{StaticResource FindingTemplate}" />
+                  </StackPanel>
+                  <WrapPanel Grid.Column="2" ItemSpacing="8" LineSpacing="6" VerticalAlignment="Top" IsVisible="{Binding IsAsking}">
+                    <Button Classes="outline small" Content="{x:Static creator:StepFileRow.InsteadText}" CommandParameter="{Binding}"
+                            Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).ChooseFileCommand}" />
+                    <Button Classes="outline small" Content="{x:Static creator:StepFileRow.NewText}" CommandParameter="{Binding}"
+                            Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).NameNewFileCommand}" />
+                  </WrapPanel>
+                  <Button Grid.Column="2" Classes="link" FontSize="13" Margin="0,1,0,0" VerticalAlignment="Top" Content="{Binding ChangeText}" IsVisible="{Binding !IsAsking}"
+                          AutomationProperties.Name="{Binding ChangeName}" CommandParameter="{Binding}"
+                          Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).ChooseFileCommand}" />
+                  <Button Grid.Column="3" Classes="icon" Margin="0,-5,0,0" VerticalAlignment="Top" ToolTip.Tip="{Binding RemoveName}" CommandParameter="{Binding}"
+                          Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).RemoveFileCommand}">
+                    <ui:Icon Data="{x:Static theme:Icons.X}" Width="16" Height="16" />
+                  </Button>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Border Classes="stepFile">
+          <ItemsControl ItemsSource="{x:Static creator:CustomStepViewModel.FileKinds}" ItemsPanel="{StaticResource WrapItems8}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="creator:StepFileKind">
+                <Button Classes="outline headerAction" Content="{Binding Text}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Plus}" CommandParameter="{Binding Key}"
+                        Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).AddFileCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <creator:ArgumentsBox />
   </StackPanel>
 </UserControl>

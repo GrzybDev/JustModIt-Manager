@@ -77,9 +77,15 @@ internal sealed partial class PlanReplay
             .. runs.Where(run => run.IsOwn).Select(run => run.Module).Distinct(PackagePath.Comparer)
                 .Select(module => (Module: module, File: SourceOf(operation, module))).Where(module => module.File is not null).Select(module => (module.Module, module.File!)),
         ];
-        foreach (var unknown in runs.SelectMany(run => StepArguments.Unknown(run.ToModuleRun(run.Module), modulePaths)).Distinct(StringComparer.Ordinal))
+        List<ModuleRun> named = [.. runs.Select(run => run.ToModuleRun(run.Module))];
+        foreach (var unknown in named.SelectMany(run => StepArguments.Unknown(run, modulePaths)).Distinct(StringComparer.Ordinal))
         {
             Add(FindingKind.StepUnknownVariable, operation, operation.Path, related: InBraces(unknown));
+        }
+
+        if (!StepArguments.AreWithinLimits(named, modulePaths))
+        {
+            Add(FindingKind.StepArgumentsTooLong, operation, operation.Path);
         }
 
         foreach (var (module, _) in modules.Where(module => module.File.Stamp.Size > PackageModule.MaxSize))

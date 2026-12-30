@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.Collections;
@@ -101,15 +102,20 @@ public sealed partial class ReviewViewModel
     {
         var (part, index, step) = (_session.Part.Name, row.Index, _session.Part.Steps[row.Index]);
         Arrange([.. Places().Where(place => place != index)]);
-        _waysBack.Add(new ToastViewModel(ToastTone.Info, Icons.Trash, Text.Format(Strings.Creator_StepRemoved, ("number", row.Number)), null)
-        {
-            ActionText = Strings.Creator_UndoAccept,
-            Action = () => PutBack(part, index, step),
-        });
+        ShowWayBack(Icons.Trash, Text.Format(Strings.Creator_StepRemoved, ("number", row.Number)), () => PutBack(part, [(index, step)]));
+    }
+
+    /// <summary>Says in a toast what went from the steps, with the way to bring it back.</summary>
+    /// <param name="icon">The toast's icon.</param>
+    /// <param name="text">What went.</param>
+    /// <param name="putBack">Brings it back.</param>
+    internal void ShowWayBack(Geometry icon, string text, Action putBack)
+    {
+        _waysBack.Add(new ToastViewModel(ToastTone.Info, icon, text, null) { ActionText = Strings.Creator_UndoAccept, Action = putBack });
         _page.Services.Toasts.Show(_waysBack[^1]);
     }
 
-    /// <summary>Takes away the offers to bring removed steps back, since the project does not change under a build.</summary>
+    /// <summary>Takes away the offers to bring back what was removed, since the project does not change under a build.</summary>
     internal void CloseWaysBack()
     {
         _waysBack.ForEach(_page.Services.Toasts.Dismiss);
@@ -117,19 +123,27 @@ public sealed partial class ReviewViewModel
     }
 
     // The author may have moved on to another part meanwhile, or removed more steps.
-    private void PutBack(string name, int index, ProjectStep step)
+    private void PutBack(string name, IReadOnlyList<(int Index, ProjectStep Step)> removed)
     {
-        if (_session.Part.Name == name)
+        if (_session.Project.Parts.FirstOrDefault(part => part.Name == name) is not { } target)
         {
-            List<int?> places = [.. Places()];
-            places.Insert(Math.Min(index, places.Count), null);
-            Follow(places);
+            return;
+        }
+
+        var steps = target.Steps.Select((step, place) => (Place: (int?)place, Step: step)).ToList();
+        foreach (var (index, step) in removed)
+        {
+            steps.Insert(Math.Min(index, steps.Count), (null, step));
+        }
+
+        if (_session.Part == target)
+        {
+            Follow([.. steps.Select(step => step.Place)]);
         }
 
         _session.Change(project => project with
         {
-            Parts = [.. project.Parts.Select(part => part.Name != name ? part
-                : part with { Steps = new(part.Steps.Items.Insert(Math.Min(index, part.Steps.Count), step)) })],
+            Parts = new(project.Parts.Items.Replace(target, target with { Steps = [.. steps.Select(step => step.Step)] })),
         });
     }
 
@@ -143,16 +157,9 @@ public sealed partial class ReviewViewModel
     [RelayCommand]
     private async Task PickSourceAsync(StepRow row)
     {
-        if (_session.Comparison is not { } comparison)
+        if (_session.Comparison is { } comparison && await _page.Services.Pickers.PickFileAsync(Strings.Creator_PickFileTitle, startIn: comparison.AuthorDirectory)
+            .ConfigureAwait(true) is { } file && AuthorPathOf(file) is { } path)
         {
-            return;
-        }
-
-        var file = await _page.Services.Pickers.PickFileAsync(Strings.Creator_PickFileTitle, startIn: comparison.AuthorDirectory)
-            .ConfigureAwait(true);
-        if (file is not null && PathComparison.IsWithin(comparison.AuthorDirectory, file))
-        {
-            var path = PackagePath.FromFullPath(comparison.AuthorDirectory, file);
             if (row.Second.Length == 0)
             {
                 row.Second = comparison.Game.Layout.ToPackage(path);

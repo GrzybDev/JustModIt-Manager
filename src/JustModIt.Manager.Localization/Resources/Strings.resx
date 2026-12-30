@@ -3627,7 +3627,7 @@
     <value>{reason, select, NewFile {The game does not have this file, so it goes in whole.} ChangedFile {A changed game file: the package keeps only the differences, not the whole file.} ReplacedFile {The whole file replaces the game's.} OriginalRenamedAway {This file takes the place of the original that operation {number} renamed.} RenamedGameFile {{name} has the same content as the original {from}, so the package renames the game's file instead of carrying a copy.} RemovedFile {The package deletes this file for players; the original goes to the backup.} AddedStep {An operation added by hand.} other {}}</value>
   </data>
   <data name="Creator_Finding" xml:space="preserve">
-    <value>{kind, select, ChangedAfterStoreInstall {“{path}” changed after the store installed or updated the game, so a fresh copy most likely holds another file there. Check the files in the store and compare again; if the package's software writes the file, declare it under “Files changed in the game”.} EmptyPackage {The package changes nothing.} InvalidPath {The path “{path}” is empty or not valid.} PathEscapesFolder {The path “{path}” leads out of the game's folder.} ReservedPath {“{path}” is in the app's or a store's folder in the game, where a package may not write.} DuplicatePath {The package writes “{path}” a second time, so the first write is lost.} AuthorFilesOnOnePath {“{path}” and “{related}” in the folder with the files land in one place in the game, so a package can hold only one of them; the other has to leave the folder.}ConflictingOperations {This operation undoes an earlier one, e.g. deletes a file the package wrote or renames a file to its own name: “{path}”.} PathConflict {At “{path}” there is a folder where the package needs a file, or a file where it needs a folder.} GameCaseTwins {The game has both “{path}” and “{related}”, which differ only in letter case, so it is not clear which one it reads.} AuthorFileMissing {The folder with the files has no “{path}”; the files can be compared again.} GameFileMissing {There is no “{path}” in the game or in the steps before this one.} GameFileNotFromStore {“{path}” does not come from the store, so players do not have it. A package can only carry such a file whole.} FileRemovedEarlier {An earlier operation already deleted or renamed “{path}”.} RenameOverwritesFile {The rename replaces the game file “{path}”.} RenamedFileNotReplaced {After the rename the game lacks “{related}”, as the package writes nothing in its place.} TooManyFiles {The package has more files than the app installs from one package.} PackageTooLarge {The package is larger than the app installs from one package.} TooManyThirdPartyNotices {The package's description holds the licence and source code of at most {notices, plural, one {# tool or library} other {# tools and libraries}}.} MissingTitle {A package of the app needs a name.} MissingVersion {A package of the app needs a version.} LargerThanSiteTakes {The package has {size}, more than the site takes as a release file.} FormatNotOnSite {The site takes no release files of this format.} RuntimeFileInGame {The game already has “{path}”, which the package's software creates, so it was probably started with that software before. The game's original files are best restored, this file removed and the files compared again.} RuntimeFileKept {Undoing a test left “{path}” as the package's software changed it, so the game no longer has the file its store ships. Restoring the game's original files, removing the kept copies and comparing the files again fixes it.} RuntimeFileAltered {“{path}” now differs from the file its store ships, and the package would name it as the original. Restoring the game's original files and comparing the files again fixes it.} RuntimeFilePatched {“{path}” changes while the game runs, {step, select, true {so a custom step, which needs the file as its store ships it, cannot take it.} other {so a patch, which needs the file as its store ships it, cannot change it; the package can carry the whole file instead.}}} TooManyRuntimePaths {The list holds at most {files, plural, one {# file} other {# files}}.} RuntimeWithoutCode {The package carries no program, and only a program from the package changes files while the game runs. Files the game changes itself stay off the list.} StepWithoutItems {The step makes no file yet.} StepFileNotChosen {{path} has no file yet.} StepUnknownVariable {{related} is none of the step's files.} StepInputChanged {“{path}” is another file than the one the step was set for, so it has to be read again.} PatchOfStepResult {A patch cannot be made from “{path}”, since a custom step makes that file on the player's computer.} other {“{path}” is against the site's rules.}}</value>
+    <value>{kind, select, ChangedAfterStoreInstall {“{path}” changed after the store installed or updated the game, so a fresh copy most likely holds another file there. Check the files in the store and compare again; if the package's software writes the file, declare it under “Files changed in the game”.} EmptyPackage {The package changes nothing.} InvalidPath {The path “{path}” is empty or not valid.} PathEscapesFolder {The path “{path}” leads out of the game's folder.} ReservedPath {“{path}” is in the app's or a store's folder in the game, where a package may not write.} DuplicatePath {The package writes “{path}” a second time, so the first write is lost.} AuthorFilesOnOnePath {“{path}” and “{related}” in the folder with the files land in one place in the game, so a package can hold only one of them; the other has to leave the folder.}ConflictingOperations {This operation undoes an earlier one, e.g. deletes a file the package wrote or renames a file to its own name: “{path}”.} PathConflict {At “{path}” there is a folder where the package needs a file, or a file where it needs a folder.} GameCaseTwins {The game has both “{path}” and “{related}”, which differ only in letter case, so it is not clear which one it reads.} AuthorFileMissing {The folder with the files has no “{path}”; the files can be compared again.} GameFileMissing {There is no “{path}” in the game or in the steps before this one.} GameFileNotFromStore {“{path}” does not come from the store, so players do not have it. A package can only carry such a file whole.} FileRemovedEarlier {An earlier operation already deleted or renamed “{path}”.} RenameOverwritesFile {The rename replaces the game file “{path}”.} RenamedFileNotReplaced {After the rename the game lacks “{related}”, as the package writes nothing in its place.} TooManyFiles {The package has more files than the app installs from one package.} PackageTooLarge {The package is larger than the app installs from one package.} TooManyThirdPartyNotices {The package's description holds the licence and source code of at most {notices, plural, one {# tool or library} other {# tools and libraries}}.} MissingTitle {A package of the app needs a name.} MissingVersion {A package of the app needs a version.} LargerThanSiteTakes {The package has {size}, more than the site takes as a release file.} FormatNotOnSite {The site takes no release files of this format.} RuntimeFileInGame {The game already has “{path}”, which the package's software creates, so it was probably started with that software before. The game's original files are best restored, this file removed and the files compared again.} RuntimeFileKept {Undoing a test left “{path}” as the package's software changed it, so the game no longer has the file its store ships. Restoring the game's original files, removing the kept copies and comparing the files again fixes it.} RuntimeFileAltered {“{path}” now differs from the file its store ships, and the package would name it as the original. Restoring the game's original files and comparing the files again fixes it.} RuntimeFilePatched {“{path}” changes while the game runs, {step, select, true {so a custom step, which needs the file as its store ships it, cannot take it.} other {so a patch, which needs the file as its store ships it, cannot change it; the package can carry the whole file instead.}}} TooManyRuntimePaths {The list holds at most {files, plural, one {# file} other {# files}}.} RuntimeWithoutCode {The package carries no program, and only a program from the package changes files while the game runs. Files the game changes itself stay off the list.} StepWithoutItems {The step makes no file yet.} StepFileNotChosen {{path} has no file yet.} StepUnknownVariable {{related} is none of the step's files.} StepArgumentsTooLong {The step has more or longer arguments than a package holds: at most {arguments, number}, each of up to {characters, number} characters.} StepInputChanged {“{path}” is another file than the one the step was set for, so it has to be read again.} PatchOfStepResult {A patch cannot be made from “{path}”, since a custom step makes that file on the player's computer.} other {“{path}” is against the site's rules.}}</value>
   </data>
   <data name="Creator_FindingSuggestion" xml:space="preserve">
     <value>{finding} Was {path} meant?</value>
@@ -3797,6 +3797,9 @@
   <data name="Creator_ShowStep" xml:space="preserve">
     <value>Show the step</value>
   </data>
+  <data name="Creator_CopiesTaken" xml:space="preserve">
+    <value>{count, plural, one {# copy step was removed, since its file now belongs to this step.} other {# copy steps were removed, since their files now belong to this step.}}</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Own module</value>
   </data>
@@ -3827,8 +3830,47 @@
   <data name="Creator_FilmState" xml:space="preserve">
     <value>{state, select, Ready {ready} other {not made yet}}</value>
   </data>
+  <data name="Creator_StepFiles" xml:space="preserve">
+    <value>Files of the step</value>
+  </data>
+  <data name="Creator_StepFilesText" xml:space="preserve">
+    <value>The module sees only these files.</value>
+  </data>
+  <data name="Creator_AddStepFile" xml:space="preserve">
+    <value>{kind, select, in {Game file} pkg {File from the folder} folder {Folder} other {Result}}</value>
+  </data>
+  <data name="Creator_StepFileKind" xml:space="preserve">
+    <value>{kind, select, in {game file} pkg {file in the package} folder {folder in the package} instead {result in place of a game file} other {result as a new file}}</value>
+  </data>
+  <data name="Creator_StepFileOutside" xml:space="preserve">
+    <value>A file or folder of the step has to lie in the folder with the files.</value>
+  </data>
+  <data name="Creator_ChooseFile" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Creator_ChangeFileName" xml:space="preserve">
+    <value>Change the file of {name}</value>
+  </data>
+  <data name="Creator_TakeOff" xml:space="preserve">
+    <value>Take off the list: {name}</value>
+  </data>
   <data name="Creator_SetName" xml:space="preserve">
     <value>Set {number}</value>
+  </data>
+  <data name="Creator_ResultTitle" xml:space="preserve">
+    <value>Where does the result go?</value>
+  </data>
+  <data name="Creator_ResultPlace" xml:space="preserve">
+    <value>{kind, select, instead {In place of a game file} other {New file}}</value>
+  </data>
+  <data name="Creator_Arguments" xml:space="preserve">
+    <value>Arguments</value>
+  </data>
+  <data name="Creator_ArgumentsHelp" xml:space="preserve">
+    <value>'{in:…}' is a game file, '{pkg:…}' a file or folder of the package, '{out:…}' a result. A list of files, such as one for joining films, names them as /in/name and /pkg/name with the file's extension. The network and other files are out of reach.</value>
+  </data>
+  <data name="Creator_InsertVariable" xml:space="preserve">
+    <value>Insert {name}</value>
   </data>
   <data name="Creator_StepLog" xml:space="preserve">
     <value>{own, select, true {The module's log} other {FFmpeg's log}}</value>

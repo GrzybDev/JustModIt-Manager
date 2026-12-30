@@ -113,16 +113,16 @@ internal static class ManifestCustomSteps
         }
 
         // They are filled in by the app itself, where no limit of the sandbox holds yet.
-        if (runs.Sum(run => StepArguments.LengthOf(run, paths)) > CustomOperation.MaxArgumentsLength)
+        if (!StepArguments.AreWithinLimits(runs, paths))
         {
             throw Invalid("args");
         }
     }
 
     private static bool IsValid(ModuleRun? run, IReadOnlyDictionary<string, PackageModule> modules) =>
-        run is { Args.Count: <= ModuleRun.MaxArgs, Segments: null or { Count: > 0, Length: > 0 and <= CustomOperation.MaxSeconds } }
+        run is { Args: not null, Segments: null or { Count: > 0, Length: > 0 and <= CustomOperation.MaxSeconds } }
         && modules.ContainsKey(run.Module)
-        && run.Args.All(arg => arg is { Length: <= ModuleRun.MaxArgLength })
+        && run.Args.All(arg => arg is not null)
         && (run.Segments is not { Length: var length } || decimal.Round(length, 3) == length);
 
     private static List<CustomResult> ResultsOf(CustomOperation operation)

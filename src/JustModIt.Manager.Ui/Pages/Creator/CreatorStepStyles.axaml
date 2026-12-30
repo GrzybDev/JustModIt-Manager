@@ -41,6 +41,17 @@
     <Setter Property="Foreground" Value="{StaticResource TextBodyBrush}" />
   </Style>
 
+  <Style Selector="TextBox.arguments">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="VerticalContentAlignment" Value="Top" />
+    <Setter Property="MaxHeight" Value="220" />
+  </Style>
+
   <Style Selector="TextBox.stepName:disabled /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
@@ -75,5 +86,20 @@
   </Style>
   <Style Selector="ListBox.stepItems > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource FillBrush}" />
+  </Style>
+  <Style Selector="Border.stepFile">
+    <Setter Property="Padding" Value="20,11,14,11" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+  </Style>
+  <Style Selector="Border.stepFile.problem">
+    <Setter Property="Background" Value="#0FEF4444" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="Foreground" Value="{StaticResource TextEmphasisBrush}" />
   </Style>
 </Styles>

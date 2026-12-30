@@ -67,7 +67,9 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
 
     public void Dispose() => _session.PropertyChanged -= OnSessionChanged;
 
-    private async Task<string?> PickGameFileAsync()
+    /// <summary>Lets the author pick a file of the game.</summary>
+    /// <returns>Its path in the project's layout; null when the author picked none in the game's folder.</returns>
+    internal async Task<string?> PickGameFileAsync()
     {
         if (_session.Comparison is not { } comparison)
         {
@@ -80,6 +82,12 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
             ? comparison.Game.Spell(comparison.Game.Layout.ToPackage(PackagePath.FromFullPath(comparison.GameDirectory, file)))
             : null;
     }
+
+    /// <summary>The path of a file or folder within the author's folder.</summary>
+    /// <param name="path">Its full path.</param>
+    /// <returns>Null when it lies elsewhere.</returns>
+    internal string? AuthorPathOf(string path) => _session.Comparison is { } comparison && PathComparison.IsWithin(comparison.AuthorDirectory, path)
+        && !PathComparison.AreSame(comparison.AuthorDirectory, path) ? PackagePath.FromFullPath(comparison.AuthorDirectory, path) : null;
 
     // Every edit, also of the package's description, is planned again; a check out of sight catches up once it is shown, so a
     // large package's rows are not rebuilt for each key the author types in the description.

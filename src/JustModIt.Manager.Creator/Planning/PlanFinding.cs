@@ -196,6 +196,9 @@ public enum FindingKind
     /// <summary>An argument names a variable the step lacks; <see cref="PlanFinding.RelatedPath"/> is the variable in its braces.</summary>
     StepUnknownVariable,
 
+    /// <summary>The step has more or longer arguments than a package may name.</summary>
+    StepArgumentsTooLong,
+
     /// <summary>The game file is another one than the step's arguments were made from, e.g. another store's film.</summary>
     StepInputChanged,
 

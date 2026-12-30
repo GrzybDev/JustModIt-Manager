@@ -36,17 +36,40 @@ public sealed class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task An_author_names_a_step_with_the_licence_of_its_module_and_builds_a_package_with_the_file_it_makes()
+    public async Task An_author_gives_a_step_its_files_and_arguments_and_builds_a_package_with_them()
     {
         using var ui = await _work.OpenAsync(steps: _runner);
-        var page = await StepsAsync(ui, Baker(Atlas) with { Title = "" });
-        var step = await OpenAsync(ui, 0);
-        step.Title = "Czcionka z polskimi znakami ";
+        var page = await StepsAsync(ui, new CopyFileStep("glyphs/a.png", "glyphs/a.png"),
+            new CustomStep { Items = [new StepItem { Files = new(new Dictionary<string, string> { ["in:ui-atlas"] = "" }.ToImmutableDictionary()), Runs = [new StepRun(Module, [])] }] });
+        var step = await OpenAsync(ui, 1);
+        ui.Pickers.File = Game(Atlas);
+        ui.Click(ui.Button(step.Files[0].ChangeName));
+        await UiHarness.WaitUntilAsync(() => step.Files[0].Path == Atlas);
+        ui.Pickers.Folder = Author("glyphs");
+        ui.Click(ui.Button(Kind("folder")));
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 2);
+        ui.Shell.Toasts.Items.Should().ContainSingle().Which.Title.Should().Be(Text.Format(Strings.Creator_CopiesTaken, ("count", 1)));
+        ui.Click(ui.Button(Kind("out")));
+        await UiHarness.WaitUntilAsync(() => step.Files is [_, _, { IsAsking: true }]);
+        step.Files.Select(file => file.Name).Should().Equal("{in:ui-atlas}", "{pkg:glyphs}", "{out:result}");
+        page.Review.Steps.Should().ContainSingle("the letters belong to the step now");
+        await ui.RenderBothAsync("k3-files", () => ui.Find<Border>("StepFiles").BringIntoView());
+        ui.Click(ui.Button(StepFileRow.InsteadText));
+        await UiHarness.WaitUntilAsync(() => step.Files[2].HasPath);
+
+        ui.Click(ui.Button(step.Files[0].InsertText));
+        step.Arguments += " {pkg:glyph}/a.png {out:result}";
+        await UiHarness.WaitUntilAsync(() => step.HasArgumentsProblem);
+        step.ArgumentsProblems.Should().ContainSingle().Which.Text.Should().Be("{pkg:glyph} nie należy do plików kroku.");
+        step.Files.Should().OnlyContain(file => !file.HasProblem);
+        await ui.RenderAsync("k3-unknown-variable");
+        step.Arguments = "{in:ui-atlas} {pkg:glyphs}/a.png {out:result}";
+        step.Title = "Czcionka z polskimi znakami";
         ((ModuleStepViewModel)step).Notice.License = "MIT";
         ((ModuleStepViewModel)step).Notice.Source = "https://example.org/font-baker";
         await UiHarness.WaitUntilAsync(() => !page.HasBlockedText);
-        ui.Unnamed().Should().BeEmpty();
-        await ui.RenderBothAsync("k3-licence");
+        ui.Shell.Toasts.Items.ToList().ForEach(ui.Shell.Toasts.Dismiss);
+        await ui.RenderAsync("k3-done-whole", 1350);
 
         ui.Press(Key.Escape);
         await UiHarness.WaitUntilAsync(() => page.StepPage is null && page.CanBuild == page.Session!.Project.Metadata.Version.Length > 0);
@@ -96,6 +119,7 @@ public sealed class CreatorStepTests : IDisposable
         ui.Click(ui.Find<ListBox>("ItemList"));
         ui.Press(Key.Down);
         step.Chosen!.Index.Should().Be(1);
+        step.Files.Select(file => file.Path).Should().Equal(Titles, "glyphs", Titles);
         page.Session.Part.Steps.Should().Equal(baker, new DeleteFileStep("data/config.xml"));
 
         ui.Click(ui.Button(step.Row!.RemoveName));
@@ -178,7 +202,11 @@ public sealed class CreatorStepTests : IDisposable
         })],
     };
 
+    private static string Kind(string kind) => Text.Format(Strings.Creator_AddStepFile, ("kind", kind));
+
     private string Author(string path) => Path.Combine(_work.AuthorFolder, path);
+
+    private string Game(string path) => Path.Combine(_work.GameFolder, path);
 
     // Keeps the module from ending with a file of the game until the test lets it.
     private TaskCompletionSource Hold()

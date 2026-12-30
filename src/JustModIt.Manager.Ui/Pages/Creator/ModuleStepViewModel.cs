@@ -41,4 +41,8 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
         row.Detail = GameWording.Join([item.Files.Where(file => file.Value.Length > 0 && !file.Key.StartsWith(StepItem.PayloadPrefix, StringComparison.Ordinal))
             .OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => file.Value).FirstOrDefault() ?? "", Text.Format(Strings.Creator_FileCount, ("count", item.Files.Count))]);
     }
+
+    protected override StepRun RunOf(StepItem item, IReadOnlyList<string> arguments) => item.Runs[0] with { Arguments = [.. arguments] };
+
+    protected override IReadOnlyList<string> ArgumentsOf(StepItem item) => [.. item.Runs[0].Arguments];
 }

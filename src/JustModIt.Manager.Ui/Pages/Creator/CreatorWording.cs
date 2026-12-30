@@ -191,6 +191,8 @@ internal static class CreatorWording
         ("tool", tool),
         ("files", RuntimeFile.MaxPerPackage),
         ("notices", ThirdPartyNotice.MaxPerPackage),
+        ("arguments", ModuleRun.MaxArgs),
+        ("characters", ModuleRun.MaxArgLength),
     ];
 
     // The creator reports the game's own folder as an overlap too, but it is the likelier slip and gets words of its own.

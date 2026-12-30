@@ -103,7 +103,8 @@ public sealed record CustomStep : ProjectStep
 /// <summary>One result of a custom step, or several made together.</summary>
 public sealed record StepItem
 {
-    internal const string InputPrefix = "in:";
+    /// <summary>What the variables of the game's files begin with.</summary>
+    public const string InputPrefix = "in:";
 
     /// <summary>What the variables of the author's files and folders begin with.</summary>
     public const string PayloadPrefix = "pkg:";

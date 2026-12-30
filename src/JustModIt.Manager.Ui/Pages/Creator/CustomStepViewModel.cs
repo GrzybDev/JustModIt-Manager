@@ -12,8 +12,8 @@ using JustModIt.Manager.Ui.Theme;
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
 /// <summary>
-/// The page of a custom step, in place of the part's steps: its name, versions and order, and its results. What the results are is each
-/// page's own.
+/// The page of a custom step, in place of the part's steps: its name, versions and order, its results with the files each takes, the
+/// arguments of its modules. What the results are is each page's own.
 /// </summary>
 public abstract partial class CustomStepViewModel : ObservableObject
 {
@@ -60,13 +60,13 @@ public abstract partial class CustomStepViewModel : ObservableObject
     [ObservableProperty]
     public partial string About { get; private set; } = "";
 
-    /// <summary>What is wrong with the chosen result, such as a file the game lacks.</summary>
+    /// <summary>What is wrong with the step as a whole, such as a result that would be a program.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<FindingLine> Problems { get; private set; } = [];
 
     public ObservableCollection<StepItemRow> Items { get; } = [];
 
-    /// <summary>The result whose problems the page shows.</summary>
+    /// <summary>The result whose files the page shows.</summary>
     [ObservableProperty]
     public partial StepItemRow? Chosen { get; set; }
 
@@ -106,7 +106,7 @@ public abstract partial class CustomStepViewModel : ObservableObject
         _chosen = Math.Min(_chosen, Items.Count - 1);
         Chosen = Items[_chosen];
         About = GameWording.Join([ModuleText, TimeOf(step)]);
-        Problems = [.. findings[_chosen].Select(finding => ReviewViewModel.Line(finding, isStep: true)).Distinct()];
+        ShowFiles(step.Items[_chosen], [.. findings[_chosen]]);
         OnPropertyChanged(nameof(ShowsItems));
     }
 
@@ -124,13 +124,24 @@ public abstract partial class CustomStepViewModel : ObservableObject
         }
     }
 
-    partial void OnTitleChanged(string value)
+    /// <summary>Changes the step in the project.</summary>
+    /// <param name="change">Turns the step into the changed one.</param>
+    protected void Change(Func<CustomStep, CustomStep> change)
     {
-        if (value.Trim() != Step.Title)
+        var changed = change(Step);
+        if (changed != Step)
         {
-            Page.Review.ChangeCustom(Index, Step with { Title = value.Trim() });
+            Page.Review.ChangeCustom(Index, changed);
         }
     }
+
+    /// <summary>Changes one of the step's results in the project.</summary>
+    /// <param name="index">The result's place.</param>
+    /// <param name="change">Turns the result into the changed one.</param>
+    protected void ChangeItem(int index, Func<StepItem, StepItem> change) =>
+        Change(step => step with { Items = new(step.Items.Items.SetItem(index, change(step.Items[index]))) });
+
+    partial void OnTitleChanged(string value) => Change(step => step with { Title = value.Trim() });
 
     partial void OnChosenChanged(StepItemRow? value)
     {

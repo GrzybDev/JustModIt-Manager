@@ -90,7 +90,8 @@ public sealed class CustomPlanTests : IDisposable
             new CustomStep { Items = [broken] },
             new CustomStep { Items = [Film(Intro, "subs/intro_pl.srt")] },
             new RenameFileStep(Intro, "Movies/intro.exe"),
-            new CustomStep { Items = [Film(Intro, "subs/intro_pl.srt")] });
+            new CustomStep { Items = [Film(Intro, "subs/intro_pl.srt")] },
+            new CustomStep { Items = [Item(new StepRun("ffmpeg", [.. Enumerable.Repeat("{in:video}", ModuleRun.MaxArgs + 1)]))] });
 
         plan.CanBuild.Should().BeFalse();
         plan.Findings.Select(finding => (finding.StepIndex, finding.Kind, finding.RelatedPath ?? finding.SuggestedPath ?? finding.Path)).Should().BeEquivalentTo(
@@ -107,6 +108,9 @@ public sealed class CustomPlanTests : IDisposable
             (1, FindingKind.StepUnknownVariable, "{pkg:sutitles}"),
             (3, FindingKind.StepResultIsProgram, "Movies/intro.exe"),
             (4, FindingKind.FileRemovedEarlier, Intro),
+            (5, FindingKind.StepWithoutItems, ""),
+            (5, FindingKind.StepUnknownVariable, "{in:video}"),
+            (5, FindingKind.StepArgumentsTooLong, ""),
         ]);
     }
 

@@ -1,6 +1,7 @@
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
@@ -39,6 +40,77 @@ public sealed partial class StepItemRow(int index) : ObservableObject
 
     /// <summary>The row as a screen reader names it.</summary>
     public string Spoken => GameWording.Join([Name, Detail, HasProblem ? Problem : State.Label]);
+}
+
+/// <summary>A kind of file that a button adds to a custom step.</summary>
+/// <param name="Key">The kind.</param>
+/// <param name="Text">The button's words.</param>
+public sealed record StepFileKind(string Key, string Text);
+
+/// <summary>A file or folder that the modules of a custom step see, by the variable that names it in the arguments.</summary>
+/// <param name="variable">The variable, without braces.</param>
+public sealed partial class StepFileRow(string variable) : ObservableObject
+{
+    public string Variable { get; } = variable;
+
+    public string Name => $"{{{Variable}}}";
+
+    /// <summary>The button's words that put the variable into the arguments.</summary>
+    public string InsertText => Text.Format(Strings.Creator_InsertVariable, ("name", Name));
+
+    public static string InsteadText => Text.Format(Strings.Creator_ResultPlace, ("kind", "instead"));
+
+    public static string NewText => Text.Format(Strings.Creator_ResultPlace, ("kind", "new"));
+
+    public string RemoveName => Text.Format(Strings.Creator_TakeOff, ("name", Name));
+
+    public string ChangeName => Text.Format(Strings.Creator_ChangeFileName, ("name", Name));
+
+    [ObservableProperty]
+    public partial Geometry Icon { get; set; } = Icons.File;
+
+    /// <summary>What the file is to the step.</summary>
+    [ObservableProperty]
+    public partial string Kind { get; set; } = "";
+
+    /// <summary>Where it lies in the game or in the author's folder; empty until it is chosen. The author types a new file's here.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPath), nameof(IsAsking), nameof(ShowsPath), nameof(ChangeText))]
+    public partial string Path { get; set; } = "";
+
+    /// <summary>How many files a folder holds, after a separator; empty for a file.</summary>
+    [ObservableProperty]
+    public partial string Count { get; set; } = "";
+
+    public bool HasPath => Path.Length > 0;
+
+    /// <summary>The file is a result, which goes in place of a game file or is new to the game.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAsking), nameof(ShowsPath))]
+    public partial bool IsResult { get; set; }
+
+    /// <summary>The author types the path of a result that is new to the game.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAsking), nameof(ShowsPath))]
+    public partial bool IsNew { get; set; }
+
+    /// <summary>The row asks where the result goes.</summary>
+    public bool IsAsking => IsResult && !IsNew && !HasPath;
+
+    public bool ShowsPath => HasPath && !IsNew;
+
+    public string ChangeText => HasPath ? Strings.Creator_ChangeOutput : Strings.Creator_ChooseFile;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblem))]
+    public partial IReadOnlyList<FindingLine> Findings { get; set; } = [];
+
+    public bool HasProblem => Findings.Any(finding => finding.Tone == Tone.Danger);
+
+    /// <summary>Called when the author typed the path.</summary>
+    public Action<StepFileRow>? Edited { get; set; }
+
+    partial void OnPathChanged(string value) => Edited?.Invoke(this);
 }
 
 /// <summary>What the modules of a custom step wrote, folded under a link.</summary>

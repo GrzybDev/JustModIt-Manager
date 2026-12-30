@@ -38,6 +38,13 @@ public static partial class StepArguments
     public static long LengthOf(ModuleRun run, IReadOnlyDictionary<string, string> paths) => (run.Segments?.Count ?? 1) * run.Args.Sum(arg =>
         1L + arg.Length + Variable().Matches(arg).Sum(match => (paths.GetValueOrDefault(NameOf(match))?.Length ?? LongestNumber) - match.Length));
 
+    /// <summary>Whether an operation's runs have no more and no longer arguments than a package may name.</summary>
+    /// <param name="runs">The operation's runs.</param>
+    /// <param name="paths">The step's files by the variables that name them.</param>
+    public static bool AreWithinLimits(IReadOnlyCollection<ModuleRun> runs, IReadOnlyDictionary<string, string> paths) =>
+        runs.All(run => run.Args.Count <= ModuleRun.MaxArgs && run.Args.All(arg => arg.Length <= ModuleRun.MaxArgLength))
+        && runs.Sum(run => LengthOf(run, paths)) <= CustomOperation.MaxArgumentsLength;
+
     /// <summary>The arguments of a run with every variable filled in, once for each piece it makes.</summary>
     /// <param name="run">The run, whose variables are all known.</param>
     /// <param name="paths">Where the module sees each file of its step (<see cref="PathOf"/>), by the variable that names it.</param>
