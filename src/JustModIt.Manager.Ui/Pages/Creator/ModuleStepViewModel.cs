@@ -23,12 +23,30 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
 
     public override bool ShowsItems => Items.Count > 1;
 
+    public override string AddItemText => Strings.Creator_AddSet;
+
+    public override string AddItemHint => Strings.Creator_AddSetHint;
+
     private string Module => Step.Items[0].Runs[0].Module;
 
     internal override void Show()
     {
         Page.Review.ShowNotice(Notice);
         base.Show();
+    }
+
+    // The new set takes the same variables. The author's folders and what every set shares stay, and the other files are the set's own.
+    protected override Task AddItemAsync()
+    {
+        var items = Step.Items;
+        AddItems([items[0] with
+        {
+            Files = items[0].Files.Aggregate(items[0].Files, (files, file) => files.SetItem(file.Key, IsShared(file.Key, file.Value) ? file.Value : "")),
+        }]);
+        return Task.CompletedTask;
+
+        bool IsShared(string variable, string path) => variable.StartsWith(StepItem.PayloadPrefix, StringComparison.Ordinal)
+            && (IsFolder(path) || (items.Count > 1 && items.All(item => item.Files.GetValueOrDefault(variable) == path)));
     }
 
     protected override string ModuleText => Text.Format(Strings.Creator_ModuleTitle, ("file", CreatorWording.GameIndexName(Module)),

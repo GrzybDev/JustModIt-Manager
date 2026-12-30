@@ -2,10 +2,12 @@ using System.Collections.Immutable;
 using System.IO.Compression;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Core.Tests.TestSupport;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Localization;
@@ -36,23 +38,44 @@ public sealed class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task An_author_gives_a_step_its_files_and_arguments_and_builds_a_package_with_them()
+    public async Task An_author_adds_a_module_with_two_sets_of_files_and_builds_a_package_that_makes_both()
     {
         using var ui = await _work.OpenAsync(steps: _runner);
-        var page = await StepsAsync(ui, new CopyFileStep("glyphs/a.png", "glyphs/a.png"),
-            new CustomStep { Items = [new StepItem { Files = new(new Dictionary<string, string> { ["in:ui-atlas"] = "" }.ToImmutableDictionary()), Runs = [new StepRun(Module, [])] }] });
-        var step = await OpenAsync(ui, 1);
+        var page = await StepsAsync(ui);
+        var entry = ui.Find<Button>("AddCustom");
+        await ui.RenderBothAsync("k1-entry", () => entry.BringIntoView());
+        ui.Window.MouseMove(entry.TranslatePoint(new Point(200, 30), ui.Window)!.Value);
+        await ui.RenderAsync("k1-entry-hovered");
+        ui.Window.MouseMove(default);
+        entry.Focus(NavigationMethod.Tab);
+        await ui.RenderAsync("k1-entry-focused");
+        ui.Click(entry);
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        ui.Render("k1-chooser");
+        ui.Pickers.File = Author(Module);
+        await ui.AnswerAsync(Strings.Creator_CustomModule);
+        await UiHarness.WaitUntilAsync(() => page.StepPage?.Row is not null);
+        var step = page.StepPage!;
+        ui.Shell.Toasts.Items.Should().ContainSingle().Which.Title.Should().Be(Text.Format(Strings.Creator_CopiesTaken, ("count", 1)));
+        page.BlockedText.Should().Contain("w kroku 3");
+        ui.Find<Button>("AddSecondItem").IsEffectivelyVisible.Should().BeFalse("the first set has no files yet");
+        await ui.RenderBothAsync("k3-fresh");
+        ui.Click(ui.Button(Strings.Creator_UndoAccept));
+        await UiHarness.WaitUntilAsync(() => step.Crumb == "krok 4");
+        page.Session!.Part.Steps[2].Should().Be(new CopyFileStep(Module, Module), "the author may want the module in the game as well");
+        page.Review.RemoveStepCommand.Execute(page.Review.Steps[2]);
+        await UiHarness.WaitUntilAsync(() => step.Crumb == "krok 3");
+
         ui.Pickers.File = Game(Atlas);
-        ui.Click(ui.Button(step.Files[0].ChangeName));
-        await UiHarness.WaitUntilAsync(() => step.Files[0].Path == Atlas);
+        ui.Click(ui.Button(Kind("in")));
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 1);
         ui.Pickers.Folder = Author("glyphs");
         ui.Click(ui.Button(Kind("folder")));
         await UiHarness.WaitUntilAsync(() => step.Files.Count == 2);
-        ui.Shell.Toasts.Items.Should().ContainSingle().Which.Title.Should().Be(Text.Format(Strings.Creator_CopiesTaken, ("count", 1)));
         ui.Click(ui.Button(Kind("out")));
         await UiHarness.WaitUntilAsync(() => step.Files is [_, _, { IsAsking: true }]);
         step.Files.Select(file => file.Name).Should().Equal("{in:ui-atlas}", "{pkg:glyphs}", "{out:result}");
-        page.Review.Steps.Should().ContainSingle("the letters belong to the step now");
+        page.Review.Steps.Should().ContainSingle("the module and the letters belong to the step now");
         await ui.RenderBothAsync("k3-files", () => ui.Find<Border>("StepFiles").BringIntoView());
         ui.Click(ui.Button(StepFileRow.InsteadText));
         await UiHarness.WaitUntilAsync(() => step.Files[2].HasPath);
@@ -71,13 +94,21 @@ public sealed class CreatorStepTests : IDisposable
         ui.Shell.Toasts.Items.ToList().ForEach(ui.Shell.Toasts.Dismiss);
         await ui.RenderAsync("k3-done-whole", 1350);
 
+        ui.Click(ui.Find<Button>("AddSecondItem"));
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 2 && step.Chosen?.Index == 1);
+        step.Files.Select(file => file.Path).Should().Equal(["", "glyphs", ""], "a folder is shared, and the files are the set's own");
+        await ui.RenderAsync("k3-sets", 1500);
+        ui.Pickers.File = Game(Titles);
+        ui.Click(ui.Button(step.Files[0].ChangeName));
+        ui.Click(ui.Button(StepFileRow.InsteadText));
+        await UiHarness.WaitUntilAsync(() => step.Files.All(file => file.HasPath) && !page.HasBlockedText);
         ui.Press(Key.Escape);
         await UiHarness.WaitUntilAsync(() => page.StepPage is null && page.CanBuild == page.Session!.Project.Metadata.Version.Length > 0);
         var row = page.Review.Steps.Single();
-        (row.Summary, row.Detail, row.MadeText).Should().Be(("Czcionka z polskimi znakami", "font-baker.wasm · 1 wynik", "jeszcze nie przetworzono"));
+        (row.Summary, row.Detail, row.MadeText).Should().Be(("Czcionka z polskimi znakami", "font-baker.wasm · 2 wyniki", "jeszcze nie przetworzono"));
         await page.ReleaseAsAsync("1.0");
         await UiHarness.WaitUntilAsync(() => page.CanBuild);
-        page.BeforeItems.Should().Contain(item => item.Text == "Do przetworzenia: 1 plik");
+        page.BeforeItems.Should().Contain(item => item.Text == "Do przetworzenia: 2 pliki");
         await ui.RenderBothAsync("k1-row");
 
         ui.Click(ui.Find<Button>("BuildButton"));
@@ -92,11 +123,39 @@ public sealed class CreatorStepTests : IDisposable
         _work.Author("glyphs/a.png", "ą, drawn anew");
         page.OnWindowActivated();
         await UiHarness.WaitUntilAsync(() => page.Cell!.Changes.Count > 0 && row.MadeText == "jeszcze nie przetworzono");
-        page.Cell!.Changes.Select(change => change.Name).Should().Equal(["ui_atlas.dat"], "it is made with the changed letter");
+        page.Cell!.Changes.Select(change => change.Name).Should().Equal(["ui_atlas.dat", "title_atlas.dat"], "both are made with the changed letter");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(ModuleProblem.NotModule, null, "font-baker.wasm nie jest modułem WebAssembly.")]
+    [InlineData(ModuleProblem.Component, null, "font-baker.wasm jest komponentem WASI. Aplikacja uruchamia moduły skompilowane do wasm32-wasip1.")]
+    [InlineData(ModuleProblem.Library, null, "font-baker.wasm jest biblioteką bez funkcji startowej, więc nie ma czego uruchomić.")]
+    [InlineData(ModuleProblem.Threads, null, "font-baker.wasm wymaga wątków, których piaskownica nie ma.")]
+    [InlineData(ModuleProblem.TooLarge, null, "font-baker.wasm przekracza 32 MB, a większego modułu nie można użyć.")]
+    [InlineData(ModuleProblem.MissingImport, "env.log", "font-baker.wasm wymaga funkcji env.log, której piaskownica nie ma.")]
+    [InlineData(null, "blocked", "System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.")]
+    [InlineData(null, "outside", "Moduł musi leżeć w folderze z plikami.")]
+    public async Task A_file_that_cannot_run_as_a_module_says_why_and_adds_no_step(ModuleProblem? problem, string? detail, string text)
+    {
+        _runner.OnInspect = path => detail == "blocked" ? throw new RunnerBlockedException("blocked") : new ModuleInfo(problem, detail);
+        using var ui = await _work.OpenAsync(steps: _runner);
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+
+        ui.Pickers.File = detail == "outside" ? Path.Combine(_work.Root, "font-baker.wasm") : Author(Module);
+        ui.Click(ui.Find<Button>("AddCustom"));
+        await ui.AnswerAsync(Strings.Creator_CustomModule);
+        await UiHarness.WaitUntilAsync(() => page.HasProblem);
+
+        page.ProblemText.Should().Be(text);
+        (page.StepPage, page.Session!.Part.Steps.Count).Should().Be((null, 1));
+        if (problem == ModuleProblem.Component)
+        {
+            await ui.RenderAsync("k1-not-a-module");
+        }
     }
 
     [AvaloniaFact]
-    public async Task Every_way_back_leads_from_a_step_s_page_to_the_steps_and_a_step_taken_off_comes_back()
+    public async Task Every_way_back_leads_from_a_step_s_page_to_the_steps_and_a_step_or_set_taken_off_comes_back()
     {
         using var ui = await _work.OpenAsync(steps: _runner);
         var page = await StepsAsync(ui, new DeleteFileStep("data/config.xml"), Baker(Atlas, Titles));
@@ -117,16 +176,29 @@ public sealed class CreatorStepTests : IDisposable
         ui.Click(ui.Button(step.Row!.MoveUpName));
         await UiHarness.WaitUntilAsync(() => step.Crumb == "krok 1");
         ui.Click(ui.Find<ListBox>("ItemList"));
+        ui.Press(Key.Up);
         ui.Press(Key.Down);
         step.Chosen!.Index.Should().Be(1);
-        step.Files.Select(file => file.Path).Should().Equal(Titles, "glyphs", Titles);
+        ui.Press(Key.Delete);
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 1 && Focused() == ui.Find<Button>("AddSecondItem"));
+        ui.Shell.Toasts.Items.Single().Title.Should().Be("Usunięto z listy: Zestaw 2");
+        ui.Click(ui.Button(Strings.Creator_UndoAccept));
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 2);
         page.Session.Part.Steps.Should().Equal(baker, new DeleteFileStep("data/config.xml"));
 
         ui.Click(ui.Button(step.Row!.RemoveName));
         await UiHarness.WaitUntilAsync(() => page.StepPage is null && page.Review.Steps.Count == 1);
+        (page.Review.Steps[0].Summary, page.Review.Steps[0].MadeText).Should().Be(("data/config.xml", ""), "only a custom step has files to make");
         ui.Click(ui.Button(Strings.Creator_UndoAccept));
         await UiHarness.WaitUntilAsync(() => page.Review.Steps.Count == 2);
         page.Session.Part.Steps.Should().Equal(baker, new DeleteFileStep("data/config.xml"));
+
+        step = await OpenAsync(ui, 0);
+        ui.Button(step.Files[0].RemoveName).Focus(NavigationMethod.Tab);
+        ui.Press(Key.Enter);
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 2 && Focused() == ui.Button("Plik gry"));
+
+        object? Focused() => ui.Window.FocusManager!.GetFocusedElement();
     }
 
     [AvaloniaFact]
@@ -165,6 +237,21 @@ public sealed class CreatorStepTests : IDisposable
         await UiHarness.WaitUntilAsync(() => page.Build.HasProblem);
         page.Build.ProblemText.Should().Be("Gotowe pliki zostają, a następne budowanie przygotuje pozostałe.");
         hold.SetResult();
+    }
+
+    [AvaloniaFact]
+    public async Task Without_the_sandbox_steps_can_be_read_but_neither_added_nor_changed()
+    {
+        using var ui = await _work.OpenAsync();
+        var page = await StepsAsync(ui, Baker(Atlas));
+        await UiHarness.WaitUntilAsync(() => !page.Creator.HasSandbox);
+        ui.Find<Button>("AddCustom").IsEffectivelyEnabled.Should().BeFalse();
+        await ui.RenderBothAsync("k1-no-sandbox", () => ui.Find<Button>("AddCustom").BringIntoView(new Rect(0, 0, 10, 200)));
+
+        var step = await OpenAsync(ui, 0);
+        step.CanEdit.Should().BeFalse();
+        ui.Find<TextBox>("StepName").IsEffectivelyEnabled.Should().BeFalse();
+        await ui.RenderAsync("k3-no-sandbox");
     }
 
     [AvaloniaFact]

@@ -117,10 +117,10 @@ public sealed partial class ProjectPage : UserControl
             }
             else if (_steps is { } back)
             {
-                // A step that was removed leaves its place to the next one, else to the last.
+                // A step that was removed leaves its place to the next one, else to the last, else to the card that adds one.
                 var place = Math.Min(back.Opened.Index, (_page?.Session?.Part.Steps.Count ?? 0) - 1);
-                this.GetVisualDescendants().OfType<Button>()
-                    .FirstOrDefault(button => button.Classes.Contains("editStep") && button.DataContext is StepRow row && row.Index == place)?.Focus(back.How);
+                this.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => place < 0 ? button.Name == "AddCustom"
+                    : button.Classes.Contains("editStep") && button.DataContext is StepRow row && row.Index == place)?.Focus(back.How);
                 _steps = null;
             }
         }, DispatcherPriority.Loaded);

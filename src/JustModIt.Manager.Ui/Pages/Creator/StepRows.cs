@@ -18,7 +18,7 @@ public sealed partial class StepItemRow(int index) : ObservableObject
     public partial Geometry Icon { get; set; } = Icons.File;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Spoken))]
+    [NotifyPropertyChangedFor(nameof(Spoken), nameof(RemoveName))]
     public partial string Name { get; set; } = "";
 
     /// <summary>The files it takes, in a few words.</summary>
@@ -40,6 +40,8 @@ public sealed partial class StepItemRow(int index) : ObservableObject
 
     /// <summary>The row as a screen reader names it.</summary>
     public string Spoken => GameWording.Join([Name, Detail, HasProblem ? Problem : State.Label]);
+
+    public string RemoveName => Text.Format(Strings.Creator_TakeOff, ("name", Name));
 }
 
 /// <summary>A kind of file that a button adds to a custom step.</summary>

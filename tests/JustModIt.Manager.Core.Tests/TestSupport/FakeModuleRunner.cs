@@ -28,6 +28,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>Gives what a run with these arguments writes over these files in the tool's place; null leaves it to the tool.</summary>
     public Func<IReadOnlyList<string>, IReadOnlyDictionary<string, string>, string?>? OnRun { get; set; }
 
+    /// <summary>Tells what a file is as a module; null takes every file for one the sandbox runs.</summary>
+    public Func<string, ModuleInfo>? OnInspect { get; set; }
+
     /// <summary>Runs once every job of a call has ended and its files were taken.</summary>
     public Action? OnEnd { get; set; }
 
@@ -61,7 +64,8 @@ internal sealed class FakeModuleRunner : IModuleRunner
         OnEnd?.Invoke();
     }
 
-    public Task<ModuleInfo> InspectAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<ModuleInfo> InspectAsync(string path, CancellationToken cancellationToken) =>
+        Task.FromResult(OnInspect?.Invoke(path) ?? new ModuleInfo(Problem: null, Detail: null));
 
     /// <summary>Runs stages over the texts of files.</summary>
     /// <param name="stages">The arguments of each stage's runs.</param>

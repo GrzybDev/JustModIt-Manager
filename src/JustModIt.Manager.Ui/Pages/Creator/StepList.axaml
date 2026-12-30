@@ -178,6 +178,17 @@
             </StackPanel>
           </Button>
         </ui:PixelUniformGrid>
+        <!-- The rarer step, for authors a patch or a copy does not serve; its look asks for the sandbox once. -->
+        <Button x:Name="AddCustom" Classes="addTile entry" IsEnabled="{Binding Creator.HasSandbox}" AutomationProperties.Name="{x:Static loc:Strings.Creator_AddCustom}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.Creator_AddCustomText}" Command="{Binding AddCustomCommand}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <ui:TileContent Theme="{StaticResource AddTile}" Icon="{x:Static theme:Icons.WandSparkles}" Title="{x:Static loc:Strings.Creator_AddCustom}"
+                            Message="{x:Static loc:Strings.Creator_AddCustomText}" />
+            <ui:Icon Grid.Column="1" Classes="spin" Data="{x:Static theme:Icons.LoaderCircle}" Width="16" Height="16" IsVisible="{Binding IsInspecting}" />
+          </Grid>
+        </Button>
+        <ui:Callout Classes="warning" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.TriangleAlert}"
+                    Message="{x:Static loc:Strings.Creator_StepsUnavailable}" IsVisible="{Binding !Creator.HasSandbox}" />
       </StackPanel>
     </StackPanel>
   </Border>

@@ -2,7 +2,30 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
         xmlns:ui="using:JustModIt.Manager.Ui.Controls">
-  <!-- The page of a custom step (board K3) over cards of rows. -->
+  <!-- The custom steps (boards K1 to K3): the card that adds one, and the page of one over cards of rows. -->
+
+  <!-- The entry stands out by the accent, since it leads away from the four everyday steps above it. -->
+  <Style Selector="Button.addTile.entry">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+  </Style>
+  <Style Selector="Button.addTile.entry ui|TileContent /template/ Border.iconChip">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftStrongBrush}" />
+  </Style>
+  <Style Selector="Button.addTile.entry ui|TileContent /template/ Border.iconChip > ui|Icon">
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+  </Style>
+  <Style Selector="Button.addTile.entry:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.addTile.entry:disabled">
+    <Setter Property="Opacity" Value="0.55" />
+  </Style>
+  <Style Selector="Button.addTile.entry:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+  </Style>
 
   <!-- A step's name as a heading that the field's frame shows editable under the pointer and while typing. -->
   <Style Selector="TextBox.stepName">

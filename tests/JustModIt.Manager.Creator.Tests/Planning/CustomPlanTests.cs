@@ -109,7 +109,6 @@ public sealed class CustomPlanTests : IDisposable
             (3, FindingKind.StepResultIsProgram, "Movies/intro.exe"),
             (4, FindingKind.FileRemovedEarlier, Intro),
             (5, FindingKind.StepWithoutItems, ""),
-            (5, FindingKind.StepUnknownVariable, "{in:video}"),
             (5, FindingKind.StepArgumentsTooLong, ""),
         ]);
     }

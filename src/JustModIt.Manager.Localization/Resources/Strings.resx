@@ -3794,20 +3794,41 @@
   <data name="Creator_ItemFinding" xml:space="preserve">
     <value>{item}: {finding}</value>
   </data>
+  <data name="Creator_AddCustom" xml:space="preserve">
+    <value>Custom step</value>
+  </data>
+  <data name="Creator_AddCustomText" xml:space="preserve">
+    <value>When neither a patch nor a copy is enough: films through FFmpeg, or an own module. It runs in a sandbox.</value>
+  </data>
+  <data name="Creator_StepsUnavailable" xml:space="preserve">
+    <value>This system lacks the sandbox that custom steps run in, so their files cannot be made here.</value>
+  </data>
   <data name="Creator_ShowStep" xml:space="preserve">
     <value>Show the step</value>
   </data>
   <data name="Creator_CopiesTaken" xml:space="preserve">
     <value>{count, plural, one {# copy step was removed, since its file now belongs to this step.} other {# copy steps were removed, since their files now belong to this step.}}</value>
   </data>
+  <data name="Creator_CustomTitle" xml:space="preserve">
+    <value>Which custom step?</value>
+  </data>
+  <data name="Creator_CustomText" xml:space="preserve">
+    <value>The file is made on the player's computer from the player's copy of the game, and the package holds only the author's work. The step sees only the files chosen for it, without the network or other programs, and its result has to match the creator's to the byte. A result cannot be a program, and a failure leaves the game unchanged.</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Own module</value>
+  </data>
+  <data name="Creator_CustomModuleText" xml:space="preserve">
+    <value>A .wasm file compiled for WASI, with its licence and source code</value>
   </data>
   <data name="Creator_ModuleTitle" xml:space="preserve">
     <value>Own module · {file} · {size}</value>
   </data>
   <data name="Creator_ModuleProblem" xml:space="preserve">
     <value>{problem, select, NotModule {{file} is no WebAssembly module.} Component {{file} is a WASI component. The app runs modules compiled for wasm32-wasip1.} Library {{file} is a library without a start function, so there is nothing to run.} Threads {{file} needs threads, which the sandbox does not have.} TooLarge {{file} is larger than the 32 MB a module may have.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} Unreadable {{file} could not be read, for example because another program is using it.} other {{file} needs {detail}, which the sandbox does not have.}}</value>
+  </data>
+  <data name="Creator_ModuleOutside" xml:space="preserve">
+    <value>The module has to lie in the folder with the files.</value>
   </data>
   <data name="Creator_Module" xml:space="preserve">
     <value>Module</value>
@@ -3853,6 +3874,15 @@
   </data>
   <data name="Creator_TakeOff" xml:space="preserve">
     <value>Take off the list: {name}</value>
+  </data>
+  <data name="Creator_StepFileRemoved" xml:space="preserve">
+    <value>{file} was taken off the list</value>
+  </data>
+  <data name="Creator_AddSet" xml:space="preserve">
+    <value>Add another set of files</value>
+  </data>
+  <data name="Creator_AddSetHint" xml:space="preserve">
+    <value>The same module runs once for each set.</value>
   </data>
   <data name="Creator_SetName" xml:space="preserve">
     <value>Set {number}</value>

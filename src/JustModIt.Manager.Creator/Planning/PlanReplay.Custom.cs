@@ -78,7 +78,8 @@ internal sealed partial class PlanReplay
                 .Select(module => (Module: module, File: SourceOf(operation, module))).Where(module => module.File is not null).Select(module => (module.Module, module.File!)),
         ];
         List<ModuleRun> named = [.. runs.Select(run => run.ToModuleRun(run.Module))];
-        foreach (var unknown in named.SelectMany(run => StepArguments.Unknown(run, modulePaths)).Distinct(StringComparer.Ordinal))
+        // A step without files has every variable of its arguments still to come.
+        foreach (var unknown in item.Step.Files.Count == 0 ? [] : named.SelectMany(run => StepArguments.Unknown(run, modulePaths)).Distinct(StringComparer.Ordinal))
         {
             Add(FindingKind.StepUnknownVariable, operation, operation.Path, related: InBraces(unknown));
         }

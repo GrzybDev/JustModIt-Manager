@@ -237,6 +237,7 @@ public sealed partial class ReviewViewModel
 
         SyncSteps();
         ShowMade();
+        _ = Creator.LookForSandboxAsync();
     }
 
     // A long tail of copies and patches without problems folds under one line, past its first step; only a tail, so a row's

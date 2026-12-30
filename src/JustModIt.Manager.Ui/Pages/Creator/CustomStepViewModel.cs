@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
@@ -33,9 +34,13 @@ public abstract partial class CustomStepViewModel : ObservableObject
     {
         (Page, Session, Index, _part, _chosen) = (page, page.Session!, index, page.Session!.Part.Name, item);
         Title = Step.Title;
+        _ = page.Creator.LookForSandboxAsync();
     }
 
     public ProjectPageViewModel Page { get; }
+
+    /// <summary>The step can be changed, which takes the sandbox that runs its modules.</summary>
+    public bool CanEdit => Page.Creator.HasSandbox;
 
     protected CreatorSession Session { get; }
 
@@ -66,15 +71,28 @@ public abstract partial class CustomStepViewModel : ObservableObject
 
     public ObservableCollection<StepItemRow> Items { get; } = [];
 
-    /// <summary>The result whose files the page shows.</summary>
+    /// <summary>The result whose files the page shows; null while the step has none.</summary>
     [ObservableProperty]
     public partial StepItemRow? Chosen { get; set; }
 
     /// <summary>The page lists the step's results; one set of files needs no list.</summary>
     public abstract bool ShowsItems { get; }
 
+    /// <summary>The files' card offers a second result, since no list does and the first one has files.</summary>
+    public bool OffersSecond => !ShowsItems && Files.Count > 0;
+
+    /// <summary>The words of the button that adds a result.</summary>
+    public abstract string AddItemText { get; }
+
+    /// <summary>What adding a result does, beside its button.</summary>
+    public abstract string AddItemHint { get; }
+
     /// <summary>What the page says of the step's modules under its name.</summary>
     protected abstract string ModuleText { get; }
+
+    /// <summary>Adds a result to the step.</summary>
+    [RelayCommand]
+    protected abstract Task AddItemAsync();
 
     /// <summary>Tells a result's row what it is.</summary>
     /// <param name="row">The row.</param>
@@ -103,11 +121,13 @@ public abstract partial class CustomStepViewModel : ObservableObject
         }
 
         ShowItems(step, findings);
-        _chosen = Math.Min(_chosen, Items.Count - 1);
-        Chosen = Items[_chosen];
+        _chosen = Math.Clamp(_chosen, 0, Math.Max(Items.Count - 1, 0));
+        Chosen = Items.ElementAtOrDefault(_chosen);
         About = GameWording.Join([ModuleText, TimeOf(step)]);
         ShowFiles(step.Items[_chosen], [.. findings[_chosen]]);
+        OnPropertyChanged(nameof(CanEdit));
         OnPropertyChanged(nameof(ShowsItems));
+        OnPropertyChanged(nameof(OffersSecond));
     }
 
     /// <summary>Follows the step to its new place among the steps; a step that went closes the page, which keeps the place it was at.</summary>
@@ -141,6 +161,40 @@ public abstract partial class CustomStepViewModel : ObservableObject
     protected void ChangeItem(int index, Func<StepItem, StepItem> change) =>
         Change(step => step with { Items = new(step.Items.Items.SetItem(index, change(step.Items[index]))) });
 
+    /// <summary>Adds results to the step and shows the first of them.</summary>
+    /// <param name="items">The results.</param>
+    protected void AddItems(IReadOnlyList<StepItem> items)
+    {
+        _chosen = IsEmpty(Step) ? 0 : Step.Items.Count;
+        Change(step => step with { Items = IsEmpty(step) ? [.. items] : [.. step.Items, .. items] });
+    }
+
+    [RelayCommand]
+    private void RemoveItem(StepItemRow row)
+    {
+        var (index, item) = (row.Index, Step.Items[row.Index]);
+        // The page goes on with the result it shows.
+        _chosen -= index < _chosen ? 1 : 0;
+        Change(step => step with { Items = step.Items.Count > 1 ? new(step.Items.Items.RemoveAt(index)) : [new StepItem { Runs = item.Runs }] });
+        Page.Review.ShowWayBack(Icons.Trash, Text.Format(Strings.Creator_StepFileRemoved, ("file", row.Name)), () => PutBack(index, item));
+    }
+
+    private void PutBack(int index, StepItem item)
+    {
+        var items = Step.Items;
+        // The author's arguments are every result's, also those written meanwhile.
+        item = item with { Runs = items[0].Runs };
+        if (IsEmpty(Step))
+        {
+            Change(step => step with { Items = [item] });
+            return;
+        }
+
+        index = Math.Min(index, items.Count);
+        _chosen += index <= _chosen ? 1 : 0;
+        Change(step => step with { Items = new(items.Items.Insert(index, item)) });
+    }
+
     partial void OnTitleChanged(string value) => Change(step => step with { Title = value.Trim() });
 
     partial void OnChosenChanged(StepItemRow? value)
@@ -153,14 +207,18 @@ public abstract partial class CustomStepViewModel : ObservableObject
         }
     }
 
+    // A step without files keeps its module and arguments in one empty result, which the first real one replaces.
+    private static bool IsEmpty(CustomStep step) => step.Items is [{ Files.Count: 0 }];
+
     private void ShowItems(CustomStep step, ILookup<int, PlanFinding> findings)
     {
-        while (Items.Count > step.Items.Count)
+        var count = IsEmpty(step) ? 0 : step.Items.Count;
+        while (Items.Count > count)
         {
             Items.RemoveAt(Items.Count - 1);
         }
 
-        while (Items.Count < step.Items.Count)
+        while (Items.Count < count)
         {
             Items.Add(new StepItemRow(Items.Count));
         }

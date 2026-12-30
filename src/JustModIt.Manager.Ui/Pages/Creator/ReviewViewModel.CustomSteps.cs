@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.IO;
@@ -7,30 +8,103 @@ using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
+using JustModIt.Manager.Ui.Overlays;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
-// The custom steps of an advanced part: what the pages change in them and their rows among the other steps.
+// The custom steps of an advanced part: adding one, what the pages change in them and their rows among the other steps.
 public sealed partial class ReviewViewModel
 {
+    private const string OwnModule = "module";
     private const int FindingsShown = 3;
 
+    /// <summary>The creator's library page, which tells whether this computer has the sandbox.</summary>
+    public CreatorPageViewModel Creator => _page.Creator;
+
+    /// <summary>A module the author chose is being looked at, which starts a program.</summary>
+    [ObservableProperty]
+    public partial bool IsInspecting { get; private set; }
+
+    [RelayCommand]
+    private async Task AddCustomAsync()
+    {
+        _page.ClearProblem();
+        var answer = await _page.Services.Dialogs.ShowAsync(new ChoiceDialogViewModel(Strings.Creator_CustomTitle, Strings.Creator_CustomText,
+        [
+            new DialogChoice(OwnModule, Icons.Package, Strings.Creator_CustomModule, Strings.Creator_CustomModuleText),
+        ])).ConfigureAwait(true);
+        if (answer.Key == OwnModule && await PickModuleAsync().ConfigureAwait(true) is { } module)
+        {
+            AddCustom(new CustomStep { Items = [new StepItem { Runs = [new StepRun(module, [])] }] });
+        }
+    }
+
+    // A module lies in the author's folder like every file of a package, and one the sandbox cannot run is refused at once.
+    private async Task<string?> PickModuleAsync()
+    {
+        if (_session.Comparison is not { } comparison || await _page.Services.Pickers.PickFileAsync(Strings.Creator_PickFileTitle,
+            new FileKind(Strings.Creator_CustomModule, ".wasm"), comparison.AuthorDirectory).ConfigureAwait(true) is not { } file)
+        {
+            return null;
+        }
+
+        if (AuthorPathOf(file) is not { } path)
+        {
+            _page.ShowProblem("", Strings.Creator_ModuleOutside);
+            return null;
+        }
+
+        var (problem, detail) = ("", "");
+        try
+        {
+            IsInspecting = true;
+            var info = await Task.Run(() => Creator.Services.Context.Steps!.InspectAsync(file, CancellationToken.None)).ConfigureAwait(true);
+            (problem, detail) = (info.Problem?.ToString() ?? "", info.Detail ?? "");
+        }
+        catch (RunnerBlockedException)
+        {
+            problem = nameof(StepProblem.Blocked);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            problem = "Unreadable";
+        }
+        finally
+        {
+            IsInspecting = false;
+        }
+
+        if (problem.Length > 0)
+        {
+            _page.ShowProblem("", Text.Format(Strings.Creator_ModuleProblem, ("problem", problem), ("file", CreatorWording.GameIndexName(path)), ("detail", detail)));
+            return null;
+        }
+
+        return path;
+    }
+
+    private void AddCustom(CustomStep step)
+    {
+        ChangeCustom(null, step);
+        _page.OpenStep(_session.Part.Steps.Count - 1);
+    }
+
     /// <summary>
-    /// Puts a changed custom step into the part shown. The steps that copied the files it takes now go with the same change, and a toast
+    /// Puts a custom step into the part shown. The steps that copied the files it takes now go with the same change, and a toast
     /// offers them back.
     /// </summary>
-    /// <param name="index">The place of the step it replaces.</param>
+    /// <param name="index">The place of the step it replaces; null adds it at the end.</param>
     /// <param name="step">The step.</param>
-    internal void ChangeCustom(int index, CustomStep step)
+    internal void ChangeCustom(int? index, CustomStep step)
     {
         var part = _session.Part;
         var changed = part.WithCustomStep(step, index);
-        if (changed.Steps.Count < part.Steps.Count)
+        if (changed.Steps.Count < part.Steps.Count + (index is null ? 1 : 0))
         {
             List<(int Index, ProjectStep Step)> taken = [.. part.Steps.Index().Where(each => each.Item is CopyFileStep && !changed.Steps.Contains(each.Item))];
-            Follow([.. Places().Where(place => !taken.Exists(gone => gone.Index == place))]);
+            Follow([.. Places().Where(place => !taken.Exists(gone => gone.Index == place)).Select(place => (int?)place), .. index is null ? new int?[1] : []]);
             ShowWayBack(Icons.Info, Text.Format(Strings.Creator_CopiesTaken, ("count", taken.Count)), () => PutBack(part.Name, taken));
         }
 

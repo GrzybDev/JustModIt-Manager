@@ -3777,20 +3777,41 @@
   <data name="Creator_ItemFinding" xml:space="preserve">
     <value>{item}: {finding}</value>
   </data>
+  <data name="Creator_AddCustom" xml:space="preserve">
+    <value>Krok niestandardowy</value>
+  </data>
+  <data name="Creator_AddCustomText" xml:space="preserve">
+    <value>Gdy łatka ani kopia nie wystarczą: filmy przez FFmpeg albo własny moduł. Działa w piaskownicy.</value>
+  </data>
+  <data name="Creator_StepsUnavailable" xml:space="preserve">
+    <value>W tym systemie brakuje piaskownicy, w której działają kroki niestandardowe, więc nie można tu przygotować ich plików.</value>
+  </data>
   <data name="Creator_ShowStep" xml:space="preserve">
     <value>Pokaż krok</value>
   </data>
   <data name="Creator_CopiesTaken" xml:space="preserve">
     <value>{count, plural, one {Usunięto # krok kopiowania, bo jego plik należy teraz do tego kroku.} few {Usunięto # kroki kopiowania, bo ich pliki należą teraz do tego kroku.} many {Usunięto # kroków kopiowania, bo ich pliki należą teraz do tego kroku.} other {Usunięto # kroku kopiowania, bo ich pliki należą teraz do tego kroku.}}</value>
   </data>
+  <data name="Creator_CustomTitle" xml:space="preserve">
+    <value>Jaki krok niestandardowy?</value>
+  </data>
+  <data name="Creator_CustomText" xml:space="preserve">
+    <value>Plik powstaje na komputerze gracza z jego kopii gry, a paczka zawiera tylko pracę autora. Krok widzi wyłącznie wybrane dla niego pliki, bez sieci i innych programów, a wynik musi się zgadzać co do bajtu z wynikiem kreatora. Wynik nie może być programem, a błąd zostawia grę bez zmian.</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Własny moduł</value>
+  </data>
+  <data name="Creator_CustomModuleText" xml:space="preserve">
+    <value>Plik .wasm skompilowany do WASI, z licencją i kodem źródłowym</value>
   </data>
   <data name="Creator_ModuleTitle" xml:space="preserve">
     <value>Własny moduł · {file} · {size}</value>
   </data>
   <data name="Creator_ModuleProblem" xml:space="preserve">
     <value>{problem, select, NotModule {{file} nie jest modułem WebAssembly.} Component {{file} jest komponentem WASI. Aplikacja uruchamia moduły skompilowane do wasm32-wasip1.} Library {{file} jest biblioteką bez funkcji startowej, więc nie ma czego uruchomić.} Threads {{file} wymaga wątków, których piaskownica nie ma.} TooLarge {{file} przekracza 32 MB, a większego modułu nie można użyć.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} Unreadable {Nie udało się odczytać pliku {file}, np. bo używa go inny program.} other {{file} wymaga funkcji {detail}, której piaskownica nie ma.}}</value>
+  </data>
+  <data name="Creator_ModuleOutside" xml:space="preserve">
+    <value>Moduł musi leżeć w folderze z plikami.</value>
   </data>
   <data name="Creator_Module" xml:space="preserve">
     <value>Moduł</value>
@@ -3836,6 +3857,15 @@
   </data>
   <data name="Creator_TakeOff" xml:space="preserve">
     <value>Usuń z listy: {name}</value>
+  </data>
+  <data name="Creator_StepFileRemoved" xml:space="preserve">
+    <value>Usunięto z listy: {file}</value>
+  </data>
+  <data name="Creator_AddSet" xml:space="preserve">
+    <value>Dodaj kolejny zestaw plików</value>
+  </data>
+  <data name="Creator_AddSetHint" xml:space="preserve">
+    <value>Ten sam moduł uruchomi się raz dla każdego zestawu.</value>
   </data>
   <data name="Creator_SetName" xml:space="preserve">
     <value>Zestaw {number}</value>
