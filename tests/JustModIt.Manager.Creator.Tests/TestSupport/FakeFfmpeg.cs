@@ -15,5 +15,6 @@ internal static class FakeFfmpeg
 
     /// <summary>The list of a film's frames, ten a second.</summary>
     /// <param name="count">How many it has.</param>
-    public static string Frames(int count) => "#tb 0: 1/10\n" + string.Concat(Enumerable.Range(0, count).Select(frame => $"0, {frame}, {frame}, 1, 1, hash\n"));
+    /// <param name="codec">The picture's codec.</param>
+    public static string Frames(int count, string codec = "h264") => $"#tb 0: 1/10\n#codec_id 0: {codec}\n#dimensions 0: 1920x1080\n" + string.Concat(Enumerable.Range(0, count).Select(frame => $"0, {frame}, {frame}, 1, 1, hash\n"));
 }

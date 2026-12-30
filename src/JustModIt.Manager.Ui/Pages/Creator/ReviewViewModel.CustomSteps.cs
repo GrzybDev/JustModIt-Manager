@@ -40,7 +40,8 @@ public sealed partial class ReviewViewModel
         ])).ConfigureAwait(true);
         if (answer.Key == Films)
         {
-            AddCustom(new CustomStep { Items = [new StepItem { Runs = [FilmArguments.Run(["-i", "{in:video}", "{out:video}"])] }] });
+            AddCustom(_session.Comparison is not { } comparison ? FilmStepViewModel.StepOf(null, null)
+                : await Task.Run(() => FilmStepViewModel.StepOf(FilmMatch.Of(comparison), FilmMatch.FontsFolder(comparison))).ConfigureAwait(true));
         }
         else if (answer.Key == OwnModule && await PickModuleAsync().ConfigureAwait(true) is { } module)
         {
@@ -154,7 +155,7 @@ public sealed partial class ReviewViewModel
         : step.Items[index].Files.GetValueOrDefault(FilmStepViewModel.Film, "");
 
     private static string NameOf(CustomStep step) =>
-        step.Title.Length > 0 ? step.Title : step.RunsOwnModule ? Strings.Creator_CustomModule : Strings.Creator_CustomFfmpeg;
+        step.Title.Length > 0 ? step.Title : step.RunsOwnModule ? Strings.Creator_CustomModule : FilmStepViewModel.PresetName(step.Preset);
 
     private static string ModuleOf(CustomStep step) => step.RunsOwnModule ? CreatorWording.GameIndexName(step.Items[0].Runs[0].Module) : Strings.Creator_CustomFfmpeg;
 
@@ -167,14 +168,14 @@ public sealed partial class ReviewViewModel
     // A finding names the result it is about, unless the step has one or shares what is wrong, such as an argument.
     private static List<FindingLine> LinesOf(CustomStep step, PackagePlan plan, IEnumerable<PlanFinding> findings)
     {
-        List<FindingLine> lines =
-        [
-            .. findings.Select(finding => (Line: Line(finding, isStep: true), Finding: finding))
-                .Select(found => step.Items.Count < 2 || found.Finding.Kind is FindingKind.StepUnknownVariable or FindingKind.StepArgumentsTooLong ? found.Line
-                    : found.Line with { Text = Text.Format(Strings.Creator_ItemFinding, ("item", NameOf(step, plan.Operations[found.Finding.OperationIndex!.Value].Item!.Index)), ("finding", found.Line.Text)) })
-                .Distinct(),
-        ];
-        return lines.Count <= FindingsShown ? lines
-            : [.. lines[..FindingsShown], new FindingLine(Text.Format(Strings.Creator_MoreFindings, ("count", lines.Count - FindingsShown)), Tone.Neutral)];
+        // Told apart before they are worded, since a step may have hundreds of films to say the same of.
+        var found = findings.Select(finding => (Finding: finding, Item: step.Items.Count < 2 || finding.Kind is FindingKind.StepUnknownVariable or FindingKind.StepArgumentsTooLong || FilmStepViewModel.IsShared(step, finding) ? null
+                : plan.Operations[finding.OperationIndex!.Value].Item?.Index)).DistinctBy(each => (each.Finding.Kind, each.Finding.Path, each.Finding.RelatedPath, each.Item)).ToList();
+        List<FindingLine> lines = [.. found.Take(FindingsShown).Select(each => Line(each.Finding, isStep: true) with
+        {
+            Text = (FilmStepViewModel.Missing(step, each.Finding) ?? CreatorWording.Finding(each.Finding, isStep: true)) is var text && each.Item is { } item
+                ? Text.Format(Strings.Creator_ItemFinding, ("item", NameOf(step, item)), ("finding", text)) : text,
+        })];
+        return found.Count <= FindingsShown ? lines : [.. lines, new FindingLine(Text.Format(Strings.Creator_MoreFindings, ("count", found.Count - FindingsShown)), Tone.Neutral)];
     }
 }

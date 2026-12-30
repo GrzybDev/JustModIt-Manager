@@ -126,6 +126,18 @@ public sealed class StepMakerTests : IDisposable
     }
 
     [Fact]
+    public void What_the_runs_of_a_window_that_was_killed_left_goes_with_the_next_one()
+    {
+        Directory.CreateDirectory(Path.Combine(_shop.Work, "run", "pieces"));
+        File.WriteAllText(Path.Combine(_shop.Work, "run", "pieces", "0.mp4"), "gigabytes");
+
+        StepMaker.EmptyWorkFolder(_shop.Work);
+        StepMaker.EmptyWorkFolder(Path.Combine(_shop.Work, "none"));
+
+        Directory.EnumerateFileSystemEntries(_shop.Work).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task A_film_that_stores_more_frames_than_it_shows_is_counted_by_what_it_shows_before_it_is_kept()
     {
         var version = await _shop.Steam.VersionAsync(Project(new CustomStep { Items = [Film("intro")] }), Workspace.Steam);

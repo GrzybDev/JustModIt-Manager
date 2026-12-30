@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -54,15 +55,70 @@ public sealed partial class StepItemRow(int index) : ObservableObject
 
     /// <summary>What keeps its files from being made; empty for nothing.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasProblem), nameof(Spoken))]
+    [NotifyPropertyChangedFor(nameof(HasProblem), nameof(ShowsState), nameof(Spoken))]
     public partial string Problem { get; set; } = "";
 
     public bool HasProblem => Problem.Length > 0;
+
+    /// <summary>The row's end tells its state, which a problem and a way out of it take the place of.</summary>
+    public bool ShowsState => !HasProblem && !HasAction;
+
+    /// <summary>The words of the link that gets the result on its way again; empty for none.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAction), nameof(ShowsState))]
+    public partial string ActionText { get; set; } = "";
+
+    public bool HasAction => ActionText.Length > 0;
+
+    /// <summary>What the link does.</summary>
+    public Func<Task>? Act { get; set; }
+
+    [RelayCommand]
+    private Task SolveAsync() => Act?.Invoke() ?? Task.CompletedTask;
+
+    /// <summary>The name of the button that picks another file of the author's for the result; empty for no such button.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChange))]
+    public partial string ChangeName { get; set; } = "";
+
+    public bool CanChange => ChangeName.Length > 0;
+
+    /// <summary>Picks the file.</summary>
+    public Func<Task>? Pick { get; set; }
+
+    [RelayCommand]
+    private Task ChangeAsync() => Pick?.Invoke() ?? Task.CompletedTask;
 
     /// <summary>The row as a screen reader names it.</summary>
     public string Spoken => GameWording.Join([Name, Detail, HasProblem ? Problem : State.Label]);
 
     public string RemoveName => Text.Format(Strings.Creator_TakeOff, ("name", Name));
+}
+
+/// <summary>One of a few choices about a step's films, as a pill, kept while the choices stay, so a pressed one keeps the keyboard's focus.</summary>
+/// <param name="key">What it stands for.</param>
+/// <param name="name">Its words.</param>
+public sealed partial class FilmChoice(string key, string name) : ObservableObject
+{
+    public string Key { get; } = key;
+
+    public string Name { get; } = name;
+
+    [ObservableProperty]
+    public partial bool IsOn { get; private set; }
+
+    /// <summary>Shows choices with one of them on.</summary>
+    /// <param name="pills">The pills shown.</param>
+    /// <param name="choices">The choices.</param>
+    /// <param name="on">The key of the one that is on.</param>
+    internal static void Show(ObservableCollection<FilmChoice> pills, IEnumerable<(string Key, string Name)> choices, string on)
+    {
+        CardGrid.Sync(pills, [.. choices.Select(choice => pills.FirstOrDefault(pill => pill.Key == choice.Key) ?? new FilmChoice(choice.Key, choice.Name))]);
+        foreach (var pill in pills)
+        {
+            pill.IsOn = pill.Key == on;
+        }
+    }
 }
 
 /// <summary>A kind of file that a button adds to a custom step.</summary>

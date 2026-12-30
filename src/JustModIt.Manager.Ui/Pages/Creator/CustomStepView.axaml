@@ -62,7 +62,7 @@
     <ContentControl Content="{Binding}" />
 
     <!-- The files the modules see, by the variables that name them. -->
-    <Border x:Name="StepFiles" Classes="creatorCard" ClipToBounds="True" IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasFiles}">
+    <Border x:Name="StepFiles" Classes="creatorCard" ClipToBounds="True" IsEnabled="{Binding CanEdit}" IsVisible="{Binding ShowsFiles}">
       <StackPanel>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,16,14,14">
           <StackPanel Spacing="2">
@@ -122,7 +122,7 @@
       </StackPanel>
     </Border>
 
-    <creator:ArgumentsBox IsEnabled="{Binding CanEdit}" />
+    <creator:ArgumentsBox IsEnabled="{Binding CanEdit}" IsVisible="{Binding WritesArguments}" />
 
     <!-- Making the files here, which a build otherwise does, and what the modules said. -->
     <Border x:Name="Making" Classes="creatorCard" Padding="20,14" IsVisible="{Binding HasFiles}">

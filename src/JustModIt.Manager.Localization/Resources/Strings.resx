@@ -3839,6 +3839,54 @@
   <data name="Creator_AddFilm" xml:space="preserve">
     <value>Add a film…</value>
   </data>
+  <data name="Creator_FilmPresets" xml:space="preserve">
+    <value>What to do with the films</value>
+  </data>
+  <data name="Creator_FilmPreset" xml:space="preserve">
+    <value>{preset, select, subtitles {Subtitles in the film} other {Own arguments}}</value>
+  </data>
+  <data name="Creator_FilmsMatched" xml:space="preserve">
+    <value>Matched by name: {matched} of {count, plural, one {# film} other {# films}} in the game</value>
+  </data>
+  <data name="Creator_FilmsEmpty" xml:space="preserve">
+    <value>No film found by name</value>
+  </data>
+  <data name="Creator_FilmsEmptyText" xml:space="preserve">
+    <value>A file such as intro_pl.ass in the folder belongs to intro.mp4 in the game. Films can also be added by hand.</value>
+  </data>
+  <data name="Creator_FilmProblem" xml:space="preserve">
+    <value>{problem, select, NoSubtitles {No subtitles of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} other {The file cannot be read as a film}}</value>
+  </data>
+  <data name="Creator_FilmEncoding" xml:space="preserve">
+    <value>{name} encoding</value>
+  </data>
+  <data name="Creator_FilmFonts" xml:space="preserve">
+    <value>Fonts: {folder}</value>
+  </data>
+  <data name="Creator_ChooseFonts" xml:space="preserve">
+    <value>Choose the folder with fonts</value>
+  </data>
+  <data name="Creator_FilmFontNote" xml:space="preserve">
+    <value>The font files go into the package, so their licence has to allow it.</value>
+  </data>
+  <data name="Creator_ChooseFilmFile" xml:space="preserve">
+    <value>Choose subtitles…</value>
+  </data>
+  <data name="Creator_ChangeFilmFile" xml:space="preserve">
+    <value>Change the subtitles of {film}</value>
+  </data>
+  <data name="Creator_ArgumentsFrom" xml:space="preserve">
+    <value>From “{preset}”</value>
+  </data>
+  <data name="Creator_ArgumentsEdit" xml:space="preserve">
+    <value>Change by hand</value>
+  </data>
+  <data name="Creator_ShowArguments" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Creator_PresetUsed" xml:space="preserve">
+    <value>The step now uses “{preset}”</value>
+  </data>
   <data name="Creator_FilmReplaces" xml:space="preserve">
     <value>{same, select, true {replaces the game's file} other {new file {path}}}</value>
   </data>
@@ -3885,7 +3933,7 @@
     <value>{count, plural, one {# result} other {# results}}</value>
   </data>
   <data name="Creator_FilmState" xml:space="preserve">
-    <value>{state, select, Ready {ready} NotMade {not made yet} Making {Making {percent}} Made {{size}, original {original}} Stopped {stopped} other {FFmpeg stopped}}</value>
+    <value>{state, select, Reading {Reading the film} Ready {ready} NotMade {not made yet} Making {Making {percent}} Made {{size}, original {original}} Stopped {stopped} other {FFmpeg stopped}}</value>
   </data>
   <data name="Creator_StepFiles" xml:space="preserve">
     <value>Files of the step</value>

@@ -182,6 +182,12 @@ public sealed partial class ProjectPageViewModel
             }
         }
 
+        var isReading = StepPage is FilmStepViewModel { IsReading: true };
+        if (isReading)
+        {
+            items.Add(new(Text.Format(Strings.Creator_FilmState, ("state", "Reading")), false, IsPending: true));
+        }
+
         if (plans.All(each => each.CanBuild) && FilesToMake() is { } files)
         {
             items.Add(files);
@@ -198,7 +204,7 @@ public sealed partial class ProjectPageViewModel
             && !Build.NeedsComparison && StepPage is not { IsMaking: true };
         // The chosen cell's reasons when it has any, else the first cell's that does.
         BlockedCell = CanBuild || Build.IsBuilding ? null : Cell is { } chosen && Blocks(chosen) ? chosen : Cells.FirstOrDefault(Blocks);
-        BlockedText = BlockedCell is not { } blocked || Blocked(blocked) is not { Length: > 0 } text ? ""
+        BlockedText = isReading || BlockedCell is not { } blocked || Blocked(blocked) is not { Length: > 0 } text ? ""
             : IsTable ? Text.Format(Strings.Creator_BlockedCell, ("part", blocked.Part.Name.Length > 0 ? blocked.Part.Name : Strings.Creator_PartBase),
                 ("store", blocked.StoreName), ("text", text))
             : text;
@@ -240,7 +246,9 @@ public sealed partial class ProjectPageViewModel
 
         var advanced = cell.Part.Mode == CreatorMode.Advanced;
         var found = plan.Findings.Where(finding => finding.BlocksBuild && finding.RuntimeIndex is null && !ReviewViewModel.IsHosting(finding.Kind)
-            && !ReviewViewModel.IsMetadata(finding.Kind)).ToList();
+            && !ReviewViewModel.IsMetadata(finding.Kind))
+            // What all films of a step share counts once; the part may have fewer steps by now than its plan.
+            .DistinctBy(finding => cell.Part.Steps.ElementAtOrDefault(finding.StepIndex ?? -1) is CustomStep films && FilmStepViewModel.IsShared(films, finding) ? finding with { OperationIndex = null } : finding).ToList();
         var atPlaces = found.Select(finding => advanced ? finding.StepIndex : finding.OperationIndex).OfType<int>().ToList();
         var marked = found.Count(finding => (advanced ? finding.StepIndex : finding.OperationIndex) is null);
         List<string> places = [.. atPlaces.Distinct().Order().Select(index => (index + 1).ToString(Text.Culture))];

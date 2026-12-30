@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Platform;
 using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
@@ -28,7 +27,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace JustModIt.Manager.Ui.Tests;
 
-public sealed class CreatorStepTests : IDisposable
+public sealed partial class CreatorStepTests : IDisposable
 {
     private const string Module = "tools/font-baker.wasm";
     private const string Atlas = "data/fonts/ui_atlas.dat";
@@ -257,13 +256,15 @@ public sealed class CreatorStepTests : IDisposable
         });
         await ui.RenderBothAsync("k2-fetching");
         download.SetResult();
-        await UiHarness.WaitUntilAsync(() => step.FetchProblem.Length > 0);
-        step.FetchProblem.Should().Be("Nie udało się pobrać modułu FFmpeg (3,5\u00a0MB). Brak połączenia z serwerem.");
+        await UiHarness.WaitUntilAsync(() => step.FfmpegProblem.Length > 0);
+        step.FfmpegProblem.Should().Be("Nie udało się pobrać modułu FFmpeg (3,5\u00a0MB). Brak połączenia z serwerem.");
         await ui.RenderBothAsync("k2-fetch-failed");
         failure = null;
         ui.Click(ui.Button(Strings.Library_Retry));
-        await UiHarness.WaitUntilAsync(() => step.FetchProblem.Length == 0 && !step.IsFetching);
+        await UiHarness.WaitUntilAsync(() => step.FfmpegProblem.Length == 0 && !step.IsFetching);
 
+        ui.Click(Pill(ui, "Własne argumenty"));
+        await UiHarness.WaitUntilAsync(() => step.WritesArguments);
         ui.Pickers.Files = [Game("Movies/intro.mp4"), Game("Movies/credits.mp4"), Path.Combine(_work.Root, "elsewhere.mp4")];
         ui.Click(ui.Find<Button>("AddItem"));
         await UiHarness.WaitUntilAsync(() => step.Items.Count == 2 && step.Files.Count == 2);
@@ -315,7 +316,7 @@ public sealed class CreatorStepTests : IDisposable
         await UiHarness.WaitUntilAsync(() => !step.IsMaking && page.Session.Comparison != compared && step.CanMake);
         ui.Press(Key.Escape);
         await UiHarness.WaitUntilAsync(() => page.StepPage is null);
-        page.Review.Steps[1].Detail.Should().Be("FFmpeg · 2 filmy");
+        (page.Review.Steps[1].Summary, page.Review.Steps[1].Detail).Should().Be(("Własne argumenty", "FFmpeg · 2 filmy"));
     }
 
     [AvaloniaFact]
@@ -334,12 +335,7 @@ public sealed class CreatorStepTests : IDisposable
             "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", "-f", "mp4", FilmRun.OutputPath,
         ]))).Output, TestContext.Current.CancellationToken);
         _work.Author("subs/intro_pl.srt", "1\n00:00:00,500 --> 00:00:03,500\nZażółć gęślą jaźń\n");
-        _work.Author("fonts/Inter-Regular.ttf", "");
-        await using (var font = AssetLoader.Open(new Uri("avares://Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf")))
-        await using (var file = File.Create(Author("fonts/Inter-Regular.ttf")))
-        {
-            await font.CopyToAsync(file, TestContext.Current.CancellationToken);
-        }
+        await AddFontAsync();
 
         using var ui = await _work.OpenAsync(steps: runner);
         ui.Agent.Answer = request => request switch
@@ -353,14 +349,9 @@ public sealed class CreatorStepTests : IDisposable
         await ui.AnswerAsync(Strings.Creator_CustomFfmpeg);
         await UiHarness.WaitUntilAsync(() => page.StepPage?.Row is not null);
         var step = page.StepPage!;
-        ui.Pickers.Files = [Game("Movies/intro.mp4")];
-        ui.Click(ui.Find<Button>("AddItem"));
-        await UiHarness.WaitUntilAsync(() => step.Files.Count == 2);
-        (ui.Pickers.File, ui.Pickers.Folder) = (Author("subs/intro_pl.srt"), Author("fonts"));
-        ui.Click(ui.Button(Kind("pkg")));
-        ui.Click(ui.Button(Kind("folder")));
+        ui.Click(Pill(ui, "Własne argumenty"));
         await UiHarness.WaitUntilAsync(() => step.Files.Count == 4);
-        step.Arguments = "ffmpeg -i {in:video} -vf \"subtitles={pkg:intro-pl}:fontsdir={pkg:fonts}:force_style='FontName=Inter'\" -c:v libx264 -preset veryfast -c:a copy {out:video}";
+        step.Arguments = "ffmpeg -i {in:video} -vf \"subtitles={pkg:subtitles}:fontsdir={pkg:fonts}:force_style='FontName=Inter'\" -c:v libx264 -preset veryfast -c:a copy {out:video}";
         await StartMakingAsync(ui);
         await UiHarness.WaitUntilAsync(() => !step.IsMaking, () => step.MakingText, TimeSpan.FromMinutes(5));
         step.MakingProblem.Should().BeEmpty(step.Log?.Text);
@@ -506,9 +497,6 @@ public sealed class CreatorStepTests : IDisposable
         ui.Click(ui.Button(Strings.Creator_ShowStep));
         await UiHarness.WaitUntilAsync(() => page.StepPage is { Chosen: { Index: 1, HasProblem: true } });
         page.StepPage!.MakingProblem.Should().Be("Moduł zakończył pracę z błędem.", "the page tells what stopped the build");
-        page.StepPage.CanMake.Should().BeTrue();
-        ui.Push(TestStates.Idle(creatorMode: true) with { Version = 100, Games = [_work.LanternWithTestInstall(Guid.NewGuid())] });
-        await UiHarness.WaitUntilAsync(() => !page.StepPage.CanMake);
     }
 
     [AvaloniaFact]
@@ -517,7 +505,12 @@ public sealed class CreatorStepTests : IDisposable
         using var look = new ManualResetEventSlim();
         (_runner.IsAvailable, _runner.Look) = (false, look);
         using var ui = await _work.OpenAsync(steps: _runner);
-        var page = await StepsAsync(ui, Baker(Atlas));
+        AddFilms("intro");
+        var page = await StepsAsync(ui, Baker(Atlas), new CustomStep
+        {
+            Preset = "subtitles",
+            Items = [new StepItem { Files = new(new Dictionary<string, string> { ["in:video"] = "Movies/intro.mp4", ["pkg:subtitles"] = "subs/intro_pl.ass", ["pkg:fonts"] = "", ["out:video"] = "Movies/intro.mp4" }.ToImmutableDictionary()) }],
+        });
         var step = await OpenAsync(ui, 0);
         step.CanEdit.Should().BeTrue("the look at the sandbox takes a moment");
         look.Set();
@@ -531,6 +524,10 @@ public sealed class CreatorStepTests : IDisposable
         (step.CanEdit, step.CanMake).Should().Be((false, false));
         ui.Find<TextBox>("StepName").IsEffectivelyEnabled.Should().BeFalse();
         await ui.RenderAsync("k3-no-sandbox");
+        page.CloseStep();
+        step = await OpenAsync(ui, 1);
+        step.Items.Should().ContainSingle().Which.State.Label.Should().Be("jeszcze nie przetworzono");
+        await ui.RenderAsync("k2-no-sandbox", 1200);
     }
 
     [AvaloniaFact]

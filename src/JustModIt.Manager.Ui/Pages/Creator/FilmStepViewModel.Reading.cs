@@ -1,0 +1,246 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Comparison;
+using JustModIt.Manager.Creator.Films;
+using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Localization;
+using Microsoft.Extensions.Logging;
+
+namespace JustModIt.Manager.Ui.Pages.Creator;
+
+// What the page finds out by itself: the films the author's files belong to, how subtitles are written, and what each film is. All of
+// it runs off the UI thread and ends with the page. What it tells goes into the project at once, which is planned again and comes back
+// here for what is still unknown.
+public sealed partial class FilmStepViewModel
+{
+    private readonly CancellationTokenSource _left = new();
+    private bool _isLooking;
+    private bool _hasFfmpeg;
+    private CancellationTokenSource? _asking;
+    private List<FileReference> _asked = [];
+    private FilmMatch? _match;
+    private string? _fontsFound;
+    private FolderComparison? _matched;
+
+    /// <summary>Films are still to be read, which nothing but time holds up.</summary>
+    [ObservableProperty]
+    public partial bool IsReading { get; private set; }
+
+    partial void OnIsReadingChanged(bool value) => Page.ShowBar();
+
+    public override void Dispose()
+    {
+        _left.Cancel();
+        base.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    [RelayCommand]
+    private async Task FetchAsync()
+    {
+        FfmpegProblem = "";
+        await Page.Creator.LookForSandboxAsync().ConfigureAwait(true);
+        if (!Page.Creator.HasSandbox)
+        {
+            return;
+        }
+
+        var fetched = Page.Creator.PrepareModuleAsync(ModuleCatalogue.Ffmpeg);
+        await Task.WhenAny(fetched, Task.Delay(Patience, Page.Services.Clock)).ConfigureAwait(true);
+        IsFetching = !fetched.IsCompleted;
+        var failure = (await fetched.ConfigureAwait(true)).Failure;
+        IsFetching = false;
+        FfmpegProblem = failure is { } reason ? Text.Format(Strings.Creator_ModuleFetchFailed, ("size", DownloadSize), ("reason", reason.ToString())) : "";
+        _hasFfmpeg = failure is null;
+        ShowSettled();
+    }
+
+    internal override void ShowBlock()
+    {
+        base.ShowBlock();
+        _ = LookAsync();
+    }
+
+    // The film as the game has it on the version the page speaks of; a film that an earlier step makes is as its original.
+    private FileReference? FilmOf(int index)
+    {
+        var film = InputOf(OperationsOf(index).FirstOrDefault()?.Planned);
+        while (film?.MadeBy is { } made)
+        {
+            film = InputOf(made.Operation);
+        }
+
+        return film?.File;
+
+        static PlannedStepFile? InputOf(PlannedOperation? operation) => operation?.Item?.Inputs.Items.FirstOrDefault();
+    }
+
+    private IEnumerable<PlannedStepFile> PayloadsOf(int index, string variable) =>
+        OperationsOf(index).FirstOrDefault()?.Planned.Item!.Payloads.Where(file => StepItem.PayloadPrefix + file.Name == variable) ?? [];
+
+    private SubtitleFile? SubtitlesOf(int index) => PayloadsOf(index, Subtitles).FirstOrDefault()?.File is { } file ? Page.Creator.Films?.SubtitlesOf(file) : null;
+
+    // How a film's subtitles are drawn; null while the file is still to be read.
+    private string? FilterOf(int index) => SubtitlesOf(index) is { } subtitles ? FilmArguments.Subtitles(codePage: subtitles.CodePage) : null;
+
+    // The film is still to be read: nothing was made of it yet, or the store changed it since on every version.
+    private bool NeedsReading(int index, StepItem item) => FileOf(item, Subtitles).Length > 0 && (item.Runs.Count == 0 || IsReplaced(index, item));
+
+    private bool IsReplaced(int index, StepItem item) =>
+        item.MadeFrom is not null && OperationsOf(index).ToList() is { Count: > 0 } operations && operations.TrueForAll(operation => operation.Findings.Any(finding => finding.Kind == FindingKind.StepInputChanged));
+
+    private bool IsWaiting(int index) => CanRun && FfmpegProblem.Length == 0 && NeedsReading(index, Step.Items[index])
+        && FilmOf(index) is { } film && Page.Creator.Films?.FilmOf(film) is null;
+
+    // The step with all that is known put into it.
+    private CustomStep Settled(CustomStep step) => step with { Items = [.. step.Items.Select((item, index) => Settled(index, item))] };
+
+    private StepItem Settled(int index, StepItem item)
+    {
+        var filter = FilterOf(index);
+        // The author may have put fonts into the folder since.
+        var settled = item.Files.Count > 0 && FileOf(item, Fonts).Length == 0 && _fontsFound is { } fonts ? item with { Files = item.Files.SetItem(Fonts, fonts) } : item;
+        return !NeedsReading(index, item) ? filter is null ? settled : settled with { Runs = FilmArguments.WithSubtitles(item.Runs, filter) }
+            : filter is not null && FilmOf(index) is { } film && Page.Creator.Films?.FilmOf(film)?.Facts is { } facts && FilmArguments.CanWrite(facts)
+                ? settled with { Runs = FilmArguments.Picture(facts, FileOf(item, Film), filter), MadeFrom = film.Stamp.Size }
+                : settled with { Runs = default, MadeFrom = null };
+    }
+
+    // Shows what was found out, unless a plan on its way shows it with what it finds.
+    private void ShowSettled()
+    {
+        if (Page.StepPage == this && !Session.IsPlanning)
+        {
+            Show();
+        }
+    }
+
+    private async Task LookAsync()
+    {
+        if (!HasPreset)
+        {
+            _asking?.Cancel();
+        }
+
+        if (!HasPreset || Session.IsPlanning)
+        {
+            return;
+        }
+
+        if (CanEdit && !Page.Build.IsBuilding && Settled(Step) is var settled && settled != Step)
+        {
+            Change(_ => settled);
+        }
+        else if (!_isLooking && NextLook() is { } look)
+        {
+            _isLooking = true;
+            await TryAsync(look).ConfigureAwait(true);
+            _isLooking = false;
+            ShowSettled();
+        }
+        else if (!_isLooking)
+        {
+            await AskAsync().ConfigureAwait(true);
+        }
+    }
+
+    // A failure stops the looks until the author tries again.
+    private async Task TryAsync(Func<Task> look)
+    {
+        try
+        {
+            await look().ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            LogLookFailed(Page.Creator.Log, exception);
+            FfmpegProblem = exception is TimeoutException ? Text.Format(Strings.Creator_BlockTitle, ("reason", nameof(CreatorBlockReason.AuthorFolderUnavailable)), ("app", ""))
+                : Text.Format(Strings.Creator_Unexpected, ("error", exception.GetType().Name));
+        }
+    }
+
+    // The next small thing that is still unknown and needs no FFmpeg.
+    private Func<Task>? NextLook()
+    {
+        if (Session.Comparison is { } comparison && comparison != _matched)
+        {
+            return MatchAsync;
+        }
+
+        if (Page.Creator.Films is not { } films || FfmpegProblem.Length > 0)
+        {
+            return null;
+        }
+
+        List<FileReference> subtitles = [.. Items.SelectMany(row => PayloadsOf(row.Index, Subtitles)).Select(file => file.File!).Distinct().Where(file => films.SubtitlesOf(file) is null)];
+        return subtitles.Count > 0 ? () => films.ReadSubtitlesAsync(subtitles, _left.Token) : null;
+    }
+
+    // What only FFmpeg can tell, behind one start of it: what the films are, the chosen one first. A film the author chooses or adds
+    // meanwhile starts it again with that first, keeping the answers so far.
+    private async Task AskAsync()
+    {
+        if (!_hasFfmpeg || FfmpegProblem.Length > 0)
+        {
+            return;
+        }
+
+        List<FileReference> unread = [.. Items.Select(row => row.Index).OrderByDescending(index => index == Chosen?.Index).Where(IsWaiting).Select(index => FilmOf(index)!).Distinct()];
+        if (_asking is { } running)
+        {
+            var open = unread.ToHashSet();
+            if (unread.Count == 0 || !_asked.Where(open.Contains).Take(FilmRuns.MostAtOnce).Contains(unread[0]))
+            {
+                await running.CancelAsync().ConfigureAwait(true);
+            }
+
+            return;
+        }
+
+        if (unread.Count == 0)
+        {
+            return;
+        }
+
+        _asked = unread;
+        using (_asking = CancellationTokenSource.CreateLinkedTokenSource(_left.Token))
+        {
+            var answers = new LatestProgress<bool>(_ => ShowSettled());
+            await TryAsync(async () =>
+            {
+                if (await Page.Creator.Films!.AskAsync(unread, () => answers.Report(true), _asking.Token).ConfigureAwait(true) is { } failed)
+                {
+                    FfmpegProblem = Text.Format(Strings.Creator_TrialProblem, ("problem", failed.ToString()), ("name", ""));
+                }
+            }).ConfigureAwait(true);
+        }
+
+        _asking = null;
+        ShowSettled();
+    }
+
+    private async Task<FilmMatch?> MatchAsync()
+    {
+        if (Session.Comparison is not { } comparison)
+        {
+            return null;
+        }
+
+        if (comparison != _matched)
+        {
+            (_match, _fontsFound) = await Task.Run(() => (FilmMatch.Of(comparison), FilmMatch.FontsFolder(comparison))).ConfigureAwait(true);
+            _matched = comparison;
+        }
+
+        return _match;
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The films of a custom step could not be read")]
+    private static partial void LogLookFailed(ILogger logger, Exception exception);
+}

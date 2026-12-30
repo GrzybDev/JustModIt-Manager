@@ -131,6 +131,7 @@ public sealed class UiHarness : IDisposable
             CreatorDirectory = Path.Combine(folder, "creator"),
             CustomStepsDirectory = Path.Combine(folder, "steps"),
             CreatorWorkDirectory = Path.Combine(folder, "work"),
+            TargetLanguage = "pl",
             ImageHosts = ["images.example.com"],
             Compose = compose,
             StartAgent = () => throw new InvalidOperationException("A test that starts the agent gives a context of its own."),

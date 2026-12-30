@@ -75,9 +75,9 @@ public sealed class FilmMatchTests
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var old = Encoding.GetEncoding(1250).GetBytes("Zażółć gęślą jaźń");
 
-        SubtitleCheck.CodePageOf(old, "pl").Should().Be(1250);
-        SubtitleCheck.CodePageOf(old, "").Should().Be(1252);
-        SubtitleCheck.CodePageOf("Zażółć"u8, "pl").Should().BeNull();
-        SubtitleCheck.CodePageOf([.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes("Zażółć")], "pl").Should().BeNull();
+        SubtitleFile.Read(old, "pl").CodePage.Should().Be(1250);
+        SubtitleFile.Read(old, "").CodePage.Should().Be(1252);
+        SubtitleFile.Read([.. "Zażółć"u8], "pl").CodePage.Should().BeNull();
+        SubtitleFile.Read([.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes("Zażółć")], "pl").CodePage.Should().BeNull();
     }
 }

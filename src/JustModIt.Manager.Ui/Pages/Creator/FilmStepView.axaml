@@ -7,6 +7,16 @@
              x:Class="JustModIt.Manager.Ui.Pages.Creator.FilmStepView"
              x:DataType="creator:FilmStepViewModel">
   <StackPanel Spacing="16">
+    <ItemsControl x:Name="Presets" ItemsSource="{Binding Presets}" ItemsPanel="{StaticResource WrapItems8}" IsEnabled="{Binding CanEdit}"
+                  AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmPresets}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="creator:FilmChoice">
+          <RadioButton Theme="{StaticResource ChoicePill}" GroupName="filmPreset" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" CommandParameter="{Binding Key}"
+                       Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).UsePresetCommand}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
     <Border Classes="creatorCard" Padding="20,16" IsVisible="{Binding IsFetching}" theme:Motion.Enter="True">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
         <ui:Icon Data="{x:Static theme:Icons.Download}" Width="18" Height="18" VerticalAlignment="Center" />
@@ -16,19 +26,71 @@
         </StackPanel>
       </Grid>
     </Border>
-    <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}" Message="{Binding FetchProblem}"
-                IsVisible="{Binding FetchProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" theme:Motion.Enter="True">
+    <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}" Message="{Binding FfmpegProblem}"
+                IsVisible="{Binding FfmpegProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" theme:Motion.Enter="True">
       <Button x:Name="FetchAgain" Classes="outline small" HorizontalAlignment="Left" Content="{x:Static loc:Strings.Library_Retry}" Command="{Binding FetchCommand}" />
     </ui:Callout>
 
-    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True">
+    <!-- Without its font a subtitle is left out and nothing fails, so this stands above everything else. -->
+    <ui:Callout x:Name="NoFonts" Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.Baseline}" Message="{x:Static creator:FilmStepViewModel.NoFontsText}"
+                IsVisible="{Binding LacksFonts}" IsEnabled="{Binding CanEdit}" theme:Motion.Enter="True">
+      <Button Classes="outline small" HorizontalAlignment="Left" Content="{x:Static loc:Strings.Creator_ChooseFonts}" Command="{Binding ChooseFontsCommand}" />
+    </ui:Callout>
+
+    <Border x:Name="NoFilms" Classes="creatorCard" Padding="24,28" IsVisible="{Binding IsEmptyPreset}" theme:Motion.Enter="True">
+      <StackPanel Spacing="6">
+        <ui:Icon Data="{x:Static theme:Icons.Film}" Width="26" Height="26" Margin="0,0,0,6" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+        <TextBlock Classes="rowTitle" TextAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmsEmpty}" />
+        <TextBlock Classes="caption" MaxWidth="520" TextAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmsEmptyText}" />
+        <Button Classes="outline headerAction" Margin="0,10,0,0" HorizontalAlignment="Center" Content="{x:Static loc:Strings.Creator_AddFilm}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Plus}"
+                Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
+      </StackPanel>
+    </Border>
+
+    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding !IsEmptyPreset}">
       <StackPanel>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,12,14,12">
-          <TextBlock Classes="h4" VerticalAlignment="Center" Text="{x:Static loc:Strings.Creator_Films}" />
+          <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
+            <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Films}" />
+            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding MatchedText}" />
+          </WrapPanel>
           <Button x:Name="AddItem" Grid.Column="1" Classes="link" FontSize="13" VerticalAlignment="Center" Content="{Binding AddItemText}"
                   Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
         </Grid>
         <creator:StepItemList />
+        <Border x:Name="FontsRow" Classes="stepFile" IsVisible="{Binding FontsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <ui:Icon Data="{x:Static theme:Icons.Baseline}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" />
+            <StackPanel Grid.Column="1" Spacing="1">
+              <TextBlock Classes="rowText" LineHeight="20" Foreground="{StaticResource TextEmphasisBrush}" Text="{Binding FontsText}" />
+              <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_FilmFontNote}" />
+            </StackPanel>
+            <Button x:Name="ChangeFonts" Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{x:Static loc:Strings.Creator_ChangeOutput}"
+                    AutomationProperties.Name="{x:Static loc:Strings.Creator_ChooseFonts}" Command="{Binding ChooseFontsCommand}" IsEnabled="{Binding CanEdit}" />
+          </Grid>
+        </Border>
+      </StackPanel>
+    </Border>
+
+    <!-- What the preset runs, to read. -->
+    <Border x:Name="PresetArguments" Classes="creatorCard" Padding="20,12,14,12" IsVisible="{Binding HasPreset}">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+          <WrapPanel ItemSpacing="12" VerticalAlignment="Center">
+            <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Arguments}" />
+            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding ArgumentsFrom}" />
+          </WrapPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+            <Button x:Name="ShowArguments" Classes="link filesToggle" FontSize="13" Content="{Binding ShowArgumentsText}" ui:ButtonAssist.Icon="{Binding ShowArgumentsIcon}"
+                    Command="{Binding ToggleArgumentsCommand}" IsVisible="{Binding PresetArguments, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button x:Name="EditArguments" Classes="link" FontSize="13" Content="{x:Static loc:Strings.Creator_ArgumentsEdit}" Command="{Binding UsePresetCommand}" CommandParameter="" IsEnabled="{Binding CanEdit}" />
+          </StackPanel>
+        </Grid>
+        <Border Classes="stepLog" Margin="0,0,6,4" IsVisible="{Binding ShowsArguments}" theme:Motion.Enter="True">
+          <ScrollViewer>
+            <SelectableTextBlock Text="{Binding PresetArguments}" AutomationProperties.Name="{x:Static loc:Strings.Creator_Arguments}" />
+          </ScrollViewer>
+        </Border>
       </StackPanel>
     </Border>
   </StackPanel>

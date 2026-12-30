@@ -5,6 +5,7 @@ using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Localization;
@@ -40,6 +41,7 @@ public sealed partial class CreatorPageViewModel : PageViewModel, IDisposable
         Access = new LibraryAccess(services.Clock, fileSystem ?? PhysicalFileSystem.Instance);
         Maker = new StepMaker(services.Context.Steps, GetModuleAsync, new StepResults(services.Context.CustomStepsDirectory, services.Clock), Library, services.Context.CreatorWorkDirectory,
             services.Clock, fileSystem);
+        Films = services.Context.Steps is { } runner ? new FilmReader(new FilmRuns(runner, GetModuleAsync, services.Context.CreatorWorkDirectory), Access, fileSystem ?? PhysicalFileSystem.Instance, services.Context.TargetLanguage) : null;
         Services.Agent.PropertyChanged += OnAgentChanged;
     }
 

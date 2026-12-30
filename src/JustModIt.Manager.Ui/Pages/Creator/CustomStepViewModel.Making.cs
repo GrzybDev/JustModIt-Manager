@@ -37,8 +37,8 @@ public abstract partial class CustomStepViewModel
 
     public bool CanEdit => !IsMaking && Page.Creator.HasSandbox;
 
-    // The modules can run over the game, which holds its own files, and not those of a package installed on it.
-    private bool CanRun => Page.Creator.HasSandbox && Page.Cell is not { IsBlocked: true };
+    /// <summary>The modules can run over the game, which holds its own files, and not those of a package installed on it.</summary>
+    protected bool CanRun => Page.Creator.HasSandbox && Page.Cell is not { IsBlocked: true };
 
     /// <summary>The chosen result has all it takes, and its files are not made yet.</summary>
     [ObservableProperty]
@@ -79,8 +79,9 @@ public abstract partial class CustomStepViewModel
     /// <param name="made">Its row in the project's record.</param>
     protected virtual string Tell(StepRecord made) => SizeOf(made);
 
-    // How the last making of a result ended; null for one that was not made here as it is now.
-    private StepEnding? EndOf(int index) => _endings.Count == 0 ? null : _endings.GetValueOrDefault(Step.Items[index]);
+    /// <summary>How the last making of a result ended; null for one that was not made here as it is now.</summary>
+    /// <param name="index">The result's place.</param>
+    protected StepEnding? EndOf(int index) => _endings.Count == 0 ? null : _endings.GetValueOrDefault(Step.Items[index]);
 
     /// <summary>Takes why a build could not make one of the step's results, as if it was made here.</summary>
     /// <param name="failed">The failure.</param>
@@ -182,7 +183,7 @@ public abstract partial class CustomStepViewModel
     }
 
     /// <summary>Follows what keeps the version's game from being used, such as a test package installed on it.</summary>
-    internal void ShowBlock() => ShowMaking();
+    internal virtual void ShowBlock() => ShowMaking();
 
     private void ShowMaking()
     {
@@ -193,9 +194,13 @@ public abstract partial class CustomStepViewModel
         OnPropertyChanged(nameof(CanEdit));
     }
 
-    private StepRecord? MadeOf(int index) => _operations[index].Select(operation => Page.MadeOf(operation.Planned)).FirstOrDefault();
+    /// <summary>What made a result here; null while it is still to be made.</summary>
+    /// <param name="index">The result's place.</param>
+    protected StepRecord? MadeOf(int index) => _operations[index].Select(operation => Page.MadeOf(operation.Planned)).FirstOrDefault();
 
-    private LineContent StateOf(int index)
+    /// <summary>Whether a result is made, or how far its making is.</summary>
+    /// <param name="index">The result's place.</param>
+    protected virtual LineContent StateOf(int index)
     {
         if (IsMaking && index == _made)
         {

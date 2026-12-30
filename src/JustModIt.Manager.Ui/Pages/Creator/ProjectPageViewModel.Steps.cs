@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Building;
+using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Creator.Steps;
@@ -111,8 +112,7 @@ public sealed partial class ProjectPageViewModel
     private IEnumerable<PlannedOperation> CustomOperations() =>
         Cells.Select(cell => cell.Review?.Plan).OfType<PackagePlan>().SelectMany(plan => plan.Operations).Where(operation => operation.Item is not null);
 
-    // What a build makes first. Two versions that ship one film make it once, and the time is told once an earlier make of every file
-    // tells it, whatever its arguments were.
+    // What a build makes first. Two versions that ship one film make it once, and the time is told once it is known of every file.
     private BeforeItem? FilesToMake()
     {
         List<PlannedOperation> missing = [.. CustomOperations().Where(operation => MadeOf(operation) is null)
@@ -128,8 +128,18 @@ public sealed partial class ProjectPageViewModel
             ("time", GameWording.MakingTime(time))), false, IsPending: StepPage is { IsMaking: true }) { IsWork = true };
     }
 
-    private StepCost? CostOf(PlannedOperation operation) =>
-        operation.Item!.Inputs.Select(input => input.File?.FullPath).FirstOrDefault() is { } original
-            && Record?.Steps?.FirstOrDefault(row => row.Files.Count > 0 && row.Files[0].Path == original) is { } earlier
-            ? StepCost.Of(earlier.Measured.CpuSeconds, operation.Item.Step.Runs.Select(run => run.ToModuleRun(run.Module))) : null;
+    /// <summary>
+    /// What making an operation's files costs, as an earlier make of them on this computer tells, whatever its arguments were, or else
+    /// the film's size for one whose picture changes.
+    /// </summary>
+    /// <param name="operation">A custom operation of one of the project's plans.</param>
+    /// <returns>Null when nothing tells it.</returns>
+    internal StepCost? CostOf(PlannedOperation operation)
+    {
+        var original = operation.Item!.Inputs.Items.FirstOrDefault()?.File;
+        var seconds = original is null ? null
+            : Record?.Steps?.FirstOrDefault(row => row.Files.Count > 0 && row.Files[0].Path == original.FullPath)?.Measured.CpuSeconds
+                ?? (operation.Item.Step.Files.ContainsKey(FilmStepViewModel.Subtitles) && _creator.Films?.FilmOf(original)?.Facts is { } film ? FilmArguments.CpuSeconds(film) : null);
+        return seconds is { } known ? StepCost.Of(known, operation.Item.Step.Runs.Select(run => run.ToModuleRun(run.Module))) : null;
+    }
 }

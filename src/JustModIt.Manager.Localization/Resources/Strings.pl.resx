@@ -3822,6 +3822,54 @@
   <data name="Creator_AddFilm" xml:space="preserve">
     <value>Dodaj film…</value>
   </data>
+  <data name="Creator_FilmPresets" xml:space="preserve">
+    <value>Co zrobić z filmami</value>
+  </data>
+  <data name="Creator_FilmPreset" xml:space="preserve">
+    <value>{preset, select, subtitles {Napisy w filmie} other {Własne argumenty}}</value>
+  </data>
+  <data name="Creator_FilmsMatched" xml:space="preserve">
+    <value>Dopasowano po nazwie: {matched} z {count, plural, one {# filmu} other {# filmów}} w grze</value>
+  </data>
+  <data name="Creator_FilmsEmpty" xml:space="preserve">
+    <value>Nie znaleziono filmów po nazwie</value>
+  </data>
+  <data name="Creator_FilmsEmptyText" xml:space="preserve">
+    <value>Plik taki jak intro_pl.ass w folderze pasuje do filmu intro.mp4 z gry. Filmy można też dodać ręcznie.</value>
+  </data>
+  <data name="Creator_FilmProblem" xml:space="preserve">
+    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} other {Pliku nie można odczytać jako filmu}}</value>
+  </data>
+  <data name="Creator_FilmEncoding" xml:space="preserve">
+    <value>kodowanie {name}</value>
+  </data>
+  <data name="Creator_FilmFonts" xml:space="preserve">
+    <value>Czcionki: {folder}</value>
+  </data>
+  <data name="Creator_ChooseFonts" xml:space="preserve">
+    <value>Wybierz folder z czcionkami</value>
+  </data>
+  <data name="Creator_FilmFontNote" xml:space="preserve">
+    <value>Pliki czcionek trafiają do paczki, więc ich licencja musi na to pozwalać.</value>
+  </data>
+  <data name="Creator_ChooseFilmFile" xml:space="preserve">
+    <value>Wybierz napisy…</value>
+  </data>
+  <data name="Creator_ChangeFilmFile" xml:space="preserve">
+    <value>Zmień napisy filmu {film}</value>
+  </data>
+  <data name="Creator_ArgumentsFrom" xml:space="preserve">
+    <value>Z ustawienia „{preset}”</value>
+  </data>
+  <data name="Creator_ArgumentsEdit" xml:space="preserve">
+    <value>Zmień ręcznie</value>
+  </data>
+  <data name="Creator_ShowArguments" xml:space="preserve">
+    <value>Pokaż</value>
+  </data>
+  <data name="Creator_PresetUsed" xml:space="preserve">
+    <value>Krok używa teraz ustawienia „{preset}”</value>
+  </data>
   <data name="Creator_FilmReplaces" xml:space="preserve">
     <value>{same, select, true {zastępuje plik gry} other {nowy plik {path}}}</value>
   </data>
@@ -3868,7 +3916,7 @@
     <value>{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}</value>
   </data>
   <data name="Creator_FilmState" xml:space="preserve">
-    <value>{state, select, Ready {gotowe} NotMade {jeszcze nie przetworzono} Making {Przetwarzanie {percent}} Made {{size}, oryginał {original}} Stopped {przerwano} other {FFmpeg przerwał pracę}}</value>
+    <value>{state, select, Reading {Odczytywanie filmu} Ready {gotowe} NotMade {jeszcze nie przetworzono} Making {Przetwarzanie {percent}} Made {{size}, oryginał {original}} Stopped {przerwano} other {FFmpeg przerwał pracę}}</value>
   </data>
   <data name="Creator_StepFiles" xml:space="preserve">
     <value>Pliki kroku</value>

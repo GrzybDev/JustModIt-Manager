@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -14,15 +15,16 @@ public sealed partial class StepItemList : UserControl
         ItemList.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
-    // On a row, Delete takes it off; its button keeps its own keys.
+    // On a row, Delete takes it off and Enter does what its link does, else picks its file; a row's button keeps its own keys.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e is not { Source: ListBoxItem { DataContext: StepItemRow row }, Key: Key.Delete } || DataContext is not CustomStepViewModel page)
+        if (e is not { Source: ListBoxItem { DataContext: StepItemRow row }, Key: Key.Delete or Key.Enter } || DataContext is not CustomStepViewModel { CanEdit: true } page)
         {
             return;
         }
 
-        page.RemoveItemCommand.Execute(row);
+        ICommand command = e.Key == Key.Delete ? page.RemoveItemCommand : row.HasAction ? row.SolveCommand : row.ChangeCommand;
+        command.Execute(row);
         e.Handled = true;
     }
 }

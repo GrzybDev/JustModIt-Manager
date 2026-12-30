@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Text.Unicode;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Packages;
@@ -40,14 +39,6 @@ public sealed partial record SubtitleCheck(bool IsSubtitles, bool IsReadable, Va
         return new SubtitleCheck(result.Problem is null, !result.Log.Contains("Invalid UTF-8", StringComparison.Ordinal), [.. missing[true].Select(glyph => glyph.Font)],
             [.. missing[false].GroupBy(glyph => glyph.Font).Select(font => (font.Key, string.Concat(font.Select(glyph => new Rune(glyph.Letter)))))]);
     }
-
-    /// <summary>The code page FFmpeg has to be told for a subtitle file, that of the language's old Windows files.</summary>
-    /// <param name="content">The file.</param>
-    /// <param name="language">The language of the app's translations as a BCP 47 tag; empty for none.</param>
-    /// <returns>Null for a file in Unicode, which needs none.</returns>
-    public static int? CodePageOf(ReadOnlySpan<byte> content, string language) =>
-        Utf8.IsValid(content) || content.StartsWith(Encoding.Unicode.Preamble) || content.StartsWith(Encoding.BigEndianUnicode.Preamble) ? null
-        : language.Length > 0 ? CultureInfo.GetCultureInfo(language).TextInfo.ANSICodePage : 1252;
 
     [GeneratedRegex(@"failed to find any fallback with glyph 0x([0-9A-F]+) for font: \((.+), \d+, \d+\)", RegexOptions.CultureInvariant)]
     private static partial Regex Glyph();

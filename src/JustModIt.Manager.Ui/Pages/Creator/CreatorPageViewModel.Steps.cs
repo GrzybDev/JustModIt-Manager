@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Jobs;
+using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Ui.Pages.Library;
@@ -20,6 +21,9 @@ public sealed partial class CreatorPageViewModel
 
     /// <summary>Makes the files of custom steps for their pages and for builds.</summary>
     internal StepMaker Maker { get; }
+
+    /// <summary>What is known of the films and subtitles of custom steps; null where nothing can read them.</summary>
+    internal FilmReader? Films { get; }
 
     /// <summary>Looks once whether this computer has the sandbox, off the UI thread, since the look starts a program.</summary>
     internal Task LookForSandboxAsync()

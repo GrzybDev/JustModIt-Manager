@@ -178,6 +178,7 @@ internal sealed record HostEnvironment
                 : OperatingSystem.IsLinux() ? PortalSystemMotion.Start(loggers.CreateLogger<PortalSystemMotion>())
                 : null,
             WindowFrames = OperatingSystem.IsWindows() ? new WindowsWindowFrames() : null,
+            TargetLanguage = Product.TargetLanguage,
             Steps = AgentPlatform.StepRunner(Identity, loggers),
             Frame = FrameFor(Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"), Locations),
             StartedBySteam = StartedBySteam,

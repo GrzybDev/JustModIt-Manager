@@ -91,6 +91,9 @@ public sealed record UiContext
     /// <summary>The system's frame around windows, which the window's smallest size makes up for; null where it adds none.</summary>
     public IWindowFrames? WindowFrames { get; init; }
 
+    /// <summary>The language of the site's translations as a BCP 47 tag; empty for a site without one.</summary>
+    public string TargetLanguage { get; init; } = "";
+
     /// <summary>Runs the modules of the package creator's custom steps; null on a system whose sandbox the app does not know.</summary>
     public IModuleRunner? Steps { get; init; }
 

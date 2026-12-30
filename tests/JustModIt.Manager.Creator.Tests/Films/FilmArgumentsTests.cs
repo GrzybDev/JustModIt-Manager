@@ -31,6 +31,9 @@ public sealed class FilmArgumentsTests
         StepParts.TextOf(new StepItem { Runs = runs }).Should().Be(string.Concat(Enumerable.Range(0, pieces)
                 .Select(piece => $"file /tmp/{piece}{extension}\ninpoint 0\nduration {(hasFractionalRate ? "10.01" : "10")}\n")),
             "a film that ends where a piece begins still has a frame in it, and no piece is empty");
+        var other = FilmArguments.Subtitles("Ember Sans", 22, 1250);
+        FilmArguments.WithSubtitles(runs, other).Should().Equal(FilmArguments.Picture(facts, film, other), "a film is read once, whatever its subtitles become");
+        FilmArguments.Whole(runs, film).Should().Equal(FilmArguments.Picture(facts, film, FilmArguments.Subtitles(), isWhole: true));
     }
 
     [Theory]
@@ -61,8 +64,21 @@ public sealed class FilmArgumentsTests
         (log[picture], log[sound]) = (log[sound], log[picture]);
         var facts = FilmFacts.Read(FilmFactsTests.Kept["h264.mp4"] with { Log = string.Join('\n', log) })!;
 
-        Text(FilmArguments.Picture(facts, "intro.mp4", "null")[1]).Should().Contain("-map 1:a? -map 0:v -map 1:s?");
+        var runs = FilmArguments.Picture(facts, "intro.mp4", "null");
+        Text(runs[1]).Should().Contain("-map 1:a? -map 0:v -map 1:s?");
         Text(FilmArguments.Picture(facts, "intro.mp4", "null", isWhole: true)[0]).Should().Contain("-map 0:a? -map 0:v:0 -map 0:s?");
+        FilmArguments.Whole(runs, "intro.mp4").Should().Equal(FilmArguments.Picture(facts, "intro.mp4", "null", isWhole: true));
+    }
+
+    [Fact]
+    public void A_film_that_a_later_app_cut_otherwise_starts_from_plain_arguments()
+    {
+        var runs = FilmArguments.Picture(FilmFacts.Read(FilmFactsTests.Kept["h264.mp4"])!, "intro.mp4", "null");
+
+        foreach (var arguments in new[] { "-i {in:video} {tmp}/{segment:index}.mp4", "-vf null {tmp}/{segment:index}.mp4" })
+        {
+            FilmArguments.Whole([runs[0] with { Arguments = [.. arguments.Split(' ')] }, runs[1]], "intro.mp4").Should().Equal(FilmArguments.Plain);
+        }
     }
 
     [Theory]

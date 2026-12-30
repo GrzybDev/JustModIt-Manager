@@ -75,6 +75,11 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     /// <summary>The step has a result whose files can be chosen and made.</summary>
     public virtual bool HasFiles => true;
 
+    /// <summary>The author writes the arguments, which name the files, rather than a preset.</summary>
+    public virtual bool WritesArguments => true;
+
+    public bool ShowsFiles => HasFiles && WritesArguments;
+
     /// <summary>The page lists the step's results; one set of files needs no list.</summary>
     public abstract bool ShowsItems { get; }
 
@@ -100,7 +105,7 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     protected abstract Task AddItemAsync();
 
-    /// <summary>Tells a result's row what it is.</summary>
+    /// <summary>Tells a result's row what it is, once the row tells its state and its first problem.</summary>
     /// <param name="row">The row.</param>
     /// <param name="item">The result as the author set it up.</param>
     protected abstract void Describe(StepItemRow row, StepItem item);
@@ -134,6 +139,8 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(ShowsItems));
         OnPropertyChanged(nameof(OffersSecond));
         OnPropertyChanged(nameof(HasFiles));
+        OnPropertyChanged(nameof(WritesArguments));
+        OnPropertyChanged(nameof(ShowsFiles));
     }
 
     // The look at the sandbox starts a program, so the page may be there before it ends.
@@ -160,7 +167,7 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         }
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         if (_making is { } making)
         {
@@ -172,8 +179,13 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         GC.SuppressFinalize(this);
     }
 
-    // What is wrong with a result on the version the page speaks of.
-    private IReadOnlyList<PlanFinding> FindingsOf(int index) => _operations[index].FirstOrDefault()?.Findings ?? [];
+    /// <summary>What makes a result, on each version of the game that runs the step, the version the page speaks of first.</summary>
+    /// <param name="index">The result's place.</param>
+    internal IEnumerable<StepOperation> OperationsOf(int index) => _operations[index];
+
+    /// <summary>What is wrong with a result on the version the page speaks of.</summary>
+    /// <param name="index">The result's place.</param>
+    protected IReadOnlyList<PlanFinding> FindingsOf(int index) => _operations[index].FirstOrDefault()?.Findings ?? [];
 
     /// <summary>Changes the step in the project.</summary>
     /// <param name="change">Turns the step into the changed one.</param>
@@ -220,7 +232,7 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     {
         var items = Step.Items;
         // The author's arguments are every result's, also those written meanwhile.
-        item = item with { Runs = items[0].Runs };
+        item = WritesArguments ? item with { Runs = items[0].Runs } : item;
         if (IsEmpty(Step))
         {
             Change(step => step with { Items = [item] });
@@ -247,10 +259,12 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     // A step without files keeps its module and arguments in one empty result, which the first real one replaces.
     private static bool IsEmpty(CustomStep step) => step.Items is [{ Files.Count: 0 }];
 
-    // What keeps a result from being made; empty for nothing.
-    private string ProblemOf(int index) =>
+    /// <summary>What keeps a result from being made; empty for nothing.</summary>
+    /// <param name="index">The result's place.</param>
+    protected virtual string ProblemOf(int index) =>
         FindingsOf(index).FirstOrDefault(finding => finding.BlocksBuild) is { } finding ? CreatorWording.Finding(finding, isStep: true) : EndOf(index)?.Problem ?? "";
 
+    // Every value of a row is set once, since a button that goes and comes back lets go of a press and of the keyboard's focus.
     private void ShowItems(CustomStep step)
     {
         var count = IsEmpty(step) ? 0 : step.Items.Count;
@@ -266,21 +280,21 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
 
         foreach (var row in Items)
         {
-            Describe(row, step.Items[row.Index]);
             (row.State, row.Problem) = (StateOf(row.Index), ProblemOf(row.Index));
+            Describe(row, step.Items[row.Index]);
         }
     }
 
-    // How long players wait, told once every file was made here.
+    // How long players wait, told once it is known of every file.
     private string TimeOf(CustomStep step)
     {
-        List<StepRecord?> made = [.. step.Items.Select((_, index) => MadeOf(index))];
-        if (made.Contains(null))
+        List<StepCost> costs = [.. step.Items.Select((_, index) => _operations[index].Select(operation => Page.CostOf(operation.Planned)).FirstOrDefault()).OfType<StepCost>()];
+        if (costs.Count < step.Items.Count)
         {
             return "";
         }
 
-        var cost = StepCost.Total([.. made.Zip(step.Items, (row, item) => StepCost.Of(row!.Measured.CpuSeconds, item.Runs.Select(run => run.ToModuleRun(run.Module))))]);
+        var cost = StepCost.Total(costs);
         var (from, to) = (StepTime.Estimate(cost, FastComputer.Threads, FastComputer.Slowness).TotalMinutes, StepTime.Estimate(cost, SlowComputer.Threads, SlowComputer.Slowness).TotalMinutes);
         var least = Math.Max(1, Whole(from));
         return Text.Format(Strings.Creator_StepTime, ("kind", to < 1.0 / 6 ? "seconds" : "minutes"), ("from", least), ("to", Math.Max(least + 1, Whole(to))));

@@ -52,7 +52,8 @@ internal sealed partial class PlanReplay
         }
 
         var runs = item.Step.Runs;
-        if (runs.Count == 0 || !item.Step.Files.Keys.Any(variable => variable.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal)))
+        // A film gets its runs once it has all its files, so one that lacks a file says so already.
+        if ((runs.Count == 0 && !item.Step.Files.Values.Contains("")) || !item.Step.Files.Keys.Any(variable => variable.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal)))
         {
             Add(FindingKind.StepWithoutItems, operation, operation.Path);
         }

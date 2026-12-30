@@ -24,6 +24,7 @@
     <Compile Include="..\JustModIt.Manager.Core.Tests\TestSupport\FakeModuleRunner.cs" Link="TestSupport\FakeModuleRunner.cs" />
     <Compile Include="..\JustModIt.Manager.Core.Tests\TestSupport\HangingFileSystem.cs" Link="TestSupport\HangingFileSystem.cs" />
     <Compile Include="..\JustModIt.Manager.Core.Tests\TestSupport\TestPaths.cs" Link="TestSupport\TestPaths.cs" />
+    <Compile Include="..\JustModIt.Manager.Creator.Tests\TestSupport\FakeFfmpeg.cs" Link="TestSupport\FakeFfmpeg.cs" />
     <Using Include="JustModIt.Manager.Tests" />
   </ItemGroup>
 

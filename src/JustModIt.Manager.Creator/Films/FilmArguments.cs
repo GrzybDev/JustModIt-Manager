@@ -11,6 +11,10 @@ namespace JustModIt.Manager.Creator.Films;
 /// </summary>
 public static class FilmArguments
 {
+    private const string DrawsSubtitles = "subtitles={pkg:subtitles}";
+    private const string OnePiece = "trim=start={segment:start}:end={segment:end},";
+    private const string FromItsStart = ",setpts=PTS-{segment:start}/TB";
+
     /// <summary>What stands in front of every list, which a page does not show.</summary>
     public static readonly ValueList<string> Common = ["-hide_banner", "-nostats", "-loglevel", "warning", "-y"];
 
@@ -27,7 +31,7 @@ public static class FilmArguments
     /// <param name="codePage">The code page of a file that is not in Unicode; null for one that is.</param>
     public static string Subtitles(string? font = null, int fontSize = 18, int? codePage = null)
     {
-        var filter = "subtitles={pkg:subtitles}:fontsdir={pkg:fonts}";
+        var filter = DrawsSubtitles + ":fontsdir={pkg:fonts}";
         if (font is not null)
         {
             // Read twice: as one option of the filter, then as a quoted text within the list of filters.
@@ -49,11 +53,7 @@ public static class FilmArguments
         var encoder = PictureEncoder(film)!;
         if (isWhole || TimesOf(extension) is not { } times)
         {
-            return
-            [
-                Run(["-i", "{in:video}", .. TracksOf(film, "0:v:0", "0:a?"), "-map", "0:s?", "-vf", filter, .. encoder, .. TimesOf(extension) ?? [], "-c:a", "copy", "-c:s", "copy",
-                    .. Container(extension), "{out:video}"]),
-            ];
+            return [InOnePiece(extension, TracksOf(film.IsSoundFirst, "0:v:0", "0:a?"), filter, [.. encoder, .. TimesOf(extension) ?? []])];
         }
 
         // A whole number of frames of every usual rate, which formats that count frames instead of keeping times need.
@@ -62,17 +62,65 @@ public static class FilmArguments
         [
             // FFmpeg looks for the start by the times frames are decoded at, and some films show theirs later, so it starts early.
             Run(["-seek_timestamp", "1", "-ss", "{segment:seek}", "-copyts", "-start_at_zero", "-i", "{in:video}", "-map", "0:v:0",
-                "-vf", $"trim=start={{segment:start}}:end={{segment:end}},{filter},setpts=PTS-{{segment:start}}/TB",
+                "-vf", OnePiece + filter + FromItsStart,
                 .. encoder, .. times, .. FormatOf(extension), "{tmp}/{segment:index}" + extension], new StepSegments((int)((decimal)film.Frames.Times[^1] / length) + 1, length)),
             Run([.. OffsetOf(film.Frames.Times[0]), "-f", "concat", "-safe", "0", "-i", "{pkg:parts}", "-i", "{in:video}",
-                .. TracksOf(film, "0:v", "1:a?"), "-map", "1:s?", "-map_metadata", "1", "-map_chapters", "1", "-disposition:v", "default", "-c", "copy", .. Container(extension), "{out:video}"]),
+                .. TracksOf(film.IsSoundFirst, "0:v", "1:a?"), "-map", "1:s?", "-map_metadata", "1", "-map_chapters", "1", "-disposition:v", "default", "-c", "copy", .. Container(extension), "{out:video}"]),
         ];
     }
+
+    /// <summary>The runs that <see cref="Picture"/> gave with other subtitles, so a film need not be read again for them.</summary>
+    /// <param name="runs">The runs.</param>
+    /// <param name="filter">What <see cref="Subtitles"/> gives now.</param>
+    public static ValueList<StepRun> WithSubtitles(ValueList<StepRun> runs, string filter) => SubtitlesOf(runs) is not { } drawn ? runs
+        : [.. runs.Select(run => run with { Arguments = [.. run.Arguments.Select(argument => argument.Replace(drawn, filter, StringComparison.Ordinal))] })];
+
+    private static string? SubtitlesOf(ValueList<StepRun> runs)
+    {
+        var filter = runs.SelectMany(run => run.Arguments).FirstOrDefault(argument => argument.Contains(DrawsSubtitles, StringComparison.Ordinal));
+        return filter?[filter.IndexOf(DrawsSubtitles, StringComparison.Ordinal)..^(filter.EndsWith(FromItsStart, StringComparison.Ordinal) ? FromItsStart.Length : 0)];
+    }
+
+    /// <summary>The runs that <see cref="Picture"/> gave as one that makes the film in one piece; <see cref="Plain"/> for runs that a later app cut otherwise.</summary>
+    /// <param name="runs">The runs.</param>
+    /// <param name="path">The film's path.</param>
+    public static ValueList<StepRun> Whole(ValueList<StepRun> runs, string path)
+    {
+        if (runs is not [{ Segments: not null, Arguments: var cut }, { Arguments: var join }])
+        {
+            return runs;
+        }
+
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        var filter = cut.Items.IndexOf("-vf") + 1;
+        if (filter == 0 || filter + FormatOf(extension).Count + 1 >= cut.Count
+            || !cut[filter].StartsWith(OnePiece, StringComparison.Ordinal) || !cut[filter].EndsWith(FromItsStart, StringComparison.Ordinal))
+        {
+            return Plain;
+        }
+
+        var isSoundFirst = join.Items.IndexOf("1:a?") < join.Items.IndexOf("0:v");
+        return [InOnePiece(extension, TracksOf(isSoundFirst, "0:v:0", "0:a?"), cut[filter][OnePiece.Length..^FromItsStart.Length], cut.Items[(filter + 1)..^(1 + FormatOf(extension).Count)])];
+    }
+
+    /// <summary>The processor time that changing a film's picture takes about, as measured for each codec.</summary>
+    /// <param name="film">The film.</param>
+    public static double CpuSeconds(FilmFacts film) => film.Frames.Times.Count * (double)film.Frames.Width * film.Frames.Height * film.Frames.Codec switch
+    {
+        "vp8" => 80e-9,
+        "theora" => 74e-9,
+        "vp9" => 50e-9,
+        "h264" => 43e-9,
+        _ => 20e-9,
+    };
 
     /// <summary>A run of arguments the author wrote.</summary>
     /// <param name="arguments">The arguments, without the program's name.</param>
     /// <param name="segments">The pieces the run makes; null for one.</param>
     public static StepRun Run(IEnumerable<string> arguments, StepSegments? segments = null) => new(ModuleCatalogue.Ffmpeg, [.. Common, .. arguments], segments);
+
+    private static StepRun InOnePiece(string extension, IEnumerable<string> tracks, string filter, IEnumerable<string> encoder) =>
+        Run(["-i", "{in:video}", .. tracks, "-map", "0:s?", "-vf", filter, .. encoder, "-c:a", "copy", "-c:s", "copy", .. Container(extension), "{out:video}"]);
 
     // The film's own codec, with settings that keep its look. WMV 7 has no encoder, and what plays it plays WMV 8.
     private static IReadOnlyList<string>? PictureEncoder(FilmFacts film) => film.Frames.Codec switch
@@ -100,8 +148,8 @@ public static class FilmArguments
     ];
 
     // In the original's order, by which a player may know them.
-    private static IReadOnlyList<string> TracksOf(FilmFacts film, string picture, string sound) =>
-        film.IsSoundFirst ? ["-map", sound, "-map", picture] : ["-map", picture, "-map", sound];
+    private static IReadOnlyList<string> TracksOf(bool isSoundFirst, string picture, string sound) =>
+        isSoundFirst ? ["-map", sound, "-map", picture] : ["-map", picture, "-map", sound];
 
     // How a piece keeps every frame's exact time; null for formats that lose some when they are cut.
     private static IReadOnlyList<string>? TimesOf(string extension) => extension switch

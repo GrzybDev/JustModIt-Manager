@@ -16,9 +16,13 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 public abstract partial class CustomStepViewModel
 {
     private const string GameFile = "in";
-    private const string AuthorFile = "pkg";
-    private const string AuthorFolder = "folder";
     private const string Result = "out";
+
+    /// <summary>What <see cref="PickAsync"/> picks: a file of the author's.</summary>
+    protected const string AuthorFile = "pkg";
+
+    /// <summary>What <see cref="PickAsync"/> picks: a folder of the author's.</summary>
+    protected const string AuthorFolder = "folder";
 
     private int _filesOf = -1;
 
@@ -97,6 +101,11 @@ public abstract partial class CustomStepViewModel
 
     partial void OnArgumentsChanged(string value)
     {
+        if (!WritesArguments)
+        {
+            return;
+        }
+
         var arguments = Parse(value);
         Change(step => step with { Items = [.. step.Items.Select(item => ArgumentsOf(item).SequenceEqual(arguments) ? item : item with { Runs = [RunOf(item, arguments)] })] });
     }
@@ -140,7 +149,10 @@ public abstract partial class CustomStepViewModel
             .Aggregate(item.Files.SetItem(row.Variable, path), (files, file) => files.SetItem(file.Key, path)),
     });
 
-    private async Task<string?> PickAsync(string kind)
+    /// <summary>Lets the author pick a file or a folder for the step, and tells of one that lies where the step cannot take it.</summary>
+    /// <param name="kind">What to pick.</param>
+    /// <returns>Its path in the game or in the author's folder; null for none.</returns>
+    protected async Task<string?> PickAsync(string kind)
     {
         if (kind == GameFile)
         {
@@ -194,13 +206,14 @@ public abstract partial class CustomStepViewModel
             Fill(row, item.Files[row.Variable], ofFiles[true]);
         }
 
-        if (!Parse(Arguments).SequenceEqual(ArgumentsOf(item)))
+        if (WritesArguments && !Parse(Arguments).SequenceEqual(ArgumentsOf(item)))
         {
             Arguments = CommandLine.Format(ArgumentsOf(item));
         }
 
         ArgumentsProblems = Lines(ofFiles[false]);
-        Problems = Lines(ofFiles[true].Where(finding => !Files.Any(row => IsAbout(finding, row, item.Files[row.Variable]))));
+        // A preset's page has no such rows and tells everything in the list of results.
+        Problems = !WritesArguments ? [] : Lines(ofFiles[true].Where(finding => !Files.Any(row => IsAbout(finding, row, item.Files[row.Variable]))));
     }
 
     // A finding names a file by its path, or by its variable while it has none.

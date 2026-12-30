@@ -28,6 +28,9 @@ public sealed record FilmRunResult(StepProblem? Problem, string Log, byte[] Outp
 /// <param name="workDirectory">Where the runs work, used by nothing but <see cref="StepMaker"/> beside them.</param>
 public sealed class FilmRuns(IModuleRunner runner, Func<string, CancellationToken, Task<string>> getModule, string workDirectory)
 {
+    /// <summary>How many questions are asked at once: each reads a whole film, so more would only fight over the disk.</summary>
+    public const int MostAtOnce = 4;
+
     private const long LargestAnswer = 64 << 20;
 
     /// <summary>Asks the questions off the calling thread.</summary>
@@ -36,22 +39,38 @@ public sealed class FilmRuns(IModuleRunner runner, Func<string, CancellationToke
     /// <returns>The answers, in the order of the questions.</returns>
     /// <exception cref="Core.Catalog.CatalogueException">FFmpeg could not be downloaded.</exception>
     /// <exception cref="IOException">A file could not be read, or the disk with the app's cache is full.</exception>
-    public Task<IReadOnlyList<FilmRunResult>> RunAsync(IReadOnlyList<FilmRun> runs, CancellationToken cancellationToken) => Task.Run<IReadOnlyList<FilmRunResult>>(async () =>
+    public async Task<IReadOnlyList<FilmRunResult>> RunAsync(IReadOnlyList<FilmRun> runs, CancellationToken cancellationToken)
+    {
+        var answers = new FilmRunResult[runs.Count];
+        await RunAsync(runs, (index, answer) => answers[index] = answer, cancellationToken).ConfigureAwait(false);
+        return answers;
+    }
+
+    /// <summary>Asks the questions off the calling thread, a few at a time in their order.</summary>
+    /// <param name="runs">The questions.</param>
+    /// <param name="answered">Takes each answer with its question's place as it comes, on any thread, since many films' answers would fill the memory.</param>
+    /// <param name="cancellationToken">Ends FFmpeg at once.</param>
+    /// <exception cref="Core.Catalog.CatalogueException">FFmpeg could not be downloaded.</exception>
+    /// <exception cref="IOException">A file could not be read, or the disk with the app's cache is full.</exception>
+    public Task RunAsync(IReadOnlyList<FilmRun> runs, Action<int, FilmRunResult> answered, CancellationToken cancellationToken) => Task.Run(async () =>
     {
         var module = await getModule(ModuleCatalogue.Ffmpeg, cancellationToken).ConfigureAwait(false);
         var folder = Directory.CreateDirectory(Path.Combine(workDirectory, Guid.NewGuid().ToString("N"))).FullName;
         try
         {
-            var answers = new FilmRunResult[runs.Count];
             List<ModuleJob> jobs =
             [
                 .. runs.Select((run, index) => new ModuleJob(run.Inputs, [new ModuleOutput(FilmRun.OutputPath, Path.Combine(folder, $"{index}"), LargestAnswer)],
                     [new ModuleStage(ModuleCatalogue.Ffmpeg, [run.Arguments])], StepMaker.AuthorsLimits)),
             ];
-            await runner.RunAsync(new ModuleWork(new Dictionary<string, string> { [ModuleCatalogue.Ffmpeg] = module }, jobs, StepLimits.RunsAtOnce(StepMaker.ExpectedMemory, isBackground: false), IsBackground: false, folder),
-                progress: null, async (index, outcome) => answers[index] = new FilmRunResult(outcome.Problem, outcome.Log,
-                    outcome.Problem is null ? await File.ReadAllBytesAsync(jobs[index].Outputs[0].HostPath, cancellationToken).ConfigureAwait(false) : []), cancellationToken).ConfigureAwait(false);
-            return answers;
+            await runner.RunAsync(new ModuleWork(new Dictionary<string, string> { [ModuleCatalogue.Ffmpeg] = module }, jobs,
+                    Math.Min(MostAtOnce, StepLimits.RunsAtOnce(StepMaker.ExpectedMemory, isBackground: false)), IsBackground: false, folder),
+                progress: null, async (index, outcome) =>
+                {
+                    var answer = jobs[index].Outputs[0].HostPath;
+                    answered(index, new FilmRunResult(outcome.Problem, outcome.Log, outcome.Problem is null ? await File.ReadAllBytesAsync(answer, cancellationToken).ConfigureAwait(false) : []));
+                    File.Delete(answer);
+                }, cancellationToken).ConfigureAwait(false);
         }
         finally
         {

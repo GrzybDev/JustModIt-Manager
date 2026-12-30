@@ -5,7 +5,7 @@
              xmlns:theme="using:JustModIt.Manager.Ui.Theme"
              x:Class="JustModIt.Manager.Ui.Pages.Creator.StepItemList"
              x:DataType="creator:CustomStepViewModel">
-  <!-- The arrows choose the result that the page shows, and Tab goes on to its row's button and out of the list. A game may have
+  <!-- The arrows choose the result that the page shows, and Tab goes on to its row's buttons and out of the list. A game may have
        hundreds of films, so the list scrolls by itself and the page's other parts stay in reach, also while a result is made. -->
   <ListBox x:Name="ItemList" Classes="stepItems" ItemsSource="{Binding Items}" SelectedItem="{Binding Chosen}" KeyboardNavigation.TabNavigation="Continue" theme:Motion.Stagger="True"
            AutomationProperties.Name="{Binding ItemsName}">
@@ -33,12 +33,19 @@
               <TextBlock Classes="rowText dangerText" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
             </StackPanel>
             <ui:StatusLine Grid.Column="2" FontSize="13" LineHeight="20" Icon="{Binding State.Icon}" Tone="{Binding State.Tone}" Label="{Binding State.Label}" Detail="{Binding State.Detail}"
-                           StacksDetail="True" IsBusy="{Binding State.IsBusy}" MaxWidth="260" IsVisible="{Binding !HasProblem}" />
-            <Button Grid.Column="3" Classes="icon" Margin="0,-6" VerticalAlignment="Top" ToolTip.Tip="{Binding RemoveName}" CommandParameter="{Binding}"
-                    Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).RemoveItemCommand}"
-                    IsEnabled="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).CanEdit}">
-              <ui:Icon Data="{x:Static theme:Icons.X}" Width="16" Height="16" />
-            </Button>
+                           StacksDetail="True" IsBusy="{Binding State.IsBusy}" MaxWidth="260" IsVisible="{Binding ShowsState}" />
+            <Button Grid.Column="2" Classes="link" FontSize="13" VerticalAlignment="Top" Content="{Binding ActionText}" IsVisible="{Binding HasAction}" Command="{Binding SolveCommand}"
+                    IsEnabled="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).CanEdit}" />
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,-6" VerticalAlignment="Top"
+                        IsEnabled="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).CanEdit}">
+              <Button Classes="icon" ToolTip.Tip="{Binding ChangeName}" IsVisible="{Binding CanChange}" Command="{Binding ChangeCommand}">
+                <ui:Icon Data="{x:Static theme:Icons.Pencil}" Width="16" Height="16" />
+              </Button>
+              <Button Classes="icon" ToolTip.Tip="{Binding RemoveName}" CommandParameter="{Binding}"
+                      Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).RemoveItemCommand}">
+                <ui:Icon Data="{x:Static theme:Icons.X}" Width="16" Height="16" />
+              </Button>
+            </StackPanel>
           </Grid>
         </Border>
       </DataTemplate>
