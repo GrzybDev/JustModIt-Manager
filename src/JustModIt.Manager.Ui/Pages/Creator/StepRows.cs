@@ -26,7 +26,7 @@ public sealed partial class StepItemRow(int index) : ObservableObject
     [NotifyPropertyChangedFor(nameof(Spoken))]
     public partial string Detail { get; set; } = "";
 
-    /// <summary>Whether its files are made.</summary>
+    /// <summary>Whether its files are made, or how far their making is.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Spoken))]
     public partial LineContent State { get; set; } = new(Icons.File, Tone.Neutral, "");
@@ -124,7 +124,7 @@ public sealed partial class StepLogView(string title, string text) : ObservableO
 
     public string Text { get; } = text;
 
-    /// <summary>Opens the step's page; null once the step is gone.</summary>
+    /// <summary>Opens the step's page; null where the log stands on it, or once the step is gone.</summary>
     [ObservableProperty]
     public partial IRelayCommand? ShowStep { get; set; }
 

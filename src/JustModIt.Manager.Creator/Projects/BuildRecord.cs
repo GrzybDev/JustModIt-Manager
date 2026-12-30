@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
@@ -58,7 +59,12 @@ public sealed record BuildRecord(IReadOnlyList<PartBuild> Parts, IReadOnlyList<S
 /// <param name="Files">What went in: the game's files first, then the author's and the modules.</param>
 /// <param name="Outputs">What came out, by the names of the outputs.</param>
 /// <param name="Measured">What making them took.</param>
-public sealed record StepRecord(string Definition, IReadOnlyList<StepRecordFile> Files, IReadOnlyDictionary<string, FileContent> Outputs, StepMeasure Measured);
+public sealed record StepRecord(string Definition, IReadOnlyList<StepRecordFile> Files, IReadOnlyDictionary<string, FileContent> Outputs, StepMeasure Measured)
+{
+    /// <summary>The end of what the modules wrote while they made them; empty once the record was read from its file.</summary>
+    [JsonIgnore]
+    public string Log { get; init; } = string.Empty;
+}
 
 /// <summary>A file that went into a custom step.</summary>
 /// <param name="Name">Where the modules saw it, or a module's id or path.</param>

@@ -3849,7 +3849,7 @@
     <value>{count, plural, one {# result} other {# results}}</value>
   </data>
   <data name="Creator_FilmState" xml:space="preserve">
-    <value>{state, select, Ready {ready} other {not made yet}}</value>
+    <value>{state, select, Ready {ready} NotMade {not made yet} Making {Making {percent}} Made {{size}, original {original}} Stopped {stopped} other {FFmpeg stopped}}</value>
   </data>
   <data name="Creator_StepFiles" xml:space="preserve">
     <value>Files of the step</value>
@@ -3878,6 +3878,10 @@
   <data name="Creator_StepFileRemoved" xml:space="preserve">
     <value>{file} was taken off the list</value>
   </data>
+  <data name="Creator_MakingStopped" xml:space="preserve">
+    <value>The making of {file} was stopped</value>
+    <comment>A toast, when the author leaves the page of the step that made the file.</comment>
+  </data>
   <data name="Creator_AddSet" xml:space="preserve">
     <value>Add another set of files</value>
   </data>
@@ -3904,6 +3908,15 @@
   </data>
   <data name="Creator_StepLog" xml:space="preserve">
     <value>{own, select, true {The module's log} other {FFmpeg's log}}</value>
+  </data>
+  <data name="Creator_Trial" xml:space="preserve">
+    <value>Try it</value>
+  </data>
+  <data name="Creator_TrialRun" xml:space="preserve">
+    <value>{second, select, true {second run} other {first run}}</value>
+  </data>
+  <data name="Creator_TrialDone" xml:space="preserve">
+    <value>{size} in {time}; two runs gave the same file</value>
   </data>
   <data name="Creator_TrialProblem" xml:space="preserve">
     <value>{problem, select, Differs {Two runs gave different files, so no player could get the author's. The module must not depend on the time, chance or the order of a folder's files.} NotWritten {The module ended without writing {name}.} OutOfMemory {The module ran out of memory.} TimedOut {The module ran too long and was stopped.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} other {The module stopped with an error.}}</value>

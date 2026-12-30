@@ -1,4 +1,5 @@
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
@@ -26,6 +27,10 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
     public override string AddItemText => Strings.Creator_AddSet;
 
     public override string AddItemHint => Strings.Creator_AddSetHint;
+
+    public override string MakeText => Strings.Creator_Trial;
+
+    protected override bool IsOwn => true;
 
     private string Module => Step.Items[0].Runs[0].Module;
 
@@ -59,6 +64,9 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
         row.Detail = GameWording.Join([item.Files.Where(file => file.Value.Length > 0 && !file.Key.StartsWith(StepItem.PayloadPrefix, StringComparison.Ordinal))
             .OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => file.Value).FirstOrDefault() ?? "", Text.Format(Strings.Creator_FileCount, ("count", item.Files.Count))]);
     }
+
+    protected override string Tell(StepRecord made) =>
+        Text.Format(Strings.Creator_TrialDone, ("size", SizeOf(made)), ("time", Formats.Duration(TimeSpan.FromSeconds(made.Measured.CpuSeconds))));
 
     protected override StepRun RunOf(StepItem item, IReadOnlyList<string> arguments) => item.Runs[0] with { Arguments = [.. arguments] };
 

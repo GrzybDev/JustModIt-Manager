@@ -3832,7 +3832,7 @@
     <value>{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}</value>
   </data>
   <data name="Creator_FilmState" xml:space="preserve">
-    <value>{state, select, Ready {gotowe} other {jeszcze nie przetworzono}}</value>
+    <value>{state, select, Ready {gotowe} NotMade {jeszcze nie przetworzono} Making {Przetwarzanie {percent}} Made {{size}, oryginał {original}} Stopped {przerwano} other {FFmpeg przerwał pracę}}</value>
   </data>
   <data name="Creator_StepFiles" xml:space="preserve">
     <value>Pliki kroku</value>
@@ -3861,6 +3861,9 @@
   <data name="Creator_StepFileRemoved" xml:space="preserve">
     <value>Usunięto z listy: {file}</value>
   </data>
+  <data name="Creator_MakingStopped" xml:space="preserve">
+    <value>Przerwano przetwarzanie pliku {file}</value>
+  </data>
   <data name="Creator_AddSet" xml:space="preserve">
     <value>Dodaj kolejny zestaw plików</value>
   </data>
@@ -3887,6 +3890,15 @@
   </data>
   <data name="Creator_StepLog" xml:space="preserve">
     <value>{own, select, true {Dziennik modułu} other {Dziennik FFmpeg}}</value>
+  </data>
+  <data name="Creator_Trial" xml:space="preserve">
+    <value>Uruchom próbnie</value>
+  </data>
+  <data name="Creator_TrialRun" xml:space="preserve">
+    <value>{second, select, true {drugie uruchomienie} other {pierwsze uruchomienie}}</value>
+  </data>
+  <data name="Creator_TrialDone" xml:space="preserve">
+    <value>{size} w {time}; dwa uruchomienia dały ten sam plik</value>
   </data>
   <data name="Creator_TrialProblem" xml:space="preserve">
     <value>{problem, select, Differs {Dwa uruchomienia dały różne pliki, więc żaden gracz nie dostałby pliku autora. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.} NotWritten {Moduł zakończył pracę, ale nie zapisał {name}.} OutOfMemory {Modułowi zabrakło pamięci.} TimedOut {Moduł działał zbyt długo i został zatrzymany.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} other {Moduł zakończył pracę z błędem.}}</value>

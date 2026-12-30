@@ -235,6 +235,7 @@ public sealed partial class ProjectPageViewModel : PageViewModel
         }
 
         _creator.Agent.PropertyChanged -= OnAgentChanged;
+        CloseStep();
         foreach (var cell in Cells)
         {
             cell.Dispose();

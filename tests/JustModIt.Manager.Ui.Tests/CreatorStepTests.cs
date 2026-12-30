@@ -10,6 +10,7 @@ using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Core.Tests.TestSupport;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Ui.Pages.Creator;
@@ -38,7 +39,7 @@ public sealed class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task An_author_adds_a_module_with_two_sets_of_files_and_builds_a_package_that_makes_both()
+    public async Task An_author_adds_a_module_tries_it_on_two_sets_of_files_and_builds_a_package_that_makes_both()
     {
         using var ui = await _work.OpenAsync(steps: _runner);
         var page = await StepsAsync(ui);
@@ -90,8 +91,24 @@ public sealed class CreatorStepTests : IDisposable
         step.Title = "Czcionka z polskimi znakami";
         ((ModuleStepViewModel)step).Notice.License = "MIT";
         ((ModuleStepViewModel)step).Notice.Source = "https://example.org/font-baker";
-        await UiHarness.WaitUntilAsync(() => !page.HasBlockedText);
+        await UiHarness.WaitUntilAsync(() => step.CanMake && !page.HasBlockedText);
         ui.Shell.Toasts.Items.ToList().ForEach(ui.Shell.Toasts.Dismiss);
+        var hold = Hold();
+        ui.Click(ui.Find<Button>("Make"));
+        await UiHarness.WaitUntilAsync(() => step.IsMaking);
+        page.CanBuild.Should().BeFalse("the file is being made here");
+        await UiHarness.WaitUntilAsync(() => _runner.Report is not null);
+        // The first of two runs is nearly done after a minute, so the second one takes as long.
+        ui.Clock.Advance(TimeSpan.FromMinutes(1));
+        _runner.Report!(0.92);
+        await UiHarness.WaitUntilAsync(() => step.TimeLeft.Length > 0);
+        (step.MakingText, step.TimeLeft).Should().Be(("Przetwarzanie 46% · pierwsze uruchomienie", "zostało ok. 2\u00a0min"));
+        await ui.RenderBothAsync("k3-trial", () => ui.Find<Border>("Making").BringIntoView());
+        hold.SetResult();
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking);
+        step.Outcome.Label.Should().Be(Text.Format(Strings.Creator_TrialDone, ("size", Formats.FileSize(25)), ("time", Formats.Duration(TimeSpan.FromSeconds(2)))));
+        step.Log!.Text.Should().Be("the module's log");
+        await ui.RenderBothAsync("k3-done", () => ui.Find<CustomStepView>().Single().BringIntoView());
         await ui.RenderAsync("k3-done-whole", 1350);
 
         ui.Click(ui.Find<Button>("AddSecondItem"));
@@ -101,19 +118,19 @@ public sealed class CreatorStepTests : IDisposable
         ui.Pickers.File = Game(Titles);
         ui.Click(ui.Button(step.Files[0].ChangeName));
         ui.Click(ui.Button(StepFileRow.InsteadText));
-        await UiHarness.WaitUntilAsync(() => step.Files.All(file => file.HasPath) && !page.HasBlockedText);
+        await UiHarness.WaitUntilAsync(() => step.CanMake);
         ui.Press(Key.Escape);
         await UiHarness.WaitUntilAsync(() => page.StepPage is null && page.CanBuild == page.Session!.Project.Metadata.Version.Length > 0);
         var row = page.Review.Steps.Single();
         (row.Summary, row.Detail, row.MadeText).Should().Be(("Czcionka z polskimi znakami", "font-baker.wasm · 2 wyniki", "jeszcze nie przetworzono"));
         await page.ReleaseAsAsync("1.0");
         await UiHarness.WaitUntilAsync(() => page.CanBuild);
-        page.BeforeItems.Should().Contain(item => item.Text == "Do przetworzenia: 2 pliki");
+        page.BeforeItems.Should().Contain(item => item.Text == "Do przetworzenia: 1 plik");
         await ui.RenderBothAsync("k1-row");
 
         ui.Click(ui.Find<Button>("BuildButton"));
         await UiHarness.WaitUntilAsync(() => page.Build.IsBuilt, () => page.Build.ProblemText);
-        _runner.Works.Should().HaveCount(2, "the module runs twice, so one that gives another file every time is told");
+        _runner.Works.Should().HaveCount(4, "each set runs twice, and the one tried on the page is not made again");
         await UiHarness.WaitUntilAsync(() => row.MadeText == "gotowe");
         await ui.RenderBothAsync("k1-row-made", () => ui.Find<StepList>().Single(list => list.IsEffectivelyVisible).BringIntoView());
         await using var package = await ZipFile.OpenReadAsync(page.Build.First!.Path, TestContext.Current.CancellationToken);
@@ -151,6 +168,53 @@ public sealed class CreatorStepTests : IDisposable
         if (problem == ModuleProblem.Component)
         {
             await ui.RenderAsync("k1-not-a-module");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_trial_that_fails_says_why_with_the_module_s_log_and_a_stopped_one_can_start_again()
+    {
+        var id = Guid.NewGuid();
+        using var library = new ProjectLibrary(Path.Combine(_work.Root, "library"), TimeProvider.System);
+        await library.Store(id).SaveAsync(new CreatorProject { Id = id, Name = "Tidewater" }.WithLibraryNotice(
+            new LibraryNotice("mods/font-baker.wasm", "MIT", "https://example.org/font-baker", "Font Baker")), TestContext.Current.CancellationToken);
+        using var ui = await _work.OpenAsync(creatorDirectory: Path.Combine(_work.Root, "library"), steps: _runner);
+        var page = await StepsAsync(ui, Baker(Atlas));
+        var step = await OpenAsync(ui, 0);
+        await UiHarness.WaitUntilAsync(() => step.CanMake);
+        ui.Unnamed().Should().BeEmpty();
+        await ui.RenderBothAsync("k3-known-licence");
+        ui.Click(ui.Button("Użyj danych z projektu Tidewater"));
+        await UiHarness.WaitUntilAsync(() => !page.HasBlockedText);
+        string[] texts =
+        [
+            await TryAsync("k3-failed", StepProblem.ModuleFailed, "baked"), await TryAsync("k3-memory", StepProblem.OutOfMemory, "baked"),
+            await TryAsync("k3-too-long", StepProblem.TimedOut, "baked"), await TryAsync("k3-blocked", StepProblem.Blocked, "baked"),
+            await TryAsync("k3-not-written", null, ""), await TryAsync("k3-program", null, "MZ, a program"), await TryAsync("k3-differs", null, null),
+        ];
+
+        texts.Should().Equal("Moduł zakończył pracę z błędem.", "Modułowi zabrakło pamięci.", "Moduł działał zbyt długo i został zatrzymany.",
+            "System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.",
+            "Moduł zakończył pracę, ale nie zapisał {out:atlas}.",
+            "Plik ui_atlas.dat okazał się programem, a krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.",
+            "Dwa uruchomienia dały różne pliki, więc żaden gracz nie dostałby pliku autora. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.");
+        Hold();
+        ui.Click(ui.Find<Button>("Make"));
+        await UiHarness.WaitUntilAsync(() => step.IsMaking);
+        ui.Click(ui.Find<Button>("StopMaking"));
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking);
+        (step.Outcome.Label, step.MakingProblem, step.CanMake).Should().Be(("przerwano", "", true));
+
+        async Task<string> TryAsync(string render, StepProblem? problem, string? output)
+        {
+            _runner.OnJob = (_, _) => Task.FromResult(problem);
+            _runner.OnRun = (_, _) => output ?? $"baked {_runner.Seen.Count}";
+            var earlier = step.Log;
+            ui.Click(ui.Find<Button>("Make"));
+            await UiHarness.WaitUntilAsync(() => !step.IsMaking && step.Log != earlier);
+            step.Log.Should().Match<StepLogView>(log => log.IsShown && log.Text == "the module's log");
+            await ui.RenderAsync(render, 1350);
+            return step.MakingProblem;
         }
     }
 
@@ -249,7 +313,7 @@ public sealed class CreatorStepTests : IDisposable
         await ui.RenderBothAsync("k1-no-sandbox", () => ui.Find<Button>("AddCustom").BringIntoView(new Rect(0, 0, 10, 200)));
 
         var step = await OpenAsync(ui, 0);
-        step.CanEdit.Should().BeFalse();
+        (step.CanEdit, step.CanMake).Should().Be((false, false));
         ui.Find<TextBox>("StepName").IsEffectivelyEnabled.Should().BeFalse();
         await ui.RenderAsync("k3-no-sandbox");
     }

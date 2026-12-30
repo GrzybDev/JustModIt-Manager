@@ -25,6 +25,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>Runs before a job; what it returns is the job's problem.</summary>
     public Func<ModuleJob, CancellationToken, Task<StepProblem?>>? OnJob { get; set; }
 
+    /// <summary>Says how far the job is that runs; null while none does whose progress matters.</summary>
+    public Action<double>? Report { get; private set; }
+
     /// <summary>Gives what a run with these arguments writes over these files in the tool's place; null leaves it to the tool.</summary>
     public Func<IReadOnlyList<string>, IReadOnlyDictionary<string, string>, string?>? OnRun { get; set; }
 
@@ -49,6 +52,11 @@ internal sealed class FakeModuleRunner : IModuleRunner
 
             var files = job.Inputs.ToDictionary(input => input.ModulePath, input => File.ReadAllText(input.HostPath));
             Seen.Enqueue(files);
+            if (progress is not null)
+            {
+                Report = fraction => progress.Report(new ModuleProgress(index, fraction));
+            }
+
             var problem = OnJob is { } onJob ? await onJob(job, cancellationToken) : null;
             if (problem is null)
             {
@@ -56,8 +64,13 @@ internal sealed class FakeModuleRunner : IModuleRunner
                 job.Outputs.ToList().ForEach(output => File.WriteAllText(output.HostPath, files.GetValueOrDefault(output.ModulePath)));
             }
 
-            progress?.Report(new ModuleProgress(index, 0.5));
-            progress?.Report(new ModuleProgress(index, 1));
+            if (progress is not null)
+            {
+                Report = null;
+                progress.Report(new ModuleProgress(index, 0.5));
+                progress.Report(new ModuleProgress(index, 1));
+            }
+
             await finished(index, new ModuleOutcome(problem, Log, CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
         }
 

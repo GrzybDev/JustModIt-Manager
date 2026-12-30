@@ -9,17 +9,16 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 /// <param name="show">Shows a report, on the UI thread.</param>
 /// <typeparam name="T">The report's type.</typeparam>
 public sealed class LatestProgress<T>(Action<T> show) : IProgress<T>
-    where T : struct
 {
     private readonly Lock _gate = new();
-    private T? _latest;
+    private (bool IsNew, T? Report) _latest;
 
     public void Report(T value)
     {
         lock (_gate)
         {
-            var posted = _latest is not null;
-            _latest = value;
+            var posted = _latest.IsNew;
+            _latest = (true, value);
             if (posted)
             {
                 return;
@@ -31,15 +30,12 @@ public sealed class LatestProgress<T>(Action<T> show) : IProgress<T>
 
     private void Show()
     {
-        T? value;
+        T report;
         lock (_gate)
         {
-            (value, _latest) = (_latest, null);
+            (report, _latest) = (_latest.Report!, default);
         }
 
-        if (value is { } report)
-        {
-            show(report);
-        }
+        show(report);
     }
 }

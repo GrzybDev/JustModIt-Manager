@@ -251,7 +251,7 @@ public sealed partial class StepMaker
             outputs[output.Name] = content;
         }
 
-        return work.First ?? new StepRecord(DefinitionOf(item), work.Files, outputs, new StepMeasure(outcome.CpuSeconds, outcome.MemoryBytes, outcome.TemporaryBytes));
+        return work.First ?? new StepRecord(DefinitionOf(item), work.Files, outputs, new StepMeasure(outcome.CpuSeconds, outcome.MemoryBytes, outcome.TemporaryBytes)) { Log = outcome.Log };
     }
 
     private static PackageBuildException Failed(BuildFailure failure, PlannedOperation operation, ModuleOutcome? outcome = null, string? path = null) =>

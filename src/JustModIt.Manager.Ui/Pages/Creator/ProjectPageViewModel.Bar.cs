@@ -28,7 +28,7 @@ public sealed record BeforeItem(string Text, bool IsMet, bool IsReminder = false
     public bool IsTold => IsPending || IsWork;
 
     /// <summary>The item with how it stands, which only its icon shows, as a screen reader says it.</summary>
-    public string Spoken => IsWork ? Text : JustModIt.Manager.Localization.Text.Format(Strings.Creator_BeforeItemState, ("item", Text),
+    public string Spoken => IsWork && !IsPending ? Text : JustModIt.Manager.Localization.Text.Format(Strings.Creator_BeforeItemState, ("item", Text),
         ("state", IsMet ? "Met" : IsMissing ? "Missing" : IsPending ? "Pending" : "Reminder"));
 }
 
@@ -128,7 +128,8 @@ public sealed partial class ProjectPageViewModel
         ShowBar();
     }
 
-    private void ShowBar()
+    /// <summary>Tells again what the next build needs.</summary>
+    internal void ShowBar()
     {
         if (Session is not { } session)
         {
@@ -194,7 +195,7 @@ public sealed partial class ProjectPageViewModel
         BeforeItems = items;
         CanBuild = Cells.Count > 0 && Cells.All(cell => cell.Review?.Plan is { CanBuild: true } && cell.IsCompared && !cell.IsBlocked)
             && !session.IsPlanning && HasOutput && !Build.IsBuilding && Test.CanRebuild && !Description.HasMetadataProblem
-            && !Build.NeedsComparison;
+            && !Build.NeedsComparison && StepPage is not { IsMaking: true };
         // The chosen cell's reasons when it has any, else the first cell's that does.
         BlockedCell = CanBuild || Build.IsBuilding ? null : Cell is { } chosen && Blocks(chosen) ? chosen : Cells.FirstOrDefault(Blocks);
         BlockedText = BlockedCell is not { } blocked || Blocked(blocked) is not { Length: > 0 } text ? ""

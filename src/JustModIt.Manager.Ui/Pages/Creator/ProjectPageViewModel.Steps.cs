@@ -66,13 +66,14 @@ public sealed partial class ProjectPageViewModel
         }
     }
 
-    /// <summary>Goes back from a custom step's page to the part's steps.</summary>
+    /// <summary>Goes back from a custom step's page to the part's steps, ending what the page runs.</summary>
     [RelayCommand]
     internal void CloseStep()
     {
-        if (StepPage is not null)
+        if (StepPage is { } page)
         {
             StepPage = null;
+            page.Dispose();
             Review.CloseWaysBack();
             ShowBar();
         }
@@ -116,7 +117,7 @@ public sealed partial class ProjectPageViewModel
         List<StepCost> costs = [.. missing.Select(CostOf).OfType<StepCost>()];
         var time = StepTime.Estimate(StepCost.Total(costs), Environment.ProcessorCount);
         return new BeforeItem(Text.Format(Strings.Creator_BeforeResults, ("count", missing.Count), ("hasTime", costs.Count == missing.Count ? "true" : "false"),
-            ("time", GameWording.MakingTime(time))), false) { IsWork = true };
+            ("time", GameWording.MakingTime(time))), false, IsPending: StepPage is { IsMaking: true }) { IsWork = true };
     }
 
     private StepCost? CostOf(PlannedOperation operation) =>

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
@@ -17,5 +18,13 @@ public sealed partial class ArgumentsBox : UserControl
                 Box.Focus();
             }
         });
+        Box.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e is { Key: Key.Enter, KeyModifiers: KeyModifiers.Control } && DataContext is CustomStepViewModel step)
+            {
+                step.MakeCommand.Execute(null);
+                e.Handled = true;
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 }

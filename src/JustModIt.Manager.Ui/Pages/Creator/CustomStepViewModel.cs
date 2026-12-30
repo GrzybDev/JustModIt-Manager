@@ -6,7 +6,7 @@ using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Localization;
-using JustModIt.Manager.Ui.Controls;
+using JustModIt.Manager.Ui.Overlays;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
 
@@ -14,9 +14,9 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 
 /// <summary>
 /// The page of a custom step, in place of the part's steps: its name, versions and order, its results with the files each takes, the
-/// arguments of its modules. What the results are is each page's own.
+/// arguments of its modules and the making of its files, which a build does as well. What the results are is each page's own.
 /// </summary>
-public abstract partial class CustomStepViewModel : ObservableObject
+public abstract partial class CustomStepViewModel : ObservableObject, IDisposable
 {
     // Rough bounds of players' computers: a fast one of twelve threads and a handheld of four.
     private static readonly (int Threads, double Slowness) FastComputer = (12, 1.3);
@@ -38,9 +38,6 @@ public abstract partial class CustomStepViewModel : ObservableObject
     }
 
     public ProjectPageViewModel Page { get; }
-
-    /// <summary>The step can be changed, which takes the sandbox that runs its modules.</summary>
-    public bool CanEdit => Page.Creator.HasSandbox;
 
     protected CreatorSession Session { get; }
 
@@ -71,7 +68,7 @@ public abstract partial class CustomStepViewModel : ObservableObject
 
     public ObservableCollection<StepItemRow> Items { get; } = [];
 
-    /// <summary>The result whose files the page shows; null while the step has none.</summary>
+    /// <summary>The result whose files the page shows and makes; null while the step has none.</summary>
     [ObservableProperty]
     public partial StepItemRow? Chosen { get; set; }
 
@@ -86,6 +83,9 @@ public abstract partial class CustomStepViewModel : ObservableObject
 
     /// <summary>What adding a result does, beside its button.</summary>
     public abstract string AddItemHint { get; }
+
+    /// <summary>Whether the module is the author's own, which gives its files twice, rather than FFmpeg.</summary>
+    protected abstract bool IsOwn { get; }
 
     /// <summary>What the page says of the step's modules under its name.</summary>
     protected abstract string ModuleText { get; }
@@ -125,7 +125,7 @@ public abstract partial class CustomStepViewModel : ObservableObject
         Chosen = Items.ElementAtOrDefault(_chosen);
         About = GameWording.Join([ModuleText, TimeOf(step)]);
         ShowFiles(step.Items[_chosen], [.. findings[_chosen]]);
-        OnPropertyChanged(nameof(CanEdit));
+        ShowMaking();
         OnPropertyChanged(nameof(ShowsItems));
         OnPropertyChanged(nameof(OffersSecond));
     }
@@ -142,6 +142,18 @@ public abstract partial class CustomStepViewModel : ObservableObject
         {
             Page.CloseStep();
         }
+    }
+
+    public void Dispose()
+    {
+        if (_making is { } making)
+        {
+            making.Cancel();
+            Page.Services.Toasts.Show(new ToastViewModel(ToastTone.Info, Icons.Hourglass,
+                Text.Format(Strings.Creator_MakingStopped, ("file", CreatorWording.GameIndexName(_operations[_chosen].First().Path))), null));
+        }
+
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>Changes the step in the project.</summary>
@@ -227,13 +239,10 @@ public abstract partial class CustomStepViewModel : ObservableObject
         {
             Describe(row, step.Items[row.Index]);
             row.State = StateOf(row.Index);
-            row.Problem = findings[row.Index].FirstOrDefault(finding => finding.BlocksBuild) is { } finding ? CreatorWording.Finding(finding, isStep: true) : "";
+            row.Problem = findings[row.Index].FirstOrDefault(finding => finding.BlocksBuild) is { } finding ? CreatorWording.Finding(finding, isStep: true)
+                : _ended is { IsStopped: false, Problem: var problem } ended && ended.Item == step.Items[row.Index] ? problem : "";
         }
     }
-
-    private LineContent StateOf(int index) => _operations[index].Select(Page.MadeOf).FirstOrDefault() is { } made
-        ? new LineContent(Icons.Check, Tone.Success, Formats.FileSize(made.Outputs.Values.Sum(output => output.Size)))
-        : new LineContent(Icons.Hourglass, Tone.Neutral, Text.Format(Strings.Creator_FilmState, ("state", "NotMade")));
 
     // How long players wait, told once every file was made here.
     private string TimeOf(CustomStep step)
