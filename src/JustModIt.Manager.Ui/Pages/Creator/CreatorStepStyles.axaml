@@ -1,7 +1,22 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator">
-  <!-- What a custom step's modules wrote. -->
+        xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+        xmlns:ui="using:JustModIt.Manager.Ui.Controls">
+  <!-- The page of a custom step (board K3) over cards of rows. -->
+
+  <!-- A step's name as a heading that the field's frame shows editable under the pointer and while typing. -->
+  <Style Selector="TextBox.stepName">
+    <Setter Property="PlaceholderForeground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="MinWidth" Value="200" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="Margin" Value="-9,0,0,0" />
+    <Setter Property="FontSize" Value="20" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
   <Style Selector="Border.stepLog">
     <Setter Property="Padding" Value="12,8" />
     <Setter Property="CornerRadius" Value="10" />
@@ -24,5 +39,41 @@
     <Setter Property="LineHeight" Value="18" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{StaticResource TextBodyBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.stepName:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
+  <!-- The results of a step: the one whose files the page shows has the accent's edge, and one with a problem is tinted red. -->
+  <Style Selector="ListBox.stepItems">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="ListBox.stepItems > ListBoxItem">
+    <Setter Property="Padding" Value="17,11,14,11" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ListBox.stepItems > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.stepItems > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource FillSubtleBrush}" />
+  </Style>
+  <Style Selector="ListBox.stepItems > ListBoxItem:selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+  </Style>
+  <Style Selector="ListBox.stepItems > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource FillBrush}" />
   </Style>
 </Styles>

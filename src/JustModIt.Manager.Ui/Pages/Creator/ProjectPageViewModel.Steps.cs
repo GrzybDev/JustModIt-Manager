@@ -1,4 +1,7 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Creator.Steps;
@@ -7,15 +10,73 @@ using JustModIt.Manager.Ui.Pages.Library;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
-// The project's custom steps: which of their files are made.
+// The project's custom steps: the page of the one the author works on, and which of their files are made.
 public sealed partial class ProjectPageViewModel
 {
     private Dictionary<PlannedOperation, StepRecord> _made = [];
     private int _looks;
 
+    /// <summary>The custom step the author works on, whose page stands in place of the part's steps; null while none is open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStepView), nameof(IsPartListed), nameof(ShowsTabs))]
+    public partial CustomStepViewModel? StepPage { get; private set; }
+
+    /// <summary>The page shows a custom step, which the breadcrumb names.</summary>
+    public bool IsStepView => IsPartView && StepPage is not null;
+
+    /// <summary>The page offers the project's views, except above a custom step, which is part of one.</summary>
+    public bool ShowsTabs => HasVersion && !IsStepView;
+
+    /// <summary>The page shows the part's operations or steps themselves.</summary>
+    public bool IsPartListed => IsPartView && StepPage is null;
+
     /// <summary>What made an operation's files; null while they are still to be made.</summary>
     /// <param name="operation">A custom operation of one of the project's plans.</param>
     internal StepRecord? MadeOf(PlannedOperation operation) => _made.GetValueOrDefault(operation);
+
+    /// <summary>Opens the page of a custom step of the part shown.</summary>
+    /// <param name="step">The step's place.</param>
+    /// <param name="item">The place in the step of the result to show.</param>
+    internal void OpenStep(int step, int item = 0)
+    {
+        CloseStep();
+        if (Session?.Part.Steps.ElementAtOrDefault(step) is CustomStep)
+        {
+            (Tab, ShowsOperations) = (ProjectTab.Release, true);
+            StepPage = new ModuleStepViewModel(this, step, item);
+            // A step added a moment ago is shown with the plan that holds it.
+            if (!Session.IsPlanning)
+            {
+                StepPage.Show();
+                ShowBar();
+            }
+        }
+    }
+
+    /// <summary>Opens the page of the custom step that a build stopped at.</summary>
+    /// <param name="cell">The cell whose package the build made.</param>
+    /// <param name="step">The step's place.</param>
+    /// <param name="item">The place in the step of the result that failed.</param>
+    internal void ShowStep(CellKey cell, int step, int item)
+    {
+        if (Session is { } session && session.Cells.Contains(cell))
+        {
+            session.Select(cell);
+            OpenStep(step, item);
+        }
+    }
+
+    /// <summary>Goes back from a custom step's page to the part's steps.</summary>
+    [RelayCommand]
+    internal void CloseStep()
+    {
+        if (StepPage is not null)
+        {
+            StepPage = null;
+            Review.CloseWaysBack();
+            ShowBar();
+        }
+    }
 
     // A record is told by hashes of what each step runs, so the look runs off the UI thread, the newest one winning.
     private async Task LookAtStepsAsync()

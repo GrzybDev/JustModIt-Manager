@@ -4,7 +4,6 @@
              xmlns:ui="using:JustModIt.Manager.Ui.Controls"
              xmlns:theme="using:JustModIt.Manager.Ui.Theme"
              xmlns:loc="using:JustModIt.Manager.Localization"
-             xmlns:pkg="using:JustModIt.Manager.Core.Packages"
              x:Class="JustModIt.Manager.Ui.Pages.Creator.RulesList"
              x:DataType="creator:ReviewViewModel">
   <UserControl.Resources>
@@ -60,6 +59,9 @@
                     Content="{Binding IncludeText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Plus}"
                     Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).IncludeRuleCommand}"
                     CommandParameter="{Binding}" />
+            <Button Classes="outline headerAction" IsVisible="{Binding Step, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Content="{x:Static loc:Strings.Creator_ShowStep}" ui:ButtonAssist.Icon="{x:Static theme:Icons.WandSparkles}"
+                    Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).ShowStepCommand}" CommandParameter="{Binding Step}" />
             <Panel IsVisible="{Binding IsAccept}">
               <Button Classes="outline headerAction accept" IsVisible="{Binding !IsAccepted}"
                       Content="{Binding AcceptText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Check}"
@@ -109,33 +111,12 @@
                     CommandParameter="{Binding}" />
           </WrapPanel>
           <StackPanel Spacing="12" Margin="0,12,0,0" IsVisible="{Binding NeedsNotice}">
-            <Button Classes="link" FontSize="13" HorizontalAlignment="Left" Content="{Binding UseNoticeText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Copy}"
-                    IsVisible="{Binding UseNoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Command="{Binding UseNoticeCommand}" />
-            <!-- One above the other, so they fit the panel beside a table; on a wider page they keep to the left, like the text above them. -->
+            <!-- On a wide page they keep to the left, like the text above them. -->
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MaxWidth="720" />
               </Grid.ColumnDefinitions>
-              <StackPanel Spacing="12">
-                <StackPanel Spacing="6" IsVisible="{Binding IsNamed}">
-                  <TextBlock Classes="rowTitle" FontSize="13" Foreground="{StaticResource TextEmphasisBrush}"
-                             Text="{x:Static loc:Strings.Creator_LibraryName}" />
-                  <TextBox Text="{Binding LibraryName}" FontSize="14" PlaceholderText="{Binding FileName}"
-                           MaxLength="{x:Static pkg:ThirdPartyNotice.MaxTextLength}"
-                           AutomationProperties.Name="{x:Static loc:Strings.Creator_LibraryName}" />
-                </StackPanel>
-                <StackPanel Spacing="6">
-                  <TextBlock Classes="rowTitle" FontSize="13" Foreground="{StaticResource TextEmphasisBrush}"
-                             Text="{x:Static loc:Strings.Licenses_LicenseHead}" />
-                  <TextBox Text="{Binding License}" FontSize="14" AutomationProperties.Name="{x:Static loc:Strings.Licenses_LicenseHead}" />
-                </StackPanel>
-                <StackPanel Spacing="6">
-                  <TextBlock Classes="rowTitle" FontSize="13" Foreground="{StaticResource TextEmphasisBrush}"
-                             Text="{x:Static loc:Strings.GamePage_LicenseSource}" />
-                  <TextBox Text="{Binding Source}" FontSize="14" PlaceholderText="{x:Static loc:Strings.Creator_ToolSourcePlaceholder}"
-                           AutomationProperties.Name="{x:Static loc:Strings.GamePage_LicenseSource}" />
-                </StackPanel>
-              </StackPanel>
+              <creator:NoticeFields />
             </Grid>
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolHint}" IsVisible="{Binding IsTool}" />
             <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ToolPresetHint}" IsVisible="{Binding IsPreset}" />

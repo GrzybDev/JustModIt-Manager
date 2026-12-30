@@ -100,8 +100,7 @@ public sealed partial class ReviewViewModel
     private void RemoveStep(StepRow row)
     {
         var (part, index, step) = (_session.Part.Name, row.Index, _session.Part.Steps[row.Index]);
-        Reopen(index, null);
-        _session.ChangePart(shown => shown with { Steps = new(shown.Steps.Items.RemoveAt(index)) });
+        Arrange([.. Places().Where(place => place != index)]);
         _waysBack.Add(new ToastViewModel(ToastTone.Info, Icons.Trash, Text.Format(Strings.Creator_StepRemoved, ("number", row.Number)), null)
         {
             ActionText = Strings.Creator_UndoAccept,
@@ -122,7 +121,9 @@ public sealed partial class ReviewViewModel
     {
         if (_session.Part.Name == name)
         {
-            Reopen(null, index);
+            List<int?> places = [.. Places()];
+            places.Insert(Math.Min(index, places.Count), null);
+            Follow(places);
         }
 
         _session.Change(project => project with
@@ -166,15 +167,13 @@ public sealed partial class ReviewViewModel
     /// <param name="to">Its new place.</param>
     internal void MoveStep(int from, int to)
     {
-        var steps = _session.Part.Steps.Items;
-        if (from == to || from < 0 || to < 0 || from >= steps.Length || to >= steps.Length)
+        var places = Places();
+        if (from != to && places.Contains(from) && places.Contains(to))
         {
-            return;
+            places.RemoveAt(from);
+            places.Insert(to, from);
+            Arrange(places);
         }
-
-        var step = steps[from];
-        Reopen(from, to);
-        _session.ChangePart(part => part with { Steps = new(steps.RemoveAt(from).Insert(to, step)) });
     }
 
     private static string StepKey(int index) => "step:" + index.ToString(Text.Culture);
@@ -184,27 +183,28 @@ public sealed partial class ReviewViewModel
 
     private IEnumerable<PackagePlan> PartPlans() => PartCells().Select(_session.ReviewOf).OfType<CreatorReview>().Select(review => review.Plan);
 
-    // A row is kept by its place, so the fields open in a row follow the step that moves, goes or comes back.
-    private void Reopen(int? from, int? to)
+    private List<int> Places() => [.. Enumerable.Range(0, _session.Part.Steps.Count)];
+
+    // Keeps the steps at these places of the list, in this order.
+    private void Arrange(List<int> places)
     {
-        List<bool> open = [.. Enumerable.Range(0, _session.Part.Steps.Count).Select(i => _stepRows.GetValueOrDefault(StepKey(i))?.IsEditing == true)];
-        var moved = false;
-        if (from is { } taken)
-        {
-            moved = open[taken];
-            open.RemoveAt(taken);
-        }
+        Follow([.. places]);
+        _session.ChangePart(part => part with { Steps = [.. places.Select(place => part.Steps[place])] });
+    }
 
-        if (to is { } place)
-        {
-            open.Insert(Math.Min(place, open.Count), moved);
-        }
-
+    // A row is kept by its place, so the fields open in a row, and the page of a custom step, follow the step that moves, goes or
+    // comes back: the steps of the new list by their places in the old one, null for one that was not there.
+    private void Follow(List<int?> places)
+    {
+        List<bool> open = [.. places.Select(place => place is { } old && _stepRows.GetValueOrDefault(StepKey(old))?.IsEditing == true)];
         for (var i = 0; i < open.Count; i++)
         {
             _stepRows.TryAdd(StepKey(i), new StepRow(StepKey(i)));
             _stepRows[StepKey(i)].IsEditing = open[i];
         }
+
+        _page.StepPage?.Follow(places);
+        _page.Build.Follow(places);
     }
 
     private void ShowSteps(PackagePlan plan, ProjectPart part)
@@ -286,8 +286,9 @@ public sealed partial class ReviewViewModel
         row.IsFirstFaulty = Names(blocking, first, authorFile);
         row.IsSecondFaulty = row.HasSecond && Names(blocking, second, authorFile: false);
         row.HasProblem = blocking.Count > 0;
-        row.IsEditing |= row.HasProblem;
+        row.IsEditing = kind != OperationKind.Custom && (row.IsEditing || row.HasProblem);
         row.Edited = Edit;
+        row.Open = kind == OperationKind.Custom ? () => _page.OpenStep(row.Index) : null;
     }
 
     // Pills of a project's versions, kept while its versions stay, so the one just pressed keeps the keyboard's focus.

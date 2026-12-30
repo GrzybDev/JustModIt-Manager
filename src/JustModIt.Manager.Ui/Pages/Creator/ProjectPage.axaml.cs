@@ -28,6 +28,7 @@ public sealed partial class ProjectPage : UserControl
 
     private ProjectPageViewModel? _page;
     private CreatorSession? _session;
+    private (Vector Offset, CustomStepViewModel Opened, NavigationMethod How)? _steps;
     private (string Opposite, object? Parameter, HashSet<string?> About, int Place, NavigationMethod How)? _pressed;
 
     /// <summary>Creates the view.</summary>
@@ -86,6 +87,43 @@ public sealed partial class ProjectPage : UserControl
         {
             (page.IsPanelOpen ? ClosePanel : CellButton(page.Cell))?.Focus(NavigationMethod.Tab);
         }
+
+        if (e.PropertyName == nameof(ProjectPageViewModel.StepPage) && _page is { } changed)
+        {
+            TurnTo(changed.StepPage);
+        }
+    }
+
+    // A custom step's page starts at its top with the focus, and the steps come back as they were left, with the focus on the step.
+    private void TurnTo(CustomStepViewModel? step)
+    {
+        if (step is not null)
+        {
+            var isKeyboard = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Control { Classes: var classes } && classes.Contains(":focus-visible");
+            _steps = (_steps?.Offset ?? TabScroll.Offset, step, isKeyboard ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_page?.StepPage != step)
+            {
+                return;
+            }
+
+            TabScroll.Offset = step is null && _steps is { } left ? left.Offset : default;
+            if (step is not null)
+            {
+                this.GetVisualDescendants().OfType<CustomStepView>().FirstOrDefault()?.Focus();
+            }
+            else if (_steps is { } back)
+            {
+                // A step that was removed leaves its place to the next one, else to the last.
+                var place = Math.Min(back.Opened.Index, (_page?.Session?.Part.Steps.Count ?? 0) - 1);
+                this.GetVisualDescendants().OfType<Button>()
+                    .FirstOrDefault(button => button.Classes.Contains("editStep") && button.DataContext is StepRow row && row.Index == place)?.Focus(back.How);
+                _steps = null;
+            }
+        }, DispatcherPriority.Loaded);
     }
 
     // A long run scrolls its list, which keeps the package being built in sight.

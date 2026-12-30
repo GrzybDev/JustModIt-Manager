@@ -131,10 +131,10 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
-  <Style Selector="TextBox.faulty">
+  <Style Selector="TextBox.faulty, creator|NoticeFields.inRow TextBox:empty.needed">
     <Setter Property="BorderBrush" Value="#B3F87171" />
   </Style>
-  <Style Selector="TextBox.faulty:pointerover /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.faulty:pointerover /template/ Border#PART_BorderElement, creator|NoticeFields.inRow TextBox:empty.needed:pointerover /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="#B3F87171" />
   </Style>
   <Style Selector="Border.editPanel">

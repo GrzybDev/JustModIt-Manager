@@ -23,11 +23,15 @@
       </StackPanel>
     </DataTemplate>
 
-    <!-- What a custom step's modules wrote, unfolded under its link. -->
+    <!-- What a custom step's modules wrote, unfolded under its link, and the way to the step where the page does not show it. -->
     <DataTemplate x:Key="StepLog" x:DataType="creator:StepLogView">
       <StackPanel Spacing="8">
-        <Button Classes="link filesToggle" HorizontalAlignment="Left" Content="{Binding Title}" ui:ButtonAssist.Icon="{Binding ToggleIcon}"
-                AutomationProperties.Name="{Binding Title}" Command="{Binding ToggleCommand}" />
+        <WrapPanel ItemSpacing="16">
+          <Button Classes="link filesToggle" VerticalAlignment="Center" Content="{Binding Title}" ui:ButtonAssist.Icon="{Binding ToggleIcon}"
+                  AutomationProperties.Name="{Binding Title}" Command="{Binding ToggleCommand}" IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Button Classes="outline small" Content="{x:Static loc:Strings.Creator_ShowStep}" Command="{Binding ShowStep}"
+                  IsVisible="{Binding ShowStep, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </WrapPanel>
         <Border Classes="stepLog" IsVisible="{Binding IsShown}" theme:Motion.Enter="True">
           <ScrollViewer>
             <SelectableTextBlock Text="{Binding Text}" AutomationProperties.Name="{Binding Title}" />
@@ -66,7 +70,7 @@
                    Classes.dangerText="{Binding Tone, Converter={x:Static creator:ReviewRows.IsDanger}}"
                    Classes.warningText="{Binding Tone, Converter={x:Static creator:ReviewRows.IsWarning}}" />
         <Button Grid.Column="2" Classes="outline small accept" Content="{x:Static loc:Strings.Creator_Accept}" IsVisible="{Binding CanAcknowledge}"
-                Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).AcceptCommand}"
+                Command="{Binding $parent[creator:ProjectPage].((creator:ProjectPageViewModel)DataContext).Review.AcceptCommand}"
                 CommandParameter="{Binding AcknowledgementKey}" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" IsVisible="{Binding IsAccepted}">
           <Border Classes="kind success" VerticalAlignment="Center">
@@ -76,7 +80,7 @@
             </StackPanel>
           </Border>
           <Button Classes="outline small undoAccept" Content="{x:Static loc:Strings.Creator_UndoAccept}"
-                  Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).UndoAcceptCommand}"
+                  Command="{Binding $parent[creator:ProjectPage].((creator:ProjectPageViewModel)DataContext).Review.UndoAcceptCommand}"
                   CommandParameter="{Binding AcknowledgementKey}" />
         </StackPanel>
       </Grid>

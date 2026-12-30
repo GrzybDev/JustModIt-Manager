@@ -11,7 +11,7 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 // What the projects' custom steps run with: the app's own modules, which the agent keeps, and what makes the files.
 public sealed partial class CreatorPageViewModel
 {
-    /// <summary>Makes the files of custom steps.</summary>
+    /// <summary>Makes the files of custom steps for their pages and for builds.</summary>
     internal StepMaker Maker { get; }
 
     /// <summary>Asks the agent for one of the app's own modules, which it downloads when it is not on this computer.</summary>

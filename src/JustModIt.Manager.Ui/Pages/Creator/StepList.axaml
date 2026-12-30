@@ -45,14 +45,14 @@
                   <Border Grid.Column="4" Classes="kind" Classes.limited="{Binding IsLimited}" VerticalAlignment="Center" IsVisible="{Binding HasVersions}">
                     <TextBlock Text="{Binding VersionsText}" />
                   </Border>
-                  <Button Grid.Column="5" Classes="icon" Classes.expanded="{Binding IsEditing}" VerticalAlignment="Center" ToolTip.Tip="{Binding EditName}"
+                  <Button Grid.Column="5" Classes="icon editStep" Classes.expanded="{Binding IsEditing}" VerticalAlignment="Center" ToolTip.Tip="{Binding EditName}"
                           AutomationProperties.Name="{Binding EditName}" Command="{Binding ToggleEditCommand}">
                     <ui:Icon Data="{x:Static theme:Icons.Pencil}" Width="16" Height="16" />
                   </Button>
                 </Grid>
                 <!-- The step's fields, opened by the pencil or by a problem, with the versions it runs on and its order. -->
                 <StackPanel Margin="206,0,0,0" Spacing="12" IsVisible="{Binding IsEditing}" theme:Motion.Enter="True">
-                  <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10" IsVisible="{Binding HasPaths}">
+                  <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
                     <StackPanel Spacing="4" Grid.ColumnSpan="{Binding HasSecond, Converter={x:Static creator:ReviewRows.SpanWhenAlone}}">
                       <TextBlock Classes="rowTitle" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Text="{Binding FirstLabel}" />
                       <TextBox Text="{Binding First}" FontSize="14" AutomationProperties.Name="{Binding FirstLabel}"

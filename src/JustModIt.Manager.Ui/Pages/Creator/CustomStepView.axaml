@@ -1,0 +1,82 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:ui="using:JustModIt.Manager.Ui.Controls"
+             xmlns:theme="using:JustModIt.Manager.Ui.Theme"
+             xmlns:loc="using:JustModIt.Manager.Localization"
+             xmlns:pkg="using:JustModIt.Manager.Core.Packages"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.CustomStepView"
+             x:DataType="creator:CustomStepViewModel"
+             ClipToBounds="False" Focusable="True" FocusAdorner="{x:Null}" AutomationProperties.Name="{Binding Crumb}">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="creator:ModuleStepViewModel">
+      <creator:ModuleStepView />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <StackPanel Spacing="16" theme:Motion.Enter="True">
+    <!-- The step's name, which players read, what it runs, its place among the steps and the versions it runs on. -->
+    <StackPanel Spacing="10">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="2">
+          <TextBox x:Name="StepName" Classes="stepName" Text="{Binding Title}" PlaceholderText="{x:Static loc:Strings.Creator_StepName}"
+                   MaxLength="{x:Static pkg:CustomOperation.MaxTitleLength}" ToolTip.Tip="{x:Static loc:Strings.Creator_StepNameHint}"
+                   AutomationProperties.Name="{x:Static loc:Strings.Creator_StepName}" AutomationProperties.HelpText="{x:Static loc:Strings.Creator_StepNameHint}">
+            <TextBox.InnerRightContent>
+              <ui:Icon Data="{x:Static theme:Icons.Pencil}" Width="16" Height="16" Margin="4,0,10,0" Foreground="{StaticResource TextSecondaryBrush}" />
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <TextBlock Classes="caption" Text="{Binding About}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top" DataContext="{Binding Row}" x:DataType="creator:StepRow">
+          <Button Classes="icon" ToolTip.Tip="{Binding MoveUpName}" IsEnabled="{Binding CanMoveUp}" CommandParameter="{Binding}"
+                  Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).Page.Review.MoveUpCommand}">
+            <ui:Icon Data="{x:Static theme:Icons.ArrowUp}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="icon" ToolTip.Tip="{Binding MoveDownName}" IsEnabled="{Binding CanMoveDown}" CommandParameter="{Binding}"
+                  Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).Page.Review.MoveDownCommand}">
+            <ui:Icon Data="{x:Static theme:Icons.ArrowDown}" Width="16" Height="16" />
+          </Button>
+          <Button x:Name="RemoveStep" Classes="quiet small" Content="{Binding RemoveName}" CommandParameter="{Binding}"
+                  Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).Page.Review.RemoveStepCommand}" />
+        </StackPanel>
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Row.Versions, FallbackValue={x:Null}}" ItemsPanel="{StaticResource WrapItems8}" IsVisible="{Binding Row.HasVersions, FallbackValue=False}"
+                    AutomationProperties.Name="{Binding Row.VersionsName, FallbackValue=''}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="creator:StepVersion">
+            <ToggleButton Theme="{StaticResource OptionPill}" Content="{Binding Store}" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanTurn}"
+                          AutomationProperties.Name="{Binding Store}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ItemsControl ItemsSource="{Binding Problems}" ItemTemplate="{StaticResource FindingTemplate}" IsVisible="{Binding !!Problems.Count}" />
+    </StackPanel>
+
+    <ContentControl Content="{Binding}" />
+
+    <!-- The step's results: the arrows choose the one the page speaks of. -->
+    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding ShowsItems}">
+      <ListBox x:Name="ItemList" Classes="stepItems" ItemsSource="{Binding Items}" SelectedItem="{Binding Chosen}" theme:Motion.Stagger="True">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem" x:DataType="creator:StepItemRow">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+          </Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="creator:StepItemRow">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <ui:Icon Data="{Binding Icon}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Classes.dangerText="{Binding HasProblem}" />
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Classes="rowTitle" Text="{Binding Name}" />
+                <TextBlock Classes="caption" Text="{Binding Detail}" />
+                <TextBlock Classes="rowText dangerText" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+              </StackPanel>
+              <ui:StatusLine Grid.Column="2" FontSize="13" LineHeight="20" Icon="{Binding State.Icon}" Tone="{Binding State.Tone}" Label="{Binding State.Label}" Detail="{Binding State.Detail}"
+                             StacksDetail="True" IsBusy="{Binding State.IsBusy}" MaxWidth="190" IsVisible="{Binding !HasProblem}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+  </StackPanel>
+</UserControl>

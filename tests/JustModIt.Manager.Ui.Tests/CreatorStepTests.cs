@@ -3,6 +3,7 @@ using System.IO.Compression;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Tests.TestSupport;
@@ -35,11 +36,20 @@ public sealed class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_package_is_built_with_the_file_that_a_custom_step_makes_and_a_change_of_its_files_makes_it_anew()
+    public async Task An_author_names_a_step_with_the_licence_of_its_module_and_builds_a_package_with_the_file_it_makes()
     {
         using var ui = await _work.OpenAsync(steps: _runner);
-        var page = await StepsAsync(ui, Baker(Atlas));
-        page.Session!.Change(project => project.WithLibraryNotice(new LibraryNotice(Module, "MIT", "https://example.org/font-baker", "Font Baker")));
+        var page = await StepsAsync(ui, Baker(Atlas) with { Title = "" });
+        var step = await OpenAsync(ui, 0);
+        step.Title = "Czcionka z polskimi znakami ";
+        ((ModuleStepViewModel)step).Notice.License = "MIT";
+        ((ModuleStepViewModel)step).Notice.Source = "https://example.org/font-baker";
+        await UiHarness.WaitUntilAsync(() => !page.HasBlockedText);
+        ui.Unnamed().Should().BeEmpty();
+        await ui.RenderBothAsync("k3-licence");
+
+        ui.Press(Key.Escape);
+        await UiHarness.WaitUntilAsync(() => page.StepPage is null && page.CanBuild == page.Session!.Project.Metadata.Version.Length > 0);
         var row = page.Review.Steps.Single();
         (row.Summary, row.Detail, row.MadeText).Should().Be(("Czcionka z polskimi znakami", "font-baker.wasm · 1 wynik", "jeszcze nie przetworzono"));
         await page.ReleaseAsAsync("1.0");
@@ -63,7 +73,40 @@ public sealed class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_build_that_stops_at_a_step_shows_the_log_and_goes_on_from_the_files_made_so_far()
+    public async Task Every_way_back_leads_from_a_step_s_page_to_the_steps_and_a_step_taken_off_comes_back()
+    {
+        using var ui = await _work.OpenAsync(steps: _runner);
+        var page = await StepsAsync(ui, new DeleteFileStep("data/config.xml"), Baker(Atlas, Titles));
+        var baker = page.Session!.Part.Steps[1];
+        foreach (var goBack in new Action[]
+        {
+            () => ui.Press(Key.Escape), () => ui.Shell.Navigator.GoBackCommand.Execute(null), () => ui.Click(ui.Button(Strings.Creator_PartBase)),
+        })
+        {
+            var opened = await OpenAsync(ui, 1);
+            opened.Crumb.Should().Be("krok 2");
+            goBack();
+            await UiHarness.WaitUntilAsync(() => page.StepPage is null && ui.Find<Button>().Any(button => button.IsFocused && button.DataContext == page.Review.Steps[1]));
+            page.ShowsOperations.Should().BeTrue("the way back leads one step");
+        }
+
+        var step = await OpenAsync(ui, 1);
+        ui.Click(ui.Button(step.Row!.MoveUpName));
+        await UiHarness.WaitUntilAsync(() => step.Crumb == "krok 1");
+        ui.Click(ui.Find<ListBox>("ItemList"));
+        ui.Press(Key.Down);
+        step.Chosen!.Index.Should().Be(1);
+        page.Session.Part.Steps.Should().Equal(baker, new DeleteFileStep("data/config.xml"));
+
+        ui.Click(ui.Button(step.Row!.RemoveName));
+        await UiHarness.WaitUntilAsync(() => page.StepPage is null && page.Review.Steps.Count == 1);
+        ui.Click(ui.Button(Strings.Creator_UndoAccept));
+        await UiHarness.WaitUntilAsync(() => page.Review.Steps.Count == 2);
+        page.Session.Part.Steps.Should().Equal(baker, new DeleteFileStep("data/config.xml"));
+    }
+
+    [AvaloniaFact]
+    public async Task A_build_that_stops_at_a_step_shows_the_log_and_leads_to_the_set_that_failed()
     {
         using var ui = await _work.OpenAsync(steps: _runner);
         var page = await StepsAsync(ui, Baker("data/config.xml") with { Title = "Another step" }, Baker(Atlas, Titles));
@@ -85,12 +128,14 @@ public sealed class CreatorStepTests : IDisposable
         (ui.Window.Width, ui.Window.Height) = (1280, 800);
         page.Review.RemoveStepCommand.Execute(page.Review.Steps[0]);
         await UiHarness.WaitUntilAsync(() => page.Review.Steps.Count == 1);
+        ui.Click(ui.Button(Strings.Creator_ShowStep));
+        await UiHarness.WaitUntilAsync(() => page.StepPage is { Crumb: "krok 1", Chosen.Index: 1 });
 
         var hold = Hold();
         ui.Click(ui.Find<Button>("BuildButton"));
         await UiHarness.WaitUntilAsync(() => page.Build.Stage == "Przygotowywanie plików · ui_atlas.dat · Plik 1 z 2");
         page.Build.TimeLeft.Should().StartWith("0%");
-        ui.Find<StepList>().Single(list => list.IsEffectivelyVisible).IsEffectivelyEnabled.Should().BeFalse("the project stands still under its build");
+        ui.Find<CustomStepView>().Single().IsEffectivelyEnabled.Should().BeFalse("the project stands still under its build");
         await ui.RenderBothAsync("k1-building");
         ui.Click(ui.Button(Strings.Creator_Stop));
         await UiHarness.WaitUntilAsync(() => page.Build.HasProblem);
@@ -115,6 +160,9 @@ public sealed class CreatorStepTests : IDisposable
         page.Review.Steps.Select(row => (row.Summary, row.VersionsText, row.MadeText)).Should().Equal(("Czcionka z polskimi znakami", "Wszystkie wersje", ""),
             ("Własny moduł", "Tylko Steam", "jeszcze nie przetworzono"));
         await ui.RenderBothAsync("k1-problems", () => ui.Find<StepList>().Single(list => list.IsEffectivelyVisible).BringIntoView());
+        var step = await OpenAsync(ui, 1);
+        step.Row!.Versions.Select(version => version.IsOn).Should().Equal(true, false);
+        await ui.RenderBothAsync("k3-versions");
     }
 
     public void Dispose() => _work.Dispose();
@@ -142,6 +190,17 @@ public sealed class CreatorStepTests : IDisposable
             return null;
         };
         return hold;
+    }
+
+    // The page of a custom step, opened by its row's pencil.
+    private static async Task<CustomStepViewModel> OpenAsync(UiHarness ui, int index)
+    {
+        await UiHarness.WaitUntilAsync(() => ui.Find<StepList>().Any(list => list.IsEffectivelyVisible));
+        ui.Find<ItemsControl>("StepRows").ScrollIntoView(index);
+        UiHarness.Settle();
+        ui.Click(ui.Button(ui.Page().Review.Steps[index].EditName));
+        await UiHarness.WaitUntilAsync(() => ui.Page().StepPage?.Row is not null && ui.Find<CustomStepView>().Any());
+        return ui.Page().StepPage!;
     }
 
     // The base in advanced mode with its steps in sight; every new file is a copy step, unless the test gives other steps.

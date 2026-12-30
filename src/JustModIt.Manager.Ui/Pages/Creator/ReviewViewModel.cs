@@ -144,8 +144,10 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
         IdenticalCount = Text.Format(Strings.Creator_IdenticalLeftOut, ("count", IdenticalFiles.Count));
     }
 
-    // A finding as a line beside what it is about, which may be a custom step.
-    private static FindingLine Line(PlanFinding finding, bool isStep = false) =>
+    /// <summary>A finding as a line beside what it is about.</summary>
+    /// <param name="finding">The finding.</param>
+    /// <param name="isStep">It is about a custom step.</param>
+    internal static FindingLine Line(PlanFinding finding, bool isStep = false) =>
         new(CreatorWording.Finding(finding, isStep), finding.Severity == FindingSeverity.Error ? Tone.Danger : finding.IsAcknowledged ? Tone.Success : Tone.Warning,
             finding.AcknowledgementKey, finding.IsAcknowledged);
 

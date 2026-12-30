@@ -1,0 +1,186 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using JustModIt.Manager.Core.CustomSteps;
+using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Planning;
+using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Localization;
+using JustModIt.Manager.Ui.Controls;
+using JustModIt.Manager.Ui.Pages.Library;
+using JustModIt.Manager.Ui.Theme;
+
+namespace JustModIt.Manager.Ui.Pages.Creator;
+
+/// <summary>
+/// The page of a custom step, in place of the part's steps: its name, versions and order, and its results. What the results are is each
+/// page's own.
+/// </summary>
+public abstract partial class CustomStepViewModel : ObservableObject
+{
+    // Rough bounds of players' computers: a fast one of twelve threads and a handheld of four.
+    private static readonly (int Threads, double Slowness) FastComputer = (12, 1.3);
+    private static readonly (int Threads, double Slowness) SlowComputer = (4, 2.7);
+
+    private readonly string _part;
+    private int _chosen;
+    private ILookup<int, PlannedOperation> _operations = Enumerable.Empty<PlannedOperation>().ToLookup(_ => 0);
+
+    /// <summary>Opens the page of a step.</summary>
+    /// <param name="page">The project's page.</param>
+    /// <param name="index">The step's place in the part shown.</param>
+    /// <param name="item">The place in the step of the result to show.</param>
+    protected CustomStepViewModel(ProjectPageViewModel page, int index, int item)
+    {
+        (Page, Session, Index, _part, _chosen) = (page, page.Session!, index, page.Session!.Part.Name, item);
+        Title = Step.Title;
+    }
+
+    public ProjectPageViewModel Page { get; }
+
+    protected CreatorSession Session { get; }
+
+    /// <summary>The step's place among the part's steps, which follows the step.</summary>
+    public int Index { get; private set; }
+
+    protected CustomStep Step => (CustomStep)Session.Part.Steps[Index];
+
+    /// <summary>The step's row in the list of steps, which holds its number, versions and order.</summary>
+    [ObservableProperty]
+    public partial StepRow? Row { get; private set; }
+
+    /// <summary>The step's place, as the breadcrumb names it.</summary>
+    [ObservableProperty]
+    public partial string Crumb { get; private set; } = "";
+
+    /// <summary>What players read while the step's files are made.</summary>
+    [ObservableProperty]
+    public partial string Title { get; set; } = "";
+
+    /// <summary>What the step runs, how long that takes players and what the package carries for it.</summary>
+    [ObservableProperty]
+    public partial string About { get; private set; } = "";
+
+    /// <summary>What is wrong with the chosen result, such as a file the game lacks.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<FindingLine> Problems { get; private set; } = [];
+
+    public ObservableCollection<StepItemRow> Items { get; } = [];
+
+    /// <summary>The result whose problems the page shows.</summary>
+    [ObservableProperty]
+    public partial StepItemRow? Chosen { get; set; }
+
+    /// <summary>The page lists the step's results; one set of files needs no list.</summary>
+    public abstract bool ShowsItems { get; }
+
+    /// <summary>What the page says of the step's modules under its name.</summary>
+    protected abstract string ModuleText { get; }
+
+    /// <summary>Tells a result's row what it is.</summary>
+    /// <param name="row">The row.</param>
+    /// <param name="item">The result as the author set it up.</param>
+    protected abstract void Describe(StepItemRow row, StepItem item);
+
+    /// <summary>Shows the step as the project, its plans and its record are now; a step that is gone closes the page.</summary>
+    internal virtual void Show()
+    {
+        if (Session.Part.Name != _part || Session.Part.Steps.ElementAtOrDefault(Index) is not CustomStep step)
+        {
+            Page.CloseStep();
+            return;
+        }
+
+        var plans = Page.Review.PlansOf(Index);
+        _operations = plans.SelectMany(plan => plan.Operations).Where(operation => operation.StepIndex == Index && operation.Item is not null).ToLookup(operation => operation.Item!.Index);
+        // The chosen version's plan speaks, or the first one's that runs the step.
+        var findings = (plans.Count == 0 ? [] : plans[0].Findings.Where(finding => finding.StepIndex == Index && finding.Kind != FindingKind.StepModule))
+            .ToLookup(finding => plans[0].Operations[finding.OperationIndex!.Value].Item?.Index ?? -1);
+        (Row, Crumb) = (Page.Review.RowOf(Index), Text.Format(Strings.Creator_StepNumber, ("number", Index + 1)));
+        // Not while the author types a space at its end.
+        if (Title.Trim() != step.Title)
+        {
+            Title = step.Title;
+        }
+
+        ShowItems(step, findings);
+        _chosen = Math.Min(_chosen, Items.Count - 1);
+        Chosen = Items[_chosen];
+        About = GameWording.Join([ModuleText, TimeOf(step)]);
+        Problems = [.. findings[_chosen].Select(finding => ReviewViewModel.Line(finding, isStep: true)).Distinct()];
+        OnPropertyChanged(nameof(ShowsItems));
+    }
+
+    /// <summary>Follows the step to its new place among the steps; a step that went closes the page, which keeps the place it was at.</summary>
+    /// <param name="places">The steps of the new list by their places in the old one, null for one that was not there.</param>
+    internal void Follow(List<int?> places)
+    {
+        if (places.IndexOf(Index) is >= 0 and var place)
+        {
+            Index = place;
+        }
+        else
+        {
+            Page.CloseStep();
+        }
+    }
+
+    partial void OnTitleChanged(string value)
+    {
+        if (value.Trim() != Step.Title)
+        {
+            Page.Review.ChangeCustom(Index, Step with { Title = value.Trim() });
+        }
+    }
+
+    partial void OnChosenChanged(StepItemRow? value)
+    {
+        // The list clears its choice while its rows change.
+        if (value is not null && value.Index != _chosen)
+        {
+            _chosen = value.Index;
+            Show();
+        }
+    }
+
+    private void ShowItems(CustomStep step, ILookup<int, PlanFinding> findings)
+    {
+        while (Items.Count > step.Items.Count)
+        {
+            Items.RemoveAt(Items.Count - 1);
+        }
+
+        while (Items.Count < step.Items.Count)
+        {
+            Items.Add(new StepItemRow(Items.Count));
+        }
+
+        foreach (var row in Items)
+        {
+            Describe(row, step.Items[row.Index]);
+            row.State = StateOf(row.Index);
+            row.Problem = findings[row.Index].FirstOrDefault(finding => finding.BlocksBuild) is { } finding ? CreatorWording.Finding(finding, isStep: true) : "";
+        }
+    }
+
+    private LineContent StateOf(int index) => _operations[index].Select(Page.MadeOf).FirstOrDefault() is { } made
+        ? new LineContent(Icons.Check, Tone.Success, Formats.FileSize(made.Outputs.Values.Sum(output => output.Size)))
+        : new LineContent(Icons.Hourglass, Tone.Neutral, Text.Format(Strings.Creator_FilmState, ("state", "NotMade")));
+
+    // How long players wait, told once every file was made here.
+    private string TimeOf(CustomStep step)
+    {
+        List<StepRecord?> made = [.. step.Items.Select((_, index) => _operations[index].Select(Page.MadeOf).FirstOrDefault())];
+        if (made.Contains(null))
+        {
+            return "";
+        }
+
+        var cost = StepCost.Total([.. made.Zip(step.Items, (row, item) => StepCost.Of(row!.Measured.CpuSeconds, item.Runs.Select(run => run.ToModuleRun(run.Module))))]);
+        var (from, to) = (StepTime.Estimate(cost, FastComputer.Threads, FastComputer.Slowness).TotalMinutes, StepTime.Estimate(cost, SlowComputer.Threads, SlowComputer.Slowness).TotalMinutes);
+        var least = Math.Max(1, Whole(from));
+        return Text.Format(Strings.Creator_StepTime, ("kind", to < 1.0 / 6 ? "seconds" : "minutes"), ("from", least), ("to", Math.Max(least + 1, Whole(to))));
+
+        // From ten minutes on only fives, since nobody can tell it closer.
+        static int Whole(double minutes) => minutes < 10 ? (int)Math.Round(minutes) : (int)(5 * Math.Round(minutes / 5));
+    }
+}

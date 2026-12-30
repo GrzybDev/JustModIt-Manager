@@ -97,7 +97,7 @@ public sealed partial class ProjectPageViewModel : PageViewModel
     public TestInstallViewModel Test { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TabContent), nameof(IsPartView))]
+    [NotifyPropertyChangedFor(nameof(TabContent), nameof(IsPartView), nameof(IsStepView), nameof(IsPartListed), nameof(ShowsTabs))]
     public partial ProjectTab Tab { get; set; }
 
     /// <summary>
@@ -117,7 +117,7 @@ public sealed partial class ProjectPageViewModel : PageViewModel
 
     /// <summary>The release tab shows the part's operations or steps in place of its card.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPartView), nameof(ShowsCard), nameof(ShowsTable))]
+    [NotifyPropertyChangedFor(nameof(IsPartView), nameof(IsStepView), nameof(IsPartListed), nameof(ShowsTabs), nameof(ShowsCard), nameof(ShowsTable))]
     public partial bool ShowsOperations { get; private set; }
 
     /// <summary>The page shows the part's operations, which the breadcrumb names.</summary>
@@ -159,6 +159,7 @@ public sealed partial class ProjectPageViewModel : PageViewModel
 
     /// <summary>The project names a version of the game; one imported without a game takes it first.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsTabs))]
     public partial bool HasVersion { get; private set; }
 
     /// <summary>The project's record of its builds; null when it has none.</summary>
@@ -183,6 +184,12 @@ public sealed partial class ProjectPageViewModel : PageViewModel
 
     public override bool GoBackWithin()
     {
+        if (IsStepView)
+        {
+            CloseStep();
+            return true;
+        }
+
         if (IsPartView)
         {
             ShowsOperations = false;
@@ -311,7 +318,11 @@ public sealed partial class ProjectPageViewModel : PageViewModel
     private void ShowOperations() => (ShowsOperations, IsPanelOpen) = (true, IsPanelOpen && !IsOverlay);
 
     [RelayCommand]
-    private void ShowRelease() => GoBackWithin();
+    private void ShowRelease()
+    {
+        CloseStep();
+        GoBackWithin();
+    }
 
     // A project keeps only what a comparison cannot tell, so an opened project takes its games as the stores report them now,
     // and its cells compare the folders again. Only a whole look of the stores tells a game is gone.

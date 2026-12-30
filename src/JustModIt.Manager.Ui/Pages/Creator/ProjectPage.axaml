@@ -15,8 +15,9 @@
     <!-- The head and the tabs, the tab in its own scroll, and the bar pinned under it, so the build is always in sight. -->
     <Grid RowDefinitions="Auto,*,Auto" MaxWidth="{StaticResource PageMaxWidth}" Margin="40,28,40,20" RowSpacing="16">
       <StackPanel Spacing="12">
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-          <Border Classes="cover" Width="44" Height="58" CornerRadius="6" VerticalAlignment="Center">
+        <!-- A custom step's page has a heading of its own, so only the way back stands above it. -->
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Classes="cover" Width="44" Height="58" Margin="0,0,14,0" CornerRadius="6" VerticalAlignment="Center" IsVisible="{Binding !IsStepView}">
             <Panel>
               <ui:Icon Data="{x:Static theme:Icons.Gamepad}" Width="16" Height="16" Foreground="{StaticResource TextMutedBrush}" />
               <ui:RemoteImage Source="{Binding Game.Cover, FallbackValue={x:Null}}" />
@@ -32,16 +33,20 @@
                       Command="{Binding ShowReleaseCommand}" IsVisible="{Binding IsPartView}" />
               <ui:Icon Data="{x:Static theme:Icons.ChevronRight}" Width="14" Height="14" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
                        IsVisible="{Binding IsPartView}" />
-              <TextBlock Classes="pathLine" Text="{Binding PartName}" VerticalAlignment="Center" IsVisible="{Binding IsPartView}" />
+              <TextBlock Classes="pathLine" Text="{Binding PartName}" VerticalAlignment="Center" IsVisible="{Binding IsPartListed}" />
+              <Button Classes="link" FontSize="13" Content="{Binding PartName}" VerticalAlignment="Center" Command="{Binding CloseStepCommand}" IsVisible="{Binding IsStepView}" />
+              <ui:Icon Data="{x:Static theme:Icons.ChevronRight}" Width="14" Height="14" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center"
+                       IsVisible="{Binding IsStepView}" />
+              <TextBlock Classes="pathLine" Text="{Binding StepPage.Crumb, FallbackValue=''}" VerticalAlignment="Center" IsVisible="{Binding IsStepView}" />
             </WrapPanel>
-            <TextBlock Classes="pageTitle" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis" />
-            <TextBlock Classes="pathLine" Text="{Binding VersionLine}" ToolTip.Tip="{x:Static loc:Strings.Creator_BuildChecked}" />
+            <TextBlock Classes="pageTitle" Text="{Binding ProjectName}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsStepView}" />
+            <TextBlock Classes="pathLine" Text="{Binding VersionLine}" ToolTip.Tip="{x:Static loc:Strings.Creator_BuildChecked}" IsVisible="{Binding !IsStepView}" />
           </StackPanel>
         </Grid>
 
         <!-- The project's views, on a row of their own, since beside the title they would not fit the smallest window. A tab tells how
              many files the software changes and how many of them have a problem. -->
-        <Border Classes="tabs" HorizontalAlignment="Left" IsVisible="{Binding HasVersion}">
+        <Border Classes="tabs" HorizontalAlignment="Left" IsVisible="{Binding ShowsTabs}">
           <StackPanel Orientation="Horizontal" Spacing="4" AutomationProperties.Name="{x:Static loc:Strings.Creator_ProjectViews}">
             <RadioButton x:Name="ReleaseTab" Theme="{StaticResource SortPill}" GroupName="projectTab" Content="{x:Static loc:Strings.Creator_TabRelease}"
                          IsChecked="{Binding Tab, Converter={x:Static ui:ChoiceConverter.Instance}, ConverterParameter={x:Static creator:ProjectTab.Release}}" />
@@ -71,7 +76,7 @@
       </StackPanel>
 
       <!-- While a build runs the project stands still, so its stamps and packages are the project's as the run read it. -->
-      <ScrollViewer Grid.Row="1" Margin="-4,0,-16,0" Padding="4,0,16,0">
+      <ScrollViewer x:Name="TabScroll" Grid.Row="1" Margin="-4,0,-16,0" Padding="4,0,16,0">
         <Panel>
           <!-- A project imported without a game has nothing to compare yet. -->
           <Border x:Name="NoVersion" Classes="creatorCard" Padding="28" Margin="0,4,0,16" VerticalAlignment="Top" IsVisible="{Binding !HasVersion}">

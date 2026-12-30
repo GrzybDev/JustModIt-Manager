@@ -44,8 +44,21 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
     [ObservableProperty]
     public partial bool IsEditing { get; set; }
 
+    /// <summary>Opens the page of a custom step, which has no fields here; null for the other steps.</summary>
+    public Action? Open { get; set; }
+
     [RelayCommand]
-    private void ToggleEdit() => IsEditing = !IsEditing;
+    private void ToggleEdit()
+    {
+        if (Open is { } open)
+        {
+            open();
+        }
+        else
+        {
+            IsEditing = !IsEditing;
+        }
+    }
 
     /// <summary>Whether a custom step's files are made; empty for the other steps and while a problem says more.</summary>
     [ObservableProperty]
@@ -86,7 +99,7 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KindText), nameof(KindIcon), nameof(KindTone), nameof(FirstLabel), nameof(SecondLabel), nameof(HasSecond),
-        nameof(HasPaths), nameof(PicksAuthorFile), nameof(Summary))]
+        nameof(PicksAuthorFile), nameof(Summary))]
     public partial OperationKind Kind { get; set; }
 
     public string KindText => CreatorWording.Kind(Kind).Text;
@@ -112,9 +125,6 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Summary))]
     public partial string Second { get; set; } = "";
-
-    /// <summary>The step's paths can be typed here; the files of a custom step are its results' own.</summary>
-    public bool HasPaths => Kind != OperationKind.Custom;
 
     public bool HasSecond => Kind is not (OperationKind.Delete or OperationKind.Custom);
 

@@ -308,6 +308,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
+  <!-- A field that cannot be edited now keeps its place and tells it by its words, like a button. -->
+  <Style Selector="TextBox:disabled /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{StaticResource FillSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
+  </Style>
   <!-- The search box: a magnifier before the text; its accessible name comes from the page. -->
   <Style Selector="TextBox.search">
     <Setter Property="Padding" Value="0,8,10,8" />

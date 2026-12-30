@@ -11,10 +11,24 @@ using JustModIt.Manager.Ui.Pages.Library;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
-// The rows of an advanced part's custom steps among the other steps.
+// The custom steps of an advanced part: what the pages change in them and their rows among the other steps.
 public sealed partial class ReviewViewModel
 {
     private const int FindingsShown = 3;
+
+    /// <summary>Puts a changed custom step into the part shown.</summary>
+    /// <param name="index">The place of the step it replaces.</param>
+    /// <param name="step">The step.</param>
+    internal void ChangeCustom(int index, CustomStep step) => _session.ChangePart(part => part with { Steps = new(part.Steps.Items.SetItem(index, step)) });
+
+    /// <summary>The plans of the part's versions that run a step, the chosen version's first.</summary>
+    /// <param name="step">The step's place.</param>
+    internal List<PackagePlan> PlansOf(int step) =>
+        [.. PartPlans().Where(plan => plan.Operations.Any(operation => operation.StepIndex == step && operation.Item is not null)).OrderByDescending(plan => ReferenceEquals(plan, _session.Review?.Plan))];
+
+    /// <summary>The step's row in the list of steps.</summary>
+    /// <param name="step">The step's place.</param>
+    internal StepRow? RowOf(int step) => _steps.ElementAtOrDefault(step);
 
     /// <summary>Tells again which custom steps have all their files made, once the plans or the project's record changed.</summary>
     internal void ShowMade()
@@ -27,9 +41,13 @@ public sealed partial class ReviewViewModel
             row.IsMade = tells && operations[row.Index].Any() && operations[row.Index].All(operation => _page.MadeOf(operation) is not null);
             row.MadeText = tells ? Text.Format(Strings.Creator_FilmState, ("state", row.IsMade ? "Ready" : "NotMade")) : "";
         }
+
+        _page.StepPage?.Show();
     }
 
-    private static string NameOf(int index) => Text.Format(Strings.Creator_SetName, ("number", index + 1));
+    /// <summary>How a list names one of a step's results.</summary>
+    /// <param name="index">Its place in the step.</param>
+    internal static string NameOf(int index) => Text.Format(Strings.Creator_SetName, ("number", index + 1));
 
     // The author's module that the step runs.
     private static string ModuleOf(CustomStep step) => step.Items.SelectMany(item => item.Runs).Select(run => run.Module).FirstOrDefault("");

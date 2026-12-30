@@ -3768,17 +3768,41 @@
   <data name="Creator_StepRemoved" xml:space="preserve">
     <value>Usunięto krok {number}</value>
   </data>
+  <data name="Creator_StepNumber" xml:space="preserve">
+    <value>krok {number}</value>
+  </data>
   <data name="Creator_MoreFindings" xml:space="preserve">
     <value>i jeszcze {count}</value>
   </data>
   <data name="Creator_ItemFinding" xml:space="preserve">
     <value>{item}: {finding}</value>
   </data>
+  <data name="Creator_ShowStep" xml:space="preserve">
+    <value>Pokaż krok</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Własny moduł</value>
   </data>
+  <data name="Creator_ModuleTitle" xml:space="preserve">
+    <value>Własny moduł · {file} · {size}</value>
+  </data>
   <data name="Creator_ModuleProblem" xml:space="preserve">
     <value>{problem, select, NotModule {{file} nie jest modułem WebAssembly.} Component {{file} jest komponentem WASI. Aplikacja uruchamia moduły skompilowane do wasm32-wasip1.} Library {{file} jest biblioteką bez funkcji startowej, więc nie ma czego uruchomić.} Threads {{file} wymaga wątków, których piaskownica nie ma.} TooLarge {{file} przekracza 32 MB, a większego modułu nie można użyć.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} Unreadable {Nie udało się odczytać pliku {file}, np. bo używa go inny program.} other {{file} wymaga funkcji {detail}, której piaskownica nie ma.}}</value>
+  </data>
+  <data name="Creator_Module" xml:space="preserve">
+    <value>Moduł</value>
+  </data>
+  <data name="Creator_ModuleNotice" xml:space="preserve">
+    <value>Strona przyjmuje moduł z licencją i adresem kodu źródłowego.</value>
+  </data>
+  <data name="Creator_StepName" xml:space="preserve">
+    <value>Nazwa kroku</value>
+  </data>
+  <data name="Creator_StepNameHint" xml:space="preserve">
+    <value>Gracz widzi ją podczas przygotowywania plików.</value>
+  </data>
+  <data name="Creator_StepTime" xml:space="preserve">
+    <value>{kind, select, seconds {U gracza kilka sekund} other {U gracza od ok. {from} do {to} min, zależnie od komputera}}</value>
   </data>
   <data name="Creator_ResultCount" xml:space="preserve">
     <value>{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}</value>

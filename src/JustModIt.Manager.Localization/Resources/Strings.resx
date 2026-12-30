@@ -3785,17 +3785,41 @@
   <data name="Creator_StepRemoved" xml:space="preserve">
     <value>Step {number} was removed</value>
   </data>
+  <data name="Creator_StepNumber" xml:space="preserve">
+    <value>step {number}</value>
+  </data>
   <data name="Creator_MoreFindings" xml:space="preserve">
     <value>and {count} more</value>
   </data>
   <data name="Creator_ItemFinding" xml:space="preserve">
     <value>{item}: {finding}</value>
   </data>
+  <data name="Creator_ShowStep" xml:space="preserve">
+    <value>Show the step</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Own module</value>
   </data>
+  <data name="Creator_ModuleTitle" xml:space="preserve">
+    <value>Own module · {file} · {size}</value>
+  </data>
   <data name="Creator_ModuleProblem" xml:space="preserve">
     <value>{problem, select, NotModule {{file} is no WebAssembly module.} Component {{file} is a WASI component. The app runs modules compiled for wasm32-wasip1.} Library {{file} is a library without a start function, so there is nothing to run.} Threads {{file} needs threads, which the sandbox does not have.} TooLarge {{file} is larger than the 32 MB a module may have.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} Unreadable {{file} could not be read, for example because another program is using it.} other {{file} needs {detail}, which the sandbox does not have.}}</value>
+  </data>
+  <data name="Creator_Module" xml:space="preserve">
+    <value>Module</value>
+  </data>
+  <data name="Creator_ModuleNotice" xml:space="preserve">
+    <value>The site takes a module with its licence and the address of its source code.</value>
+  </data>
+  <data name="Creator_StepName" xml:space="preserve">
+    <value>Name of the step</value>
+  </data>
+  <data name="Creator_StepNameHint" xml:space="preserve">
+    <value>Players see it while the files are made.</value>
+  </data>
+  <data name="Creator_StepTime" xml:space="preserve">
+    <value>{kind, select, seconds {A few seconds for players} other {For players from about {from} to {to} min, depending on the computer}}</value>
   </data>
   <data name="Creator_ResultCount" xml:space="preserve">
     <value>{count, plural, one {# result} other {# results}}</value>

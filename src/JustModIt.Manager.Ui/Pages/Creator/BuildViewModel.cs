@@ -45,6 +45,9 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
     private Task? _build;
     private bool _asksForFolder;
 
+    // The custom step that stopped the last build, by its part and its place there.
+    private (string Part, int Step) _stoppedAt;
+
     /// <summary>Creates the build of a project's package.</summary>
     /// <param name="page">The project's page.</param>
     /// <param name="session">The project.</param>
@@ -90,7 +93,7 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
 
     public bool HasProblem => ProblemTitle.Length > 0;
 
-    /// <summary>What the custom step wrote that stopped the last build; null when no step stopped it.</summary>
+    /// <summary>What the custom step wrote that stopped the last build, with the way to its page; null when no step stopped it.</summary>
     [ObservableProperty]
     public partial StepLogView? StepFailure { get; private set; }
 
@@ -159,6 +162,17 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
     {
         PublishText = _description.IsManifest ? Strings.Creator_PublishManifest : Strings.Creator_PublishZip;
         ShowLast();
+    }
+
+    /// <summary>Follows the custom step that stopped the last build to its new place, where the failure leads; one that went takes the way there along.</summary>
+    /// <param name="places">The steps of the new list of the part shown by their places in the old one, null for one that was not there.</param>
+    internal void Follow(List<int?> places)
+    {
+        if (StepFailure is { } failure && _stoppedAt.Part == _session.Part.Name)
+        {
+            _stoppedAt.Step = places.IndexOf(_stoppedAt.Step);
+            failure.ShowStep = _stoppedAt.Step < 0 ? null : failure.ShowStep;
+        }
     }
 
     /// <summary>Takes back a failure that asked for the files to be compared again, now that they were.</summary>
@@ -251,7 +265,12 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
             Fail(Strings.Creator_BuildFailedTitle, failed.Part is { } part && plans.Count > 1
                 ? Text.Format(Strings.Creator_BlockedCell, ("part", part.Length > 0 ? part : Strings.Creator_PartBase), ("store", Stores(failed.Versions)), ("text", text))
                 : text);
-            StepFailure = failed is { Operation.Item: { } item, Log.Length: > 0 } ? CreatorWording.StepLog(item.Modules.Count > 0, failed.Log) : null;
+            if (failed is { Operation: { StepIndex: { } step, Item: { } item }, Failure: not BuildFailure.NoSpaceForSteps, Versions: [var version, ..] })
+            {
+                _stoppedAt = (failed.Part ?? "", step);
+                StepFailure = CreatorWording.StepLog(item.Modules.Count > 0, failed.Log);
+                StepFailure.ShowStep = new RelayCommand(() => _page.ShowStep(new CellKey(_stoppedAt.Part, version), _stoppedAt.Step, item.Index));
+            }
 
             if (NeedsComparison)
             {

@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:loc="using:JustModIt.Manager.Localization"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.ModuleStepView"
+             x:DataType="creator:ModuleStepViewModel">
+  <Border Classes="creatorCard" Padding="20,16,20,20">
+    <StackPanel Spacing="12">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Module}" />
+        <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ModuleNotice}" />
+      </StackPanel>
+      <creator:NoticeFields Classes="inRow" DataContext="{Binding Notice}" />
+    </StackPanel>
+  </Border>
+</UserControl>

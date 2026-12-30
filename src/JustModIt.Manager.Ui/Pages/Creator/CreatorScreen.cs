@@ -19,5 +19,6 @@ internal static class CreatorScreen
         ui.Views.Register<CellViewModel>(() => new ReleaseTab());
         ui.Views.Register<ReviewViewModel>(() => new RuntimeTab());
         ui.Views.Register<PackageDescriptionViewModel>(() => new DescriptionTab());
+        ui.Views.Register<ModuleStepViewModel>(() => new CustomStepView());
     }
 }

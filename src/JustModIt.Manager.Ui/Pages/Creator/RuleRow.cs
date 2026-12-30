@@ -134,7 +134,12 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     [NotifyPropertyChangedFor(nameof(HasActions))]
     public partial bool OffersStoreCheck { get; set; }
 
-    public bool HasActions => CanExclude || CanInclude || IsAccept || OffersStoreCheck;
+    /// <summary>The custom step whose page changes what the rule forbids; null for any other finding.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActions))]
+    public partial int? Step { get; set; }
+
+    public bool HasActions => CanExclude || CanInclude || IsAccept || OffersStoreCheck || Step is not null;
 
     public bool CanAnswerEach => IsGroup && (CanExclude || CanInclude || IsAccept);
 

@@ -164,6 +164,9 @@
       <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
     </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
   </ControlTheme>
 
   <!-- The pills' shape and template; each theme below gives its colours. -->
@@ -177,6 +180,9 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template" Value="{StaticResource ToggleBody}" />
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
   </ControlTheme>
 
   <!-- The order of a list: three quiet pills instead of a dropdown. -->

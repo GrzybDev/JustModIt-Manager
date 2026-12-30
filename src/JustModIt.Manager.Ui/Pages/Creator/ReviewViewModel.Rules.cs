@@ -287,6 +287,7 @@ public sealed partial class ReviewViewModel
         row.CanExclude = !isChanged && kind is RuleKind.Error or RuleKind.Information && findings.All(CanExclude);
         row.CanInclude = IsLeftOut(finding.Kind) || (isChanged && !IsAdvanced && findings.Any(found => !found.IsProgram));
         row.OffersStoreCheck = isChanged && CanCheckFiles;
+        row.Step = kind == RuleKind.Error && IsCustom(finding) ? finding.StepIndex : null;
         row.IsAccepted = !blocks && kind != RuleKind.Information;
         row.IsThirdParty = notice is { IsOwn: false };
         row.HasNotice = notice is not null;
@@ -326,10 +327,14 @@ public sealed partial class ReviewViewModel
             carried.Folder.Length == 0 ? preset : carried.Folder + PackagePath.Separator + preset))).Select(folder => (folder + PackagePath.Separator, true)),
     ];
 
-    // Filled with Edited unset, so showing the project's licence and source does not write them back as an edit. Until the
-    // author gives a tool's licence and source, the preset's show, and the first edit makes them the author's.
-    private void ShowNotice(RuleRow row)
+    /// <summary>
+    /// Fills a row with the licence and source the project gives. Until the author gives a tool's, the preset's show, and the first
+    /// edit makes them the author's.
+    /// </summary>
+    /// <param name="row">The row of a tool, a library or a module.</param>
+    internal void ShowNotice(RuleRow row)
     {
+        // Showing them does not write them back as an edit.
         row.Edited = null;
         var preset = row.IsTool ? _page.Creator.Options.Rules.ThirdPartyTools.FirstOrDefault(rule => rule.Id == row.ToolId)?.Preset : null;
         var own = row.IsTool ? _session.Project.ToolNotices.FirstOrDefault(notice => notice.ToolId == row.ToolId) : null;
@@ -350,9 +355,12 @@ public sealed partial class ReviewViewModel
                 new LibraryNotice(edited.Path, edited.License, edited.Source, edited.LibraryName, IsOwn: edited.IsLibrary && !edited.IsThirdParty)));
     }
 
+    [RelayCommand]
+    private void ShowStep(int step) => _page.OpenStep(step);
+
     private bool IsCustom(PlanFinding finding) => finding.StepIndex is { } step && _session.Part.Steps.ElementAtOrDefault(step) is CustomStep;
 
-    // A custom step makes several files, which would all go with the one that a rule is about.
+    // A custom step makes several files, so the one a rule is about is changed on its page.
     private bool CanExclude(PlanFinding finding) =>
         IsAdvanced ? finding.StepIndex is not null && !IsCustom(finding) : RowOf(finding)?.Entry?.Choices.Contains(FileChoice.Skip) == true;
 
