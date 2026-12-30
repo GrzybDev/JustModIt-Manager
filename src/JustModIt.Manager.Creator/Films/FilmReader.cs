@@ -19,15 +19,16 @@ public sealed record FilmReading(FilmFacts? Facts, string? Unreadable = null);
 /// <param name="language">The language of the app's translations as a BCP 47 tag; empty for none.</param>
 public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem fileSystem, string language)
 {
-    private readonly ConcurrentDictionary<FileReference, FilmReading> _films = new();
+    private readonly ConcurrentDictionary<(FileReference File, bool IsSound), FilmReading> _films = new();
     private readonly ConcurrentDictionary<FileReference, SubtitleFile> _subtitles = new();
     private readonly ConcurrentDictionary<(ValueList<PlannedStepFile> Files, string Filter), SubtitleCheck> _checks = new();
     private readonly ConcurrentDictionary<FileReference, bool> _closed = new();
 
     /// <summary>What is known of a film.</summary>
-    /// <param name="film">The film.</param>
+    /// <param name="film">The film, or a recording when only the sound matters.</param>
+    /// <param name="isSound">Only its length and its sound matter.</param>
     /// <returns>Null for one still to be read.</returns>
-    public FilmReading? FilmOf(FileReference film) => _films.GetValueOrDefault(film);
+    public FilmReading? FilmOf(FileReference film, bool isSound = false) => _films.GetValueOrDefault((film, isSound));
 
     /// <summary>What is known of a subtitle file.</summary>
     /// <param name="file">The file.</param>
@@ -74,12 +75,13 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
     /// </summary>
     /// <param name="subtitles">Films whose subtitles are to be checked, with the filter that draws them.</param>
     /// <param name="films">Films to read, a few at a time in this order.</param>
+    /// <param name="isSound">Only their length and their sound matter, which their heads tell.</param>
     /// <param name="answered">Called on any thread after each answer.</param>
     /// <param name="cancellationToken">Ends FFmpeg at once.</param>
     /// <returns>Why FFmpeg could not run at all; null when it did.</returns>
     /// <exception cref="TimeoutException">The drive did not answer.</exception>
-    public async Task<StepProblem?> AskAsync(IReadOnlyList<(PlannedItem Film, string Filter)> subtitles, IReadOnlyList<FileReference> films, Action answered,
-        CancellationToken cancellationToken)
+    public async Task<StepProblem?> AskAsync(IReadOnlyList<(PlannedItem Film, string Filter)> subtitles, IReadOnlyList<FileReference> films, bool isSound,
+        Action answered, CancellationToken cancellationToken)
     {
         if (films.Count > 0)
         {
@@ -87,7 +89,7 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
             {
                 foreach (var film in films.TakeWhile(_ => !token.IsCancellationRequested))
                 {
-                    TellUnreadable(film);
+                    TellUnreadable(film, isSound);
                 }
 
                 return Task.FromResult(true);
@@ -97,7 +99,8 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
         List<(FilmRun Run, Action<FilmRunResult> Take)> questions =
         [
             .. subtitles.Select(each => (SubtitleCheck.RunFor(each.Film, each.Filter, LengthOf(each.Film)), (Action<FilmRunResult>)(answer => _checks[(each.Film.Payloads, each.Filter)] = SubtitleCheck.Read(answer)))),
-            .. films.Where(film => !_films.ContainsKey(film) && !IsClosed(film)).Select(film => (FilmFacts.RunFor(film.FullPath), (Action<FilmRunResult>)(answer => _films[film] = new FilmReading(FilmFacts.Read(answer))))),
+            .. films.Where(film => FilmOf(film, isSound) is null && !IsClosed(film)).Select(film => (isSound ? FilmFacts.SoundRunFor(film.FullPath) : FilmFacts.RunFor(film.FullPath),
+                (Action<FilmRunResult>)(answer => _films[(film, isSound)] = new FilmReading(isSound ? FilmFacts.ReadSounds(answer) : FilmFacts.Read(answer))))),
         ];
         if (questions.Count == 0)
         {
@@ -128,7 +131,7 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
     /// <returns>The picture as a PNG, or why there is none.</returns>
     public async Task<FilmRunResult> DrawAsync(FilmStill still, CancellationToken cancellationToken) => (await runs.RunAsync([still.Run()], cancellationToken).ConfigureAwait(false))[0];
 
-    private void TellUnreadable(FileReference film)
+    private void TellUnreadable(FileReference film, bool isSound)
     {
         var start = new byte[4];
         try
@@ -136,7 +139,7 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
             using var file = fileSystem.OpenRead(film.FullPath, FileShare.ReadWrite | FileShare.Delete);
             if (FilmFacts.UnreadableFormat(start.AsSpan(0, file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false))) is { } format)
             {
-                _films[film] = new FilmReading(null, format);
+                _films[(film, isSound)] = new FilmReading(null, format);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

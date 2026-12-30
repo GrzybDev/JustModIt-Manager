@@ -62,12 +62,14 @@ public sealed class FilmArgumentsTests
         var log = FilmFactsTests.Kept["h264.mp4"].Log.Split('\n').ToList();
         var (picture, sound) = (log.FindIndex(line => line.Contains(": Video: ", StringComparison.Ordinal)), log.FindIndex(line => line.Contains(": Audio: ", StringComparison.Ordinal)));
         (log[picture], log[sound]) = (log[sound], log[picture]);
-        var facts = FilmFacts.Read(FilmFactsTests.Kept["h264.mp4"] with { Log = string.Join('\n', log) })!;
+        var read = FilmFactsTests.Kept["h264.mp4"] with { Log = string.Join('\n', log) };
+        var facts = FilmFacts.Read(read)!;
 
         var runs = FilmArguments.Picture(facts, "intro.mp4", "null");
         Text(runs[1]).Should().Contain("-map 1:a? -map 0:v -map 1:s?");
         Text(FilmArguments.Picture(facts, "intro.mp4", "null", isWhole: true)[0]).Should().Contain("-map 0:a? -map 0:v:0 -map 0:s?");
         FilmArguments.Whole(runs, "intro.mp4").Should().Equal(FilmArguments.Picture(facts, "intro.mp4", "null", isWhole: true));
+        Text(FilmArguments.Track(FilmFacts.ReadSounds(read)!, "intro.mp4", facts.Sounds[0], isBeside: true, "")!).Should().Contain("-map 0:a? -map 1:a:0 -map 0:v -map 0:s?");
     }
 
     [Fact]
@@ -93,6 +95,30 @@ public sealed class FilmArgumentsTests
     {
         FilmArguments.Subtitles("Ember Sans", 22, 1250).Should().Be(Subtitles + ":force_style='FontName=Ember Sans,FontSize=22':charenc=CP1250");
         FilmArguments.Subtitles("D'Art: x").Should().Be(Subtitles + @":force_style='FontName=D\'\''Art\: x,FontSize=18'");
+    }
+
+    [Theory]
+    [InlineData("h264.mp4", "wav", false, "-map 1:a:0 -map 0:s? -c:v copy -c:s copy -c:a:0 aac -b:a:0 192k -ar:a:0 48000 -ac:a:0 6 -metadata:s:a:0 language=pol -disposition:a:0 default -t 0.33 -movie_timescale 90000 -movflags +faststart ")]
+    [InlineData("theora.ogv", "wav", true, "-map 0:a? -map 1:a:0 -map 0:s? -c:v copy -c:s copy -c:a:0 copy -c:a:1 libvorbis -q:a:1 6 -ar:a:1 48000 -ac:a:1 1 -metadata:s:a:1 language=pol -t 0.3 ")]
+    [InlineData("mpeg4.avi", "same", true, "-map 0:a? -map 1:a:0 -map 0:s? -c:v copy -c:s copy -c:a:0 copy -c:a:1 copy -metadata:s:a:1 language=pol -t 0.36 ")]
+    [InlineData("hevc.mp4", "wav", false, "-map 1:a:0 -map 0:s? -c:v copy -c:s copy -c:a:0 aac -b:a:0 192k -ar:a:0 44100 -ac:a:0 2 -metadata:s:a:0 language=pol -disposition:a:0 default -t 0.27 -movie_timescale 90000 -movflags +faststart ")]
+    [InlineData("mpeg4.avi", "wav", false, null)]
+    public void Another_sound_track_is_written_as_the_film_has_its_own_and_leaves_the_picture_alone(string film, string recording, bool isBeside, string? rest)
+    {
+        var facts = FilmFacts.Read(FilmFactsTests.Kept[film])!;
+
+        var run = FilmArguments.Track(facts, film, recording == "same" ? facts.Sounds[0] : new FilmSound("pcm_s16le", 44100, 2), isBeside, "pl");
+
+        (run is null ? null : Text(run)).Should().Be(rest is null ? null : Common + "-i {in:video} -i {pkg:audio} -map 0:v " + rest + "{out:video}", "MP3 can be copied but not written");
+    }
+
+    [Fact]
+    public void A_format_that_holds_one_sound_track_gets_no_second_one()
+    {
+        var facts = FilmFacts.Read(FilmFactsTests.Kept["h264.mp4"])!;
+
+        FilmArguments.Track(facts, "intro.flv", facts.Sounds[0], isBeside: true, "pl").Should().BeNull();
+        FilmArguments.Track(facts, "intro.flv", facts.Sounds[0], isBeside: false, "pl").Should().NotBeNull();
     }
 
     private static string Text(StepRun run) => string.Join(' ', run.Arguments);

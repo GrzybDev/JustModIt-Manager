@@ -3826,7 +3826,7 @@
     <value>Co zrobić z filmami</value>
   </data>
   <data name="Creator_FilmPreset" xml:space="preserve">
-    <value>{preset, select, subtitles {Napisy w filmie} other {Własne argumenty}}</value>
+    <value>{preset, select, subtitles {Napisy w filmie} audio {Inna ścieżka dźwięku} other {Własne argumenty}}</value>
   </data>
   <data name="Creator_FilmsMatched" xml:space="preserve">
     <value>Dopasowano po nazwie: {matched} z {count, plural, one {# filmu} other {# filmów}} w grze</value>
@@ -3847,10 +3847,10 @@
     <value>Nie znaleziono filmów po nazwie</value>
   </data>
   <data name="Creator_FilmsEmptyText" xml:space="preserve">
-    <value>Plik taki jak intro_pl.ass w folderze pasuje do filmu intro.mp4 z gry. Filmy można też dodać ręcznie.</value>
+    <value>Plik taki jak {preset, select, audio {intro_pl.wav} other {intro_pl.ass}} w folderze pasuje do filmu intro.mp4 z gry. Filmy można też dodać ręcznie.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} MissingFont {W folderze z czcionkami nie ma „{font}”, więc część napisów by się nie pokazała} MissingLetters {Czcionka „{font}” nie ma znaków: {letters}} NotSubtitles {{file} nie jest plikiem napisów} Encoding {Nie można odczytać pliku {file}; pomoże zapisanie go w UTF-8} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
+    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoAudio {Brak nagrania o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} MissingFont {W folderze z czcionkami nie ma „{font}”, więc część napisów by się nie pokazała} MissingLetters {Czcionka „{font}” nie ma znaków: {letters}} NotSubtitles {{file} nie jest plikiem napisów} NotAudio {{file} nie jest nagraniem} Encoding {Nie można odczytać pliku {file}; pomoże zapisanie go w UTF-8} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotWriteSound {Dźwięku {codec} nie można zapisać, więc ten film nie może dostać innej ścieżki} OneTrack {Film FLV mieści tylko jedną ścieżkę dźwięku} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
   </data>
   <data name="Creator_FilmWayOut" xml:space="preserve">
     <value>{problem, select, CannotRead {Gotowy film można dołączyć do paczki krokiem „Skopiuj plik”.} other {Ta wersja potrzebuje osobnego kroku, a oba kroki trzeba ograniczyć do ich wersji.}}</value>
@@ -3888,6 +3888,12 @@
   <data name="Creator_FilmFontNote" xml:space="preserve">
     <value>Pliki czcionek trafiają do paczki, więc ich licencja musi na to pozwalać.</value>
   </data>
+  <data name="Creator_FilmTrack" xml:space="preserve">
+    <value>{place, select, instead {Zamiast oryginalnej} other {Obok oryginalnej}}</value>
+  </data>
+  <data name="Creator_FilmTrackHint" xml:space="preserve">
+    <value>{place, select, instead {Film ma jedną ścieżkę: nową.} other {Film zachowuje swoje ścieżki, a nowa jest ostatnia. Gra musi umieć ją wybrać.}}</value>
+  </data>
   <data name="Creator_Preview" xml:space="preserve">
     <value>Podgląd</value>
   </data>
@@ -3904,10 +3910,10 @@
     <value>Następny napis</value>
   </data>
   <data name="Creator_ChooseFilmFile" xml:space="preserve">
-    <value>Wybierz napisy…</value>
+    <value>{preset, select, audio {Wybierz nagranie…} other {Wybierz napisy…}}</value>
   </data>
   <data name="Creator_ChangeFilmFile" xml:space="preserve">
-    <value>Zmień napisy filmu {film}</value>
+    <value>{preset, select, audio {Zmień nagranie filmu {film}} other {Zmień napisy filmu {film}}}</value>
   </data>
   <data name="Creator_ArgumentsFrom" xml:space="preserve">
     <value>Z ustawienia „{preset}”</value>

@@ -207,7 +207,7 @@ public sealed class FilmStepTests : IDisposable
         var work = Path.Combine(_folder, "work");
         var comparer = new FolderComparer(Options);
         var comparison = await comparer.CompareAsync(new ComparisonRequest(await comparer.ListGameAsync(AuthorsGame.InstallDirectory, [], [], Token), Path.Combine(_folder, "author"), []), null, Token);
-        var matched = FilmMatch.Of(comparison).Films;
+        var matched = FilmMatch.Of(comparison, FilmMatch.SubtitleExtensions).Films;
         var runs = new FilmRuns(_runner, GetModuleAsync, work);
         var facts = await runs.RunAsync([.. matched.Select(film => FilmFacts.RunFor(Path.Combine(AuthorsGame.InstallDirectory, film.Film)))], Token);
         var filter = FilmArguments.Subtitles("Inter");

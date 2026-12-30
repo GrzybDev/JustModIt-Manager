@@ -26,12 +26,13 @@ public sealed class FilmMatchTests
         }
 
         var comparison = await workspace.CompareAsync();
-        var match = FilmMatch.Of(comparison);
+        var match = FilmMatch.Of(comparison, FilmMatch.SubtitleExtensions);
 
         match.Films.Should().Equal(("Movies/duel.emov", "subs/duel.srt"), ("Movies/ending.mp4", "subs/ending.polish.srt"), ("Movies/ending_a.mp4", "subs/ending_a_pl.ass"), ("Movies/intro.mp4", "subs/Intro_pl.ass"),
             ("Videos/intro.webm", "Videos/intro.srt"));
         match.FilmCount.Should().Be(6);
         match.Unmatched.Should().Equal("subs/introduction.srt");
+        FilmMatch.Of(comparison, FilmMatch.SoundExtensions).Films.Should().ContainSingle().Which.File.Should().Be("voices/intro.wav");
         FilmMatch.FontsFolder(comparison).Should().Be("fonts");
     }
 

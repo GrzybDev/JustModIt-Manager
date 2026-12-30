@@ -15,6 +15,9 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 // The project's custom steps: the page of the one the author works on, and which of their files are made.
 public sealed partial class ProjectPageViewModel
 {
+    // The processor time that another sound track takes for a second of a film, which was measured between 0.03 and 0.09.
+    private const double SoundCpuSeconds = 0.1;
+
     private Dictionary<PlannedOperation, StepRecord> _made = [];
     private int _looks;
 
@@ -129,8 +132,8 @@ public sealed partial class ProjectPageViewModel
     }
 
     /// <summary>
-    /// What making an operation's files costs, as an earlier make of them on this computer tells, whatever its arguments were, or else
-    /// the film's size for one whose picture changes.
+    /// What making an operation's files costs, as an earlier make of the same kind on this computer tells, whatever its arguments were,
+    /// or else the film's size for one whose picture changes and its length for one that gets another sound track.
     /// </summary>
     /// <param name="operation">A custom operation of one of the project's plans.</param>
     /// <returns>Null when nothing tells it.</returns>
@@ -138,8 +141,12 @@ public sealed partial class ProjectPageViewModel
     {
         var original = operation.Item!.Inputs.Items.FirstOrDefault()?.File;
         var seconds = original is null ? null
-            : Record?.Steps?.FirstOrDefault(row => row.Files.Count > 0 && row.Files[0].Path == original.FullPath)?.Measured.CpuSeconds
-                ?? (operation.Item.Step.Files.ContainsKey(FilmStepViewModel.Subtitles) && _creator.Films?.FilmOf(original)?.Facts is { } film ? FilmArguments.CpuSeconds(film) : null);
+            : Record?.Steps?.FirstOrDefault(row => row.Files.Count > 0 && row.Files[0].Path == original.FullPath && IsAlike(row))?.Measured.CpuSeconds
+                ?? (operation.Item.Step.Files.ContainsKey(FilmStepViewModel.Subtitles) && _creator.Films?.FilmOf(original)?.Facts is { } film ? FilmArguments.CpuSeconds(film)
+                    : operation.Item.Step.Files.ContainsKey(FilmStepViewModel.Audio) && _creator.Films?.FilmOf(original, isSound: true)?.Facts is { } sounding ? sounding.Seconds * SoundCpuSeconds : null);
         return seconds is { } known ? StepCost.Of(known, operation.Item.Step.Runs.Select(run => run.ToModuleRun(run.Module))) : null;
+
+        // Another sound track takes seconds where subtitles take minutes.
+        bool IsAlike(StepRecord row) => operation.Item.Payloads.Count == 0 || row.Files.Any(file => operation.Item.Payloads.Any(payload => payload.ModulePath == file.Name));
     }
 }

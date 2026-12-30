@@ -41,7 +41,7 @@ public sealed partial class ReviewViewModel
         if (answer.Key == Films)
         {
             AddCustom(_session.Comparison is not { } comparison ? FilmStepViewModel.StepOf(null, null)
-                : await Task.Run(() => FilmStepViewModel.StepOf(FilmMatch.Of(comparison), FilmMatch.FontsFolder(comparison))).ConfigureAwait(true));
+                : await Task.Run(() => FilmStepViewModel.StepOf(FilmMatch.Of(comparison, FilmMatch.SubtitleExtensions), FilmMatch.FontsFolder(comparison))).ConfigureAwait(true));
         }
         else if (answer.Key == OwnModule && await PickModuleAsync().ConfigureAwait(true) is { } module)
         {

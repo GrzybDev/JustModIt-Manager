@@ -23,7 +23,10 @@ public sealed partial class FilmStepViewModel
     private List<object> _asked = [];
     private FilmMatch? _match;
     private string? _fontsFound;
-    private FolderComparison? _matched;
+    private (FolderComparison Comparison, string Preset)? _matched;
+
+    // The films that the author's files for the preset belong to; null until they are looked for.
+    private FilmMatch? Match => _matched?.Preset == Step.Preset ? _match : null;
 
     /// <summary>Films are still to be read, which nothing but time holds up.</summary>
     [ObservableProperty]
@@ -79,6 +82,12 @@ public sealed partial class FilmStepViewModel
         static PlannedStepFile? InputOf(PlannedOperation? operation) => operation?.Item?.Inputs.Items.FirstOrDefault();
     }
 
+    // Only the sound matters to another sound track, so a film of any size is read at once.
+    private FilmReading? ReadingOf(FileReference? file) => file is null ? null : Page.Creator.Films?.FilmOf(file, IsAudio);
+
+    private StepRun? TrackOf(CustomStep step, StepItem item, FilmFacts film, FilmSound recording) =>
+        FilmArguments.Track(film, FileOf(item, Film), recording, step.Options.GetValueOrDefault(PlaceOption) == BesidePlace, Page.Services.Context.TargetLanguage);
+
     private IEnumerable<PlannedStepFile> PayloadsOf(int index, string variable) =>
         OperationsOf(index).FirstOrDefault()?.Planned.Item!.Payloads.Where(file => StepItem.PayloadPrefix + file.Name == variable) ?? [];
 
@@ -94,18 +103,20 @@ public sealed partial class FilmStepViewModel
         : FontOf(step) is { } font ? FilmArguments.Subtitles(font, SizeOf(step), subtitles.CodePage) : null;
 
     // The film is still to be read: nothing was made of it yet, or the store changed it since on every version.
-    private bool NeedsReading(int index, StepItem item) => FileOf(item, Subtitles).Length > 0 && (item.Runs.Count == 0 || IsReplaced(index, item));
+    private bool NeedsReading(int index, StepItem item) => FileOf(item, Second).Length > 0 && (item.Runs.Count == 0 || IsReplaced(index, item));
 
     private bool IsReplaced(int index, StepItem item) =>
         item.MadeFrom is not null && OperationsOf(index).ToList() is { Count: > 0 } operations && operations.TrueForAll(operation => operation.Findings.Any(finding => finding.Kind == FindingKind.StepInputChanged));
 
-    private bool IsWaiting(int index) => CanRun && FfmpegProblem.Length == 0 && NeedsReading(index, Step.Items[index])
-        && FilmOf(index) is { } film && Page.Creator.Films?.FilmOf(film) is null && !IsClosed(film);
+    private bool IsWaiting(int index) => CanRun && FfmpegProblem.Length == 0 && NeedsReading(index, Step.Items[index]) && Unread(index).Any();
+
+    private IEnumerable<FileReference> Unread(int index) =>
+        new[] { FilmOf(index), IsAudio ? PayloadsOf(index, Audio).FirstOrDefault()?.File : null }.OfType<FileReference>().Where(file => ReadingOf(file) is null && !IsClosed(file));
 
     private bool IsClosed(FileReference file) => Page.Creator.Films?.IsClosed(file) == true;
 
     // The film or its file that could not be opened, by its path; null for none.
-    private string? ClosedOf(int index) => PayloadsOf(index, Subtitles).FirstOrDefault()?.File is { } file && IsClosed(file) ? FileOf(Step.Items[index], Subtitles)
+    private string? ClosedOf(int index) => PayloadsOf(index, Second).FirstOrDefault()?.File is { } file && IsClosed(file) ? FileOf(Step.Items[index], Second)
         : FilmOf(index) is { } film && IsClosed(film) ? FileOf(Step.Items[index], Film) : null;
 
     // The step with all that is known put into it.
@@ -123,9 +134,16 @@ public sealed partial class FilmStepViewModel
     private StepItem Settled(CustomStep step, int index, StepItem item)
     {
         // The author may have finished the film's file since.
-        if (FileOf(item, Subtitles).Length == 0 && FileFor(_match, FileOf(item, Film)) is { Length: > 0 } found)
+        if (FileOf(item, Second).Length == 0 && FileFor(Match, FileOf(item, Film)) is { Length: > 0 } found)
         {
-            return item with { Files = item.Files.SetItem(Subtitles, found) };
+            return item with { Files = item.Files.SetItem(Second, found) };
+        }
+
+        if (IsAudio)
+        {
+            return FilmOf(index) is not { } original || Unread(index).Any() || PayloadsOf(index, Audio).FirstOrDefault()?.File is not { } file ? item
+                : ReadingOf(original)?.Facts is { } sounding && ReadingOf(file)?.Facts is { Sounds: [var recording, ..] } && TrackOf(step, item, sounding, recording) is { } run
+                    ? item with { Runs = [run], MadeFrom = original.Stamp.Size } : item with { Runs = default, MadeFrom = null };
         }
 
         var filter = FilterOf(step, index);
@@ -198,9 +216,9 @@ public sealed partial class FilmStepViewModel
     // The next small thing that is still unknown and needs no FFmpeg.
     private Func<Task>? NextLook()
     {
-        if (Session.Comparison is { } comparison && comparison != _matched)
+        if (Session.Comparison is { } comparison && (comparison, Step.Preset) != _matched)
         {
-            return MatchAsync;
+            return () => MatchAsync(Step.Preset);
         }
 
         if (Page.Creator.Films is not { } films || FfmpegProblem.Length > 0)
@@ -225,8 +243,9 @@ public sealed partial class FilmStepViewModel
         List<int> places = [.. (CanRun ? Items : []).Select(row => row.Index).OrderByDescending(index => index == Chosen?.Index)];
         List<(PlannedItem Film, string Filter)> checks = _fontFiles.Count == 0 ? [] : [.. places.Where(index => FilterOf(Step, index) is not null && CheckOf(index) is null)
             .Select(index => (OperationsOf(index).First().Planned.Item!, FilterOf(Step, index)!))];
-        List<FileReference> unread = [.. places.Where(IsWaiting).Select(index => FilmOf(index)!).Distinct()];
-        List<object> questions = [.. checks.Select(check => (object)(check.Film.Payloads, check.Filter)), .. unread];
+        // A film is read once for its arguments, since that takes as long as copying it; its sound is told at once.
+        List<FileReference> unread = [.. places.Where(index => IsAudio || IsWaiting(index)).SelectMany(Unread).Distinct()];
+        List<object> questions = [.. checks.Select(check => (object)(check.Film.Payloads, check.Filter)), .. unread.Select(file => (object)(file, IsAudio))];
         if (_asking is { } running)
         {
             var open = questions.ToHashSet();
@@ -249,7 +268,7 @@ public sealed partial class FilmStepViewModel
             var answers = new LatestProgress<bool>(_ => ShowSettled());
             await TryAsync(async () =>
             {
-                if (await Page.Creator.Films!.AskAsync(checks, unread, () => answers.Report(true), _asking.Token).ConfigureAwait(true) is { } failed)
+                if (await Page.Creator.Films!.AskAsync(checks, unread, IsAudio, () => answers.Report(true), _asking.Token).ConfigureAwait(true) is { } failed)
                 {
                     FfmpegProblem = CreatorWording.FfmpegProblem(failed);
                 }
@@ -260,17 +279,18 @@ public sealed partial class FilmStepViewModel
         ShowSettled();
     }
 
-    private async Task<FilmMatch?> MatchAsync()
+    private async Task<FilmMatch?> MatchAsync(string preset)
     {
         if (Session.Comparison is not { } comparison)
         {
             return null;
         }
 
-        if (comparison != _matched)
+        if ((comparison, preset) != _matched)
         {
-            (_match, _fontsFound) = await Task.Run(() => (FilmMatch.Of(comparison), FilmMatch.FontsFolder(comparison))).ConfigureAwait(true);
-            _matched = comparison;
+            var extensions = preset == CustomStep.AudioPreset ? FilmMatch.SoundExtensions : FilmMatch.SubtitleExtensions;
+            (_match, _fontsFound) = await Task.Run(() => (FilmMatch.Of(comparison, extensions), FilmMatch.FontsFolder(comparison))).ConfigureAwait(true);
+            _matched = (comparison, preset);
         }
 
         return _match;

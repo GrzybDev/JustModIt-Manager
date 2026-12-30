@@ -140,13 +140,13 @@ public sealed partial class FilmStepViewModel
     {
         var files = FontFiles;
         var folder = FontsFolder;
-        var hasFilms = HasPreset && Items.Count > 0;
+        var hasFilms = HasPreset && !IsAudio && Items.Count > 0;
         LacksFonts = hasFilms && files.Count == 0 && (folder.Length == 0 || OperationsOf(0).Any());
         FontsText = !hasFilms || LacksFonts ? "" : Text.Format(Strings.Creator_FilmFonts, ("folder", folder + "/"), ("count", _families.Count), ("families", string.Join(", ", _families)));
         AsksForLook = hasFilms && HasPlainSubtitles && _families.Count > 0;
         HasFontChoice = _families.Count > 1;
-        FilmChoice.Show(FontChoices, _families.Select(family => (family, family)), FontOf(Step) ?? "");
-        FilmChoice.Show(SizeChoices, [Size("14", "small"), Size("18", "medium"), Size("22", "large")], SizeOf(Step).ToString(Text.Culture));
+        FilmChoice.Show(FontChoices, _families.Select(family => (family, family)), FontOf(Step) ?? "", UseFontCommand);
+        FilmChoice.Show(SizeChoices, [Size("14", "small"), Size("18", "medium"), Size("22", "large")], SizeOf(Step).ToString(Text.Culture), UseSizeCommand);
 
         List<SubtitleCheck> checks = [.. Items.Select(row => CheckOf(row.Index)).OfType<SubtitleCheck>()];
         List<string> problems =

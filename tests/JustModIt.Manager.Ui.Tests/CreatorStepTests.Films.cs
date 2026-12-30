@@ -373,6 +373,14 @@ public sealed partial class CreatorStepTests
         ui.Click(ui.Button(Strings.Creator_UndoAccept, ui.Shell.Toasts.Items[^1]));
         await UiHarness.WaitUntilAsync(() => step.Items.Count == 4);
         (step.Items[0].Name, step.Chosen!.Name).Should().Be(("Movies/intro.mp4", "Movies/credits.mp4"));
+
+        // A look at another preset loses nothing the author chose.
+        var before = page.Session!.Part.Steps[1];
+        ui.Click(Pill(ui, "Inna ścieżka dźwięku"));
+        await UiHarness.WaitUntilAsync(() => step.IsAudio);
+        ui.Click(ui.Button(Strings.Creator_UndoAccept, ui.Shell.Toasts.Items[^1]));
+        await UiHarness.WaitUntilAsync(() => !step.IsAudio);
+        page.Session.Part.Steps[1].Should().Be(before);
     }
 
     [AvaloniaFact]
@@ -395,6 +403,51 @@ public sealed partial class CreatorStepTests
 
         ui.Click(ui.Button(Strings.Library_Retry));
         await UiHarness.WaitUntilAsync(() => step.Items.All(row => !row.HasProblem) && !step.IsReading && step.CanMake);
+    }
+
+    [AvaloniaFact]
+    public async Task An_author_works_through_the_films_by_the_keyboard_alone()
+    {
+        AddFilms("a", "b", "c");
+        using var ui = await OpenWithFfmpegAsync();
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+        var step = await AddFfmpegAsync(ui);
+        await UiHarness.WaitUntilAsync(() => step is { Items.Count: 3, LacksFonts: true });
+        var asked = ui.Pickers.Asked.Count;
+        object? Focused() => ui.Window.FocusManager!.GetFocusedElement();
+        var list = ui.Find<ListBox>("ItemList");
+
+        list.ContainerFromIndex(0)!.Focus(NavigationMethod.Tab);
+        ui.Press(Key.End);
+        ui.Press(Key.Tab);
+        ui.Press(Key.Tab);
+        Focused().Should().Be(ui.Button(step.Items[2].RemoveName), "Tab goes through the chosen row's buttons");
+        ui.Press(Key.Tab);
+        Focused().Should().Be(ui.Find<Button>("ShowArguments"), "and leaves the list without the other rows");
+        ui.Button(step.Items[2].RemoveName).Focus(NavigationMethod.Tab);
+        ui.Press(Key.Enter);
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 2 && Focused() == list.ContainerFromIndex(1));
+        ui.Pickers.Asked.Should().HaveCount(asked, "a button's key is the button's");
+        ui.Press(Key.Delete);
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 1 && Focused() == list.ContainerFromIndex(0));
+        ui.Press(Key.Delete);
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 0 && Focused() == ui.Find<Button>("AddItem"));
+        ui.Button(Strings.Creator_AddToList).Focus(NavigationMethod.Tab);
+        ui.Press(Key.Space);
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 1 && Focused() == list.ContainerFromIndex(0));
+
+        ui.Find<Button>("UseInter").Focus(NavigationMethod.Tab);
+        ui.Press(Key.Enter);
+        await UiHarness.WaitUntilAsync(() => !step.LacksFonts && Focused() is not null);
+        Pill(ui, "Napisy w filmie").Focus(NavigationMethod.Tab);
+        ui.Press(Key.Right);
+        (Focused(), step.IsAudio).Should().Be((Pill(ui, "Inna ścieżka dźwięku"), false), "the arrows look for a choice, and Space makes it");
+        ui.Press(Key.Space);
+        await UiHarness.WaitUntilAsync(() => step.IsAudio);
+        Focused().Should().Be(Pill(ui, "Inna ścieżka dźwięku"));
+        ui.Button(step.Row!.RemoveName).Focus(NavigationMethod.Tab);
+        ui.Press(Key.Enter);
+        await UiHarness.WaitUntilAsync(() => page is { StepPage: null, Review.Steps.Count: 1 } && Focused() is Button { DataContext: StepRow { Index: 0 } });
     }
 
     [AvaloniaFact]
@@ -520,7 +573,70 @@ public sealed partial class CreatorStepTests
     }
 
     [AvaloniaFact]
-    public async Task The_real_ffmpeg_draws_subtitles_into_a_still_and_the_films_of_a_build_and_runs_a_pasted_command()
+    public async Task Recordings_named_after_films_become_their_sound_track_in_place_of_the_original_or_beside_it()
+    {
+        foreach (var (film, recording) in new[] { ("a.mp4", "a_pl.wav"), ("b.mp4", "b_pl.wav"), ("c.flv", "c_pl.wav"), ("d.mp4", "d_pl.wav"), ("e.mp4", "") })
+        {
+            _work.Game("Movies/" + film, film == "b.mp4" ? "mp3 film" : "aac film");
+            if (recording.Length > 0)
+            {
+                _work.Author("audio/" + recording, film == "d.mp4" ? "silence" : "pcm_s16le recording");
+            }
+        }
+
+        _runner.OnLog = job => File.ReadAllText(job.Inputs[0].HostPath).Split(' ')[0] is var codec and not "silence"
+            ? $"  Duration: 00:01:20.04, start: 0.000000\n  Stream #0:1[0x2](eng): Audio: {codec} (LC), 48000 Hz, stereo, fltp\n" : "  Duration: 00:01:20.04\n";
+        _runner.OnRun = (args, _) => args[^1] == "/out/video.mp4" ? "film" : null;
+        using var ui = await OpenWithFfmpegAsync();
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+        var step = await AddFfmpegAsync(ui);
+        step.EmptyText.Should().Contain("intro_pl.ass");
+        ui.Click(Pill(ui, "Inna ścieżka dźwięku"));
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 4 && !step.IsReading);
+        ui.Pickers.Files = [Game("Movies/e.mp4")];
+        ui.Click(ui.Find<Button>("AddItem"));
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 5 && step.Items[3].HasProblem && step.Items[4].HasProblem);
+
+        step.MatchedText.Should().Be("Dopasowano po nazwie: 4 z 5 filmów w grze");
+        step.Items.Select(row => (row.Name, row.HasProblem ? row.Problem : row.Detail, row.ActionText)).Should().Equal(
+            ("Movies/a.mp4", "audio/a_pl.wav · zastępuje plik gry", ""), ("Movies/b.mp4", "Dźwięku MP3 nie można zapisać, więc ten film nie może dostać innej ścieżki", ""),
+            ("Movies/c.flv", "audio/c_pl.wav · zastępuje plik gry", ""), ("Movies/d.mp4", "audio/d_pl.wav nie jest nagraniem", ""), ("Movies/e.mp4", "Brak nagrania o tej nazwie", "Wybierz nagranie…"));
+        RunOf(0).Should().Contain("-map 1:a:0").And.Contain("-c:a:0 aac").And.Contain("language=pol").And.Contain("-t 80.04").And.NotContain("-map 0:a?");
+        step.Chosen = step.Items[0];
+        await ui.RenderBothAsync("k2-audio");
+        ui.Shell.Toasts.Items.Should().Contain(toast => toast.HasAction, "the subtitles can come back");
+        await StartMakingAsync(ui);
+        ui.Shell.Toasts.Items.Should().OnlyContain(toast => toast.IsClosing || !toast.HasAction, "a film being made keeps its place on the list");
+        await UiHarness.WaitUntilAsync(() => step.Items[0].State.Tone == Tone.Success);
+
+        ui.Click(ui.Find<RadioButton>().Single(tile => tile.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(tile) == "Obok oryginalnej"));
+        await UiHarness.WaitUntilAsync(() => step.Items[2].HasProblem);
+        step.Items[2].Problem.Should().Be("Film FLV mieści tylko jedną ścieżkę dźwięku");
+        RunOf(0).Should().Contain("-map 0:a? -map 1:a:0").And.Contain("-c:a:1 aac");
+        step.Items[0].State.Label.Should().Be("jeszcze nie przetworzono");
+        ui.Unnamed().Should().BeEmpty();
+        await ui.RenderAsync("k2-audio-whole", 1300);
+
+        ui.Click(Pill(ui, "Własne argumenty"));
+        await UiHarness.WaitUntilAsync(() => step.WritesArguments && step.Arguments.Length > 0);
+        step.Arguments.Should().StartWith("-i {in:video} -i {pkg:audio}").And.NotContain("-t ", "one list serves films of every length");
+        ui.Click(Pill(ui, "Inna ścieżka dźwięku"));
+        await UiHarness.WaitUntilAsync(() => step.HasPreset && RunOf(0).Contains("-t 80.04", StringComparison.Ordinal));
+        ui.Click(ui.Button(Strings.Creator_UndoAccept, ui.Shell.Toasts.Items[^1]));
+        await UiHarness.WaitUntilAsync(() => step.WritesArguments);
+
+        var sound = page.CostOf(step.OperationsOf(0).Single().Planned)!.Value.CpuSeconds;
+        AddFilms("a");
+        await page.CheckAsync(anyway: true);
+        ui.Click(Pill(ui, "Napisy w filmie"));
+        await UiHarness.WaitUntilAsync(() => step.OperationsOf(0).Any(operation => operation.Planned.Item!.Payloads.Any(file => file.Path == "subs/a_pl.ass")));
+        page.CostOf(step.OperationsOf(0).Single().Planned)?.CpuSeconds.Should().NotBe(sound, "what the sound took says nothing of the picture");
+
+        string RunOf(int index) => string.Join(' ', ItemsOf(page)[index].Runs.SelectMany(run => run.Arguments));
+    }
+
+    [AvaloniaFact]
+    public async Task The_real_ffmpeg_draws_subtitles_into_a_still_and_the_films_of_a_build_adds_a_sound_track_and_runs_a_pasted_command()
     {
         var module = Environment.GetEnvironmentVariable("MANAGER_FFMPEG_MODULE") ?? "";
         Assert.SkipWhen(module.Length == 0, "MANAGER_FFMPEG_MODULE does not name the FFmpeg module.");
@@ -538,6 +654,9 @@ public sealed partial class CreatorStepTests
             .. FilmArguments.Common, "-filter_complex", "color=0x24405A:size=640x360:rate=25:duration=12[picture];sine=duration=12[sound]", "-map", "[picture]", "-map", "[sound]",
             "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", "-f", "mp4", FilmRun.OutputPath,
         ]))).Output, TestContext.Current.CancellationToken);
+        Directory.CreateDirectory(Author("audio"));
+        await File.WriteAllBytesAsync(Author("audio/intro_pl.wav"), (await AskAsync(new FilmRun([], [.. FilmArguments.Common, "-filter_complex", "sine=880:duration=15", "-f", "wav", FilmRun.OutputPath]))).Output,
+            TestContext.Current.CancellationToken);
         _work.Author("subs/intro_pl.srt", "1\n00:00:00,500 --> 00:00:03,500\nZażółć gęślą jaźń\n\n2\n00:00:09,000 --> 00:00:11,500\nWyspy pamiętają każdego\n");
         await AddFontAsync();
         using var ui = await _work.OpenAsync(steps: runner);
@@ -556,12 +675,23 @@ public sealed partial class CreatorStepTests
         await using var package = await ZipFile.OpenReadAsync(page.Build.First!.Path, TestContext.Current.CancellationToken);
         package.Entries.Select(entry => entry.FullName).Should().BeEquivalentTo("files/steps/fonts/Inter-Regular.ttf", "files/steps/parts-1.txt", "files/steps/subs/intro_pl.srt", "manifest.json");
         using var manifest = await JsonDocument.ParseAsync(await package.GetEntry("manifest.json")!.OpenAsync(TestContext.Current.CancellationToken), default, TestContext.Current.CancellationToken);
-        var sha256 = page.Record!.Steps!.Single().Outputs.Single().Value.Sha256;
-        manifest.RootElement.ToString().Should().Contain(sha256);
-        var made = Directory.EnumerateFiles(page.Creator.Services.Context.CustomStepsDirectory, sha256, SearchOption.AllDirectories).Single();
-        FilmFacts.Read(await AskAsync(FilmFacts.RunFor(made)))!.Frames.Times.Should().HaveCount(300, "twelve seconds at 25 frames each");
+        manifest.RootElement.ToString().Should().Contain(page.Record!.Steps![0].Outputs.Single().Value.Sha256);
+        (await MadeAsync()).Frames.Times.Should().HaveCount(300, "twelve seconds at 25 frames each");
         await PlayAsync(page.Build.First.Path);
 
+        ui.Click(Pill(ui, "Inna ścieżka dźwięku"));
+        await UiHarness.WaitUntilAsync(() => step.IsAudio && ItemsOf(page)[0].Runs.Count == 1);
+        step.UsePlaceCommand.Execute("beside");
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking, () => step.MakingText, TimeSpan.FromMinutes(5));
+        step.MakingProblem.Should().BeEmpty(step.Log?.Text);
+        step.Log?.Text.Should().NotContain("Multiple", "each track is told one codec");
+        var dubbed = await MadeAsync();
+        (dubbed.Sounds.Count, dubbed.Frames.Times.Count).Should().Be((2, 300));
+        dubbed.Seconds.Should().BeApproximately(12, 0.1, "a longer recording does not make the film longer");
+
+        ui.Click(Pill(ui, "Napisy w filmie"));
+        await UiHarness.WaitUntilAsync(() => step.HasPreview && ItemsOf(page)[0].Runs.Count == 2);
         ui.Click(Pill(ui, "Własne argumenty"));
         await UiHarness.WaitUntilAsync(() => step.Files.Count == 4);
         step.Arguments.Should().StartWith("-i {in:video} -map 0:v:0 ", "the preset's arguments are where the author starts");
@@ -598,6 +728,12 @@ public sealed partial class CreatorStepTests
             var answer = (await films.RunAsync([run], TestContext.Current.CancellationToken))[0];
             answer.Problem.Should().BeNull(answer.Log);
             return answer;
+        }
+
+        async Task<FilmFacts> MadeAsync()
+        {
+            var made = page.Record!.Steps![0].Outputs.Single().Value.Sha256;
+            return FilmFacts.Read(await AskAsync(FilmFacts.RunFor(Directory.EnumerateFiles(page.Creator.Services.Context.CustomStepsDirectory, made, SearchOption.AllDirectories).Single())))!;
         }
 
         // On a player's computer, which has only the game and the package.

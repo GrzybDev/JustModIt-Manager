@@ -6,16 +6,15 @@
              xmlns:loc="using:JustModIt.Manager.Localization"
              x:Class="JustModIt.Manager.Ui.Pages.Creator.FilmStepView"
              x:DataType="creator:FilmStepViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Pill" x:DataType="creator:FilmChoice">
+      <RadioButton Theme="{StaticResource ChoicePill}" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" Command="{Binding Use}" CommandParameter="{Binding Key}"
+                   GroupName="{Binding $parent[ItemsControl].Name}" />
+    </DataTemplate>
+  </UserControl.Resources>
   <StackPanel Spacing="16">
-    <ItemsControl x:Name="Presets" ItemsSource="{Binding Presets}" ItemsPanel="{StaticResource WrapItems8}" IsEnabled="{Binding CanEdit}"
-                  AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmPresets}">
-      <ItemsControl.ItemTemplate>
-        <DataTemplate x:DataType="creator:FilmChoice">
-          <RadioButton Theme="{StaticResource ChoicePill}" GroupName="filmPreset" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" CommandParameter="{Binding Key}"
-                       Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).UsePresetCommand}" />
-        </DataTemplate>
-      </ItemsControl.ItemTemplate>
-    </ItemsControl>
+    <ItemsControl x:Name="Presets" ItemsSource="{Binding Presets}" ItemsPanel="{StaticResource WrapItems8}" ItemTemplate="{StaticResource Pill}" IsEnabled="{Binding CanEdit}"
+                  AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmPresets}" />
 
     <Border Classes="creatorCard" Padding="20,16" IsVisible="{Binding IsFetching}" theme:Motion.Enter="True">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
@@ -61,34 +60,44 @@
       <WrapPanel ItemSpacing="28" LineSpacing="10">
         <WrapPanel ItemSpacing="12" LineSpacing="8" IsVisible="{Binding HasFontChoice}">
           <TextBlock Classes="rowText" VerticalAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmFont}" />
-          <ItemsControl ItemsSource="{Binding FontChoices}" ItemsPanel="{StaticResource WrapItems8}" AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmFont}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="creator:FilmChoice">
-                <RadioButton Theme="{StaticResource ChoicePill}" GroupName="filmFont" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" CommandParameter="{Binding Key}"
-                             Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).UseFontCommand}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <ItemsControl x:Name="FontPills" ItemsSource="{Binding FontChoices}" ItemsPanel="{StaticResource WrapItems8}" ItemTemplate="{StaticResource Pill}"
+                        AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmFont}" />
         </WrapPanel>
         <WrapPanel ItemSpacing="12" LineSpacing="8">
           <TextBlock Classes="rowText" VerticalAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmSize}" />
-          <ItemsControl ItemsSource="{Binding SizeChoices}" ItemsPanel="{StaticResource WrapItems8}" AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmSize}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="creator:FilmChoice">
-                <RadioButton Theme="{StaticResource ChoicePill}" GroupName="filmSize" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" CommandParameter="{Binding Key}"
-                             Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).UseSizeCommand}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <ItemsControl x:Name="SizePills" ItemsSource="{Binding SizeChoices}" ItemsPanel="{StaticResource WrapItems8}" ItemTemplate="{StaticResource Pill}"
+                        AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmSize}" />
         </WrapPanel>
       </WrapPanel>
+    </Border>
+
+    <!-- Where a recording goes among the film's own sound tracks. -->
+    <Border x:Name="Places" Classes="creatorCard" Padding="18,14" IsVisible="{Binding IsAudio}" IsEnabled="{Binding CanEdit}" theme:Motion.Enter="True">
+      <ItemsControl ItemsSource="{Binding PlaceChoices}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <ui:PixelUniformGrid Columns="2" ColumnSpacing="12" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="creator:FilmChoice">
+            <RadioButton Theme="{StaticResource ChoiceTile}" Padding="14,14" GroupName="filmPlace" IsChecked="{Binding IsOn, Mode=OneWay}" Command="{Binding Use}" CommandParameter="{Binding Key}"
+                         AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Hint}">
+              <StackPanel Spacing="4">
+                <TextBlock Classes="rowTitle" TextAlignment="Center" Text="{Binding Name}" />
+                <TextBlock Classes="caption" TextAlignment="Center" Text="{Binding Hint}" />
+              </StackPanel>
+            </RadioButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </Border>
 
     <Border x:Name="NoFilms" Classes="creatorCard" Padding="24,28" IsVisible="{Binding IsEmptyPreset}" theme:Motion.Enter="True">
       <StackPanel Spacing="6">
         <ui:Icon Data="{x:Static theme:Icons.Film}" Width="26" Height="26" Margin="0,0,0,6" HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
         <TextBlock Classes="rowTitle" TextAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmsEmpty}" />
-        <TextBlock Classes="caption" MaxWidth="520" TextAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmsEmptyText}" />
+        <TextBlock Classes="caption" MaxWidth="520" TextAlignment="Center" Text="{Binding EmptyText}" />
         <Button Classes="outline headerAction" Margin="0,10,0,0" HorizontalAlignment="Center" Content="{x:Static loc:Strings.Creator_AddFilm}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Plus}"
                 Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
       </StackPanel>

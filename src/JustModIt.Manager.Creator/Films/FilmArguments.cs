@@ -7,7 +7,7 @@ namespace JustModIt.Manager.Creator.Films;
 
 /// <summary>
 /// FFmpeg's arguments for what the creator does to a film. The film keeps its format, since the game expects what it had. The
-/// variables are <c>in:video</c>, <c>out:video</c>, <c>pkg:subtitles</c> and <c>pkg:fonts</c>.
+/// variables are <c>in:video</c>, <c>out:video</c>, <c>pkg:subtitles</c>, <c>pkg:fonts</c> and <c>pkg:audio</c>.
 /// </summary>
 public static class FilmArguments
 {
@@ -16,6 +16,7 @@ public static class FilmArguments
 
     private const string DrawsSubtitles = $"subtitles={{pkg:{SubtitlesName}}}";
     private const string OnePiece = "trim=start={segment:start}:end={segment:end},";
+    private const string Length = "-t";
     private const string FromItsStart = ",setpts=PTS-{segment:start}/TB";
 
     /// <summary>What stands in front of every list, which a page does not show.</summary>
@@ -87,14 +88,17 @@ public static class FilmArguments
         return filter?[filter.IndexOf(DrawsSubtitles, StringComparison.Ordinal)..^(filter.EndsWith(FromItsStart, StringComparison.Ordinal) ? FromItsStart.Length : 0)];
     }
 
-    /// <summary>The runs that <see cref="Picture"/> gave as one that makes the film in one piece; <see cref="Plain"/> for runs that a later app cut otherwise.</summary>
+    /// <summary>
+    /// The runs that <see cref="Picture"/> or <see cref="Track"/> gave as one that suits films of any length: in one piece, and without
+    /// the film's own; <see cref="Plain"/> for runs that a later app cut otherwise.
+    /// </summary>
     /// <param name="runs">The runs.</param>
     /// <param name="path">The film's path.</param>
     public static ValueList<StepRun> Whole(ValueList<StepRun> runs, string path)
     {
         if (runs is not [{ Segments: not null, Arguments: var cut }, { Arguments: var join }])
         {
-            return runs;
+            return [.. runs.Select(run => run.Arguments.Items.IndexOf(Length) is >= 0 and var length ? run with { Arguments = new(run.Arguments.Items.RemoveRange(length, 2)) } : run)];
         }
 
         var extension = Path.GetExtension(path).ToLowerInvariant();
@@ -109,7 +113,7 @@ public static class FilmArguments
         return [InOnePiece(extension, TracksOf(isSoundFirst, "0:v:0", "0:a?"), cut[filter][OnePiece.Length..^FromItsStart.Length], cut.Items[(filter + 1)..^(1 + FormatOf(extension).Count)])];
     }
 
-    /// <summary>The processor time that changing a film's picture takes about, as measured for each codec.</summary>
+    /// <summary>The processor time that changing a film's picture takes about, as measured for each codec; that of its sound alone is a fraction of the film's length.</summary>
     /// <param name="film">The film.</param>
     public static double CpuSeconds(FilmFacts film) => film.Frames.Times.Count * (double)film.Frames.Width * film.Frames.Height * film.Frames.Codec switch
     {
@@ -119,6 +123,50 @@ public static class FilmArguments
         "h264" => 43e-9,
         _ => 20e-9,
     };
+
+    /// <summary>The run that gives a film another sound track, which leaves the picture as it is.</summary>
+    /// <param name="film">The film.</param>
+    /// <param name="path">The film's path, whose extension the result keeps.</param>
+    /// <param name="recording">The recording's sound (<see cref="FilmFacts.SoundRunFor"/>).</param>
+    /// <param name="isBeside">Adds the recording after the film's own tracks instead of putting it in their place.</param>
+    /// <param name="language">The recording's language as a BCP 47 tag; empty for none.</param>
+    /// <returns>Null when nothing can write sound as the film has it, such as MP3, or FLV would get a second track, which it cannot hold.</returns>
+    public static StepRun? Track(FilmFacts film, string path, FilmSound recording, bool isBeside, string language)
+    {
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        var original = film.Sounds.Count > 0 ? film.Sounds[0] : recording with { Codec = extension switch { ".webm" or ".emov" or ".ogv" => "vorbis", ".wmv" => "wmav2", ".avi" => "pcm_s16le", _ => "aac" } };
+        var place = isBeside ? film.Sounds.Count : 0;
+        // Sound that is as the film's already needs no other encoding, which costs quality.
+        if ((recording == original ? ["copy"] : SoundEncoder(original.Codec)) is not { } encoder || (extension == ".flv" && place > 0))
+        {
+            return null;
+        }
+
+        List<string> arguments =
+        [
+            "-i", "{in:video}", "-i", "{pkg:audio}", .. TracksOf(film.IsSoundFirst, "0:v", isBeside ? ["0:a?", "1:a:0"] : ["1:a:0"]), "-map", "0:s?",
+            // Each track once, since FFmpeg warns of one it is told two codecs for.
+            "-c:v", "copy", "-c:s", "copy", .. Enumerable.Range(0, place).SelectMany(track => new[] { $"-c:a:{track}", "copy" }),
+            $"-c:a:{place}", encoder[0], .. encoder.Skip(1).Select(option => option.StartsWith('-') ? $"{option}:{place}" : option),
+        ];
+        if (recording != original)
+        {
+            arguments.AddRange([$"-ar:a:{place}", $"{original.SampleRate}", $"-ac:a:{place}", $"{original.Channels}"]);
+        }
+
+        if (language.Length > 0)
+        {
+            arguments.AddRange([$"-metadata:s:a:{place}", $"language={CultureInfo.GetCultureInfo(language).ThreeLetterISOLanguageName}"]);
+        }
+
+        if (!isBeside)
+        {
+            arguments.AddRange(["-disposition:a:0", "default"]);
+        }
+
+        // A longer recording does not make the film longer.
+        return Run([.. arguments, .. film.Seconds > 0 ? [Length, Seconds(film.Seconds)] : Array.Empty<string>(), .. Container(extension), "{out:video}"]);
+    }
 
     /// <summary>A run of arguments the author wrote.</summary>
     /// <param name="arguments">The arguments, without the program's name.</param>
@@ -154,8 +202,20 @@ public static class FilmArguments
     ];
 
     // In the original's order, by which a player may know them.
-    private static IReadOnlyList<string> TracksOf(bool isSoundFirst, string picture, string sound) =>
-        isSoundFirst ? ["-map", sound, "-map", picture] : ["-map", picture, "-map", sound];
+    private static IReadOnlyList<string> TracksOf(bool isSoundFirst, string picture, params string[] sounds) =>
+        [.. (isSoundFirst ? sounds.Append(picture) : sounds.Prepend(picture)).SelectMany(track => new[] { "-map", track })];
+
+    private static IReadOnlyList<string>? SoundEncoder(string codec) => codec switch
+    {
+        "aac" => ["aac", "-b:a", "192k"],
+        "vorbis" => ["libvorbis", "-q:a", "6"],
+        "opus" => ["libopus", "-b:a", "160k"],
+        "ac3" => ["ac3", "-b:a", "384k"],
+        "wmav1" or "wmav2" => ["wmav2", "-b:a", "192k"],
+        "mp2" => ["mp2", "-b:a", "256k"],
+        "flac" or "pcm_s16le" => [codec],
+        _ => null,
+    };
 
     // How a piece keeps every frame's exact time; null for formats that lose some when they are cut.
     private static IReadOnlyList<string>? TimesOf(string extension) => extension switch

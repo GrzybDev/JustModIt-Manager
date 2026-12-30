@@ -51,23 +51,42 @@ public sealed partial record FilmFacts(FrameList Frames, double Seconds, bool Ha
         }
 
         var rate = Rate().Match(result.Log) is { Success: true } shown ? double.Parse(shown.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
-        var length = Duration().Match(result.Log);
-        return new FilmFacts(frames,
-            length.Success ? TimeSpan.Parse(length.Groups[1].Value, CultureInfo.InvariantCulture).TotalSeconds : frames.Times[^1],
+        return new FilmFacts(frames, SecondsOf(result.Log) ?? frames.Times[^1],
             // The log rounds a rate to two decimals.
             rate != Math.Round(rate) && Math.Abs((Math.Round(rate) / 1.001) - rate) < 0.01,
             SoundsOf(result.Log))
         {
             Profile = ProfileName().Match(result.Log) is { Success: true } named ? named.Groups[1].Value : null,
-            IsSoundFirst = result.Log.IndexOf(": Audio: ", StringComparison.Ordinal) is >= 0 and var sound && sound < result.Log.IndexOf(": Video: ", StringComparison.Ordinal),
+            IsSoundFirst = ListsSoundFirst(result.Log),
         };
     }
 
-    /// <summary>The sound tracks of a film or a recording, which FFmpeg lists also when it finds no picture.</summary>
-    /// <param name="log">What came of <see cref="RunFor"/>.</param>
-    public static ValueList<FilmSound> SoundsOf(string log) =>
+    /// <summary>The run that tells only the length and the sound tracks of a film or a recording, from its head, however large it is.</summary>
+    /// <param name="file">The file's full path.</param>
+    public static FilmRun SoundRunFor(string file)
+    {
+        var path = "/in/file" + Path.GetExtension(file);
+        return new FilmRun([new(path, file)], ["-hide_banner", "-i", path, "-map", "0:v?", "-map", "0:a?", "-t", "0", "-c", "copy", "-f", "null", "-"]);
+    }
+
+    /// <summary>Reads what the run told, which names no frames.</summary>
+    /// <param name="result">What came of <see cref="SoundRunFor"/>.</param>
+    /// <returns>Null for a file that is neither a film nor a recording.</returns>
+    public static FilmFacts? ReadSounds(FilmRunResult result) =>
+        result.Problem is null ? new FilmFacts(new FrameList("", 0, 0, []), SecondsOf(result.Log) ?? 0, HasFractionalRate: false, SoundsOf(result.Log)) { IsSoundFirst = ListsSoundFirst(result.Log) } : null;
+
+    private static bool ListsSoundFirst(string log) =>
+        log.IndexOf(": Audio: ", StringComparison.Ordinal) is >= 0 and var sound && sound < log.IndexOf(": Video: ", StringComparison.Ordinal);
+
+    private static double? SecondsOf(string log) =>
+        Duration().Match(log) is { Success: true } length ? TimeSpan.Parse(length.Groups[1].Value, CultureInfo.InvariantCulture).TotalSeconds : null;
+
+    /// <summary>The sound tracks of a film or a recording.</summary>
+    /// <param name="log">What FFmpeg said of the file.</param>
+    internal static ValueList<FilmSound> SoundsOf(string log) =>
     [
-        .. Sound().Matches(log).Select(sound => new FilmSound(sound.Groups[1].Value, int.Parse(sound.Groups[2].Value, CultureInfo.InvariantCulture),
+        // What a run writes is listed after what it reads, a copied track once more.
+        .. Sound().Matches(log.Split("\nOutput #0")[0]).Select(sound => new FilmSound(sound.Groups[1].Value, int.Parse(sound.Groups[2].Value, CultureInfo.InvariantCulture),
             ChannelsOf(sound.Groups[3].Value))),
     ];
 

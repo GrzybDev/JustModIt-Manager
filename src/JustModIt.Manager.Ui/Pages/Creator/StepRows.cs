@@ -109,11 +109,17 @@ public sealed partial class StepItemRow(int index) : ObservableObject
 /// <summary>One of a few choices about a step's films, as a pill, kept while the choices stay, so a pressed one keeps the keyboard's focus.</summary>
 /// <param name="key">What it stands for.</param>
 /// <param name="name">Its words.</param>
-public sealed partial class FilmChoice(string key, string name) : ObservableObject
+/// <param name="hint">What it does; empty for a choice whose name says it.</param>
+/// <param name="use">Makes the choice, by its key.</param>
+public sealed partial class FilmChoice(string key, string name, string hint, IRelayCommand use) : ObservableObject
 {
     public string Key { get; } = key;
 
     public string Name { get; } = name;
+
+    public string Hint { get; } = hint;
+
+    public IRelayCommand Use { get; } = use;
 
     [ObservableProperty]
     public partial bool IsOn { get; private set; }
@@ -122,9 +128,11 @@ public sealed partial class FilmChoice(string key, string name) : ObservableObje
     /// <param name="pills">The pills shown.</param>
     /// <param name="choices">The choices.</param>
     /// <param name="on">The key of the one that is on.</param>
-    internal static void Show(ObservableCollection<FilmChoice> pills, IEnumerable<(string Key, string Name)> choices, string on)
+    /// <param name="use">Makes one of the choices, by its key.</param>
+    /// <param name="hintOf">Tells what a choice does by its key; null for choices whose names say it.</param>
+    internal static void Show(ObservableCollection<FilmChoice> pills, IEnumerable<(string Key, string Name)> choices, string on, IRelayCommand use, Func<string, string>? hintOf = null)
     {
-        CardGrid.Sync(pills, [.. choices.Select(choice => pills.FirstOrDefault(pill => pill.Key == choice.Key) ?? new FilmChoice(choice.Key, choice.Name))]);
+        CardGrid.Sync(pills, [.. choices.Select(choice => pills.FirstOrDefault(pill => pill.Key == choice.Key) ?? new FilmChoice(choice.Key, choice.Name, hintOf?.Invoke(choice.Key) ?? "", use))]);
         foreach (var pill in pills)
         {
             pill.IsOn = pill.Key == on;

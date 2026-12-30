@@ -62,6 +62,9 @@ public sealed class FilmFactsTests
         FilmFacts.Read(Kept["text.mp4"]).Should().BeNull();
         FilmFacts.Read(Kept["sound.mp3"]).Should().BeNull();
         FilmFacts.SoundsOf(Kept["sound.mp3"].Log).Should().Equal(new FilmSound("mp3", 44100, 1));
+        FilmFacts.ReadSounds(new FilmRunResult(null, "  Duration: 00:00:15.04, bitrate: 705 kb/s\n  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz, 1 channels, s16, 705 kb/s\n"
+            + "Output #0, null, to 'pipe:':\n  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 44100 Hz, 1 channels, s16, 705 kb/s\n", [])).Should().Match<FilmFacts>(facts =>
+            facts.Seconds == 15.04 && facts.Sounds.SequenceEqual(new[] { new FilmSound("pcm_s16le", 44100, 1) }), "what the run writes is listed as well");
         FilmFacts.UnreadableFormat("KB2n"u8).Should().Be("Bink 2");
         FilmFacts.UnreadableFormat("CRID"u8).Should().Be("CRI USM");
         FilmFacts.UnreadableFormat("BIKi"u8).Should().BeNull();

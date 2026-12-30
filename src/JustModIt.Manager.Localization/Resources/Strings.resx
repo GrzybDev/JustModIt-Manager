@@ -3843,7 +3843,7 @@
     <value>What to do with the films</value>
   </data>
   <data name="Creator_FilmPreset" xml:space="preserve">
-    <value>{preset, select, subtitles {Subtitles in the film} other {Own arguments}}</value>
+    <value>{preset, select, subtitles {Subtitles in the film} audio {Another audio track} other {Own arguments}}</value>
   </data>
   <data name="Creator_FilmsMatched" xml:space="preserve">
     <value>Matched by name: {matched} of {count, plural, one {# film} other {# films}} in the game</value>
@@ -3865,10 +3865,10 @@
     <value>No film found by name</value>
   </data>
   <data name="Creator_FilmsEmptyText" xml:space="preserve">
-    <value>A file such as intro_pl.ass in the folder belongs to intro.mp4 in the game. Films can also be added by hand.</value>
+    <value>A file such as {preset, select, audio {intro_pl.wav} other {intro_pl.ass}} in the folder belongs to intro.mp4 in the game. Films can also be added by hand.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {No subtitles of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} MissingFont {The folder with fonts lacks “{font}”, so a part of the subtitles would not show} MissingLetters {The font “{font}” lacks the characters {letters}} NotSubtitles {{file} is no subtitle file} Encoding {{file} cannot be read; saving it as UTF-8 helps} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
+    <value>{problem, select, NoSubtitles {No subtitles of this name} NoAudio {No recording of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} MissingFont {The folder with fonts lacks “{font}”, so a part of the subtitles would not show} MissingLetters {The font “{font}” lacks the characters {letters}} NotSubtitles {{file} is no subtitle file} NotAudio {{file} is no recording} Encoding {{file} cannot be read; saving it as UTF-8 helps} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotWriteSound {{codec} sound cannot be written, so this film cannot get another track} OneTrack {An FLV film can hold only one sound track} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
   </data>
   <data name="Creator_FilmWayOut" xml:space="preserve">
     <value>{problem, select, CannotRead {The finished film can go into the package with the step “Copy a file”.} other {That version needs a step of its own; both steps have to be limited to their versions.}}</value>
@@ -3906,6 +3906,12 @@
   <data name="Creator_FilmFontNote" xml:space="preserve">
     <value>The font files go into the package, so their licence has to allow it.</value>
   </data>
+  <data name="Creator_FilmTrack" xml:space="preserve">
+    <value>{place, select, instead {In place of the original} other {Beside the original}}</value>
+  </data>
+  <data name="Creator_FilmTrackHint" xml:space="preserve">
+    <value>{place, select, instead {The film has one track, the new one.} other {The film keeps its tracks, and the new one comes last. The game has to be able to choose it.}}</value>
+  </data>
   <data name="Creator_Preview" xml:space="preserve">
     <value>Preview</value>
   </data>
@@ -3922,10 +3928,10 @@
     <value>Next subtitle</value>
   </data>
   <data name="Creator_ChooseFilmFile" xml:space="preserve">
-    <value>Choose subtitles…</value>
+    <value>{preset, select, audio {Choose a recording…} other {Choose subtitles…}}</value>
   </data>
   <data name="Creator_ChangeFilmFile" xml:space="preserve">
-    <value>Change the subtitles of {film}</value>
+    <value>{preset, select, audio {Change the recording of {film}} other {Change the subtitles of {film}}}</value>
   </data>
   <data name="Creator_ArgumentsFrom" xml:space="preserve">
     <value>From “{preset}”</value>
