@@ -343,13 +343,17 @@ public sealed class UiHarness : IDisposable
         Agent.Link = AgentLink.Connecting;
         Window.Close();
         Settle();
-        // A page keeping work asks first. Left open, the window goes on animating, and the headless session runs the frames
-        // left over while it sets the next test up, without the fonts; so the work is let go, and the question has left before
-        // the test ends.
+        // A page keeping work asks first, and an open project is saved. Left open, the window goes on animating, and the headless
+        // session runs the frames left over while it sets the next test up, without the fonts; so the work is let go, and the
+        // window has closed before the test ends.
         var until = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        while (Shell.Dialogs.Current is { } question && DateTime.UtcNow < until)
+        while ((Window.IsVisible || Shell.Dialogs.Current is not null) && DateTime.UtcNow < until)
         {
-            LetGo(question);
+            if (Shell.Dialogs.Current is { } question)
+            {
+                LetGo(question);
+            }
+
             Thread.Sleep(16);
             Settle();
         }

@@ -161,14 +161,19 @@ internal sealed class Workspace : IDisposable
     public string MarkGameFolder(string path, string app) =>
         Game(Path.Combine(path, AppFolders.OwnerFileName), $$"""{"version":1,"app":"{{app}}"}""");
 
-    public void Dispose()
+    // A comparison that was stopped lets go of the file it read a moment later.
+    public void Dispose() => Eventually.HoldsAsync(IsDeleted).GetAwaiter().GetResult();
+
+    private bool IsDeleted()
     {
         try
         {
             Directory.Delete(Root, recursive: true);
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
+            return !Directory.Exists(Root);
         }
     }
 

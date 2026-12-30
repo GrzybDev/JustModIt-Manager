@@ -59,8 +59,8 @@ internal sealed class TempDirectory : IDisposable
     {
         try
         {
-            // A recursive delete fails on junctions without admin rights, so the links go first.
-            foreach (var link in Enumerable.Reverse(_links))
+            // A recursive delete fails on junctions without admin rights, so the links go first, but for one that a test moved.
+            foreach (var link in Enumerable.Reverse(_links).Where(Directory.Exists))
             {
                 Directory.Delete(link);
             }

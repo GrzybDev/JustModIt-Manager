@@ -462,7 +462,8 @@ public sealed class FolderComparerTests : IDisposable
             reports.Add(report);
             if (report.BytesDone > 0)
             {
-                cancellation.Cancel();
+                // Cancel would run the rest of the test here, inside the read that has to close the file.
+                _ = cancellation.CancelAsync();
             }
         });
 
