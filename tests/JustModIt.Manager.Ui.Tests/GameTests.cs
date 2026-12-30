@@ -562,6 +562,22 @@ public sealed class GameTests
         ui.Agent.Requests.OfType<DismissFailure>().Should().Equal(new DismissFailure(failed.Key, failed.Installs[0].Id));
     }
 
+    [AvaloniaTheory]
+    [InlineData(JobStage.Checking, "Pliki gry zostały bez zmian.")]
+    [InlineData(JobStage.RestoringPrevious, "Przywrócono wersję 1, więc gra jest w takim stanie jak przed zadaniem.")]
+    public void A_cancelled_update_says_that_the_old_version_came_back_only_once_it_was_removed(JobStage last, string text)
+    {
+        var update = UpdateAvailable("Ember Hollow", "4100");
+        var job = Job(update, JobKind.Update, JobStage.Downloading);
+        using var ui = Open(State(Busy(update, job)), update, update.Installs[0].Project);
+
+        ui.Click(ui.Find<Button>("SecondaryButton"));
+        ui.Agent.End(new JobEnded(job with { Stage = last, Sequence = job.Sequence + 1 }, JobOutcome.Cancelled));
+        ui.Push(State(update) with { Version = 7 });
+
+        (Page(ui).Step!.Kind, Page(ui).Step!.Text).Should().Be((StepKind.Cancelled, text));
+    }
+
     [AvaloniaFact]
     public void An_update_refused_for_files_the_uninstall_would_leave_says_to_uninstall_first()
     {

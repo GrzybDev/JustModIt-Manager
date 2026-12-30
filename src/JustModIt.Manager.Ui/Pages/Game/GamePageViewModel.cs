@@ -643,7 +643,7 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
 
         if (_cancelled == job.Id)
         {
-            _result = Cancelled(job, game);
+            _result = Cancelled(_ended?.Job.Id == job.Id ? _ended.Job : job, game);
             return;
         }
 
@@ -1346,8 +1346,10 @@ public sealed partial class GamePageViewModel : PageViewModel, IProjectCompariso
     private static NextStep Cancelled(JobView job, GameView? game)
     {
         var install = game?.Installs.FirstOrDefault(entry => entry.Id == job.InstallId);
+        // Only a job that got as far as removing the installed release has put it back.
+        var told = job is { Kind: JobKind.Update or JobKind.Repair, Stage: < JobStage.Uninstalling } ? JobKind.Install : job.Kind;
         return new NextStep(StepKind.Cancelled, Tone.Neutral, Icons.Undo, Text.Format(Strings.GamePage_CancelledTitle, ("kind", job.Kind.ToString())),
-            Text.Format(Strings.GamePage_CancelledText, ("kind", job.Kind.ToString()), ("version", install is null ? "" : GameWording.Version(install))))
+            Text.Format(Strings.GamePage_CancelledText, ("kind", told.ToString()), ("version", install is null ? "" : GameWording.Version(install))))
         {
             CanDismiss = true,
         };
