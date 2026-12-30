@@ -44,6 +44,33 @@ The workflow uploads the Windows files as a draft, then attaches the installer f
 the release with the Linux packages last, so players never see it without one system's files. When an upload fails in
 between, the draft stays: delete it on GitHub before releasing that version again.
 
+## The FFmpeg module
+
+[Custom steps](architecture/custom-steps.md) run an FFmpeg built as a WebAssembly module, which the apps download from
+the release `modules` of this repository (`ManagerModulesUrl` in each app's `Product.props`). It is a pre-release that
+holds no app:
+
+| File | What it is |
+|---|---|
+| `ffmpeg-<version>.wasm.br` | the module, packed with Brotli |
+| `ffmpeg-<version>-sources.tar` | the source archives it is built from and the recipe |
+
+Files are only ever added, since packages name a module by its hash. `modules/ffmpeg/` is the recipe: `build.sh` names
+the version, FFmpeg's and the number of the build (`5.1.11-1`), and `sources.txt` the sources.
+
+Actions > FFmpeg module builds the module whenever the recipe changes and fails unless `ModuleCatalogue`
+(`src/JustModIt.Manager.Core/CustomSteps/ModuleCatalogue.cs`) names its version, SHA-256 and sizes. To release a new
+version:
+
+1. Change the recipe, raise the version in `build.sh` and add its entry above the others in `ModuleCatalogue`, which
+   keeps the old ones. The workflow's log prints the entry it expects. Update `THIRD-PARTY-NOTICES.md` as well.
+2. On `main`, run Actions > FFmpeg module > Run workflow with `publish`. It builds and checks the module again, creates
+   the release when it is missing and uploads both files. A file that is there already fails the upload.
+3. Release the apps only then, since their package creator makes packages with the newest version.
+
+Every Monday, Actions > Wasmtime fixes compares Wasmtime's version in `native/wasmtime.targets` with the newest release
+of its line, and fails with the security advisories in between when there is a newer one.
+
 ## Signing
 
 Only the Windows files are signed: Linux has no code signing, and `install.sh` checks the AppImage against

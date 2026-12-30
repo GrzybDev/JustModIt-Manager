@@ -31,6 +31,9 @@ The [package creator](package-creator.md) has a library of projects and the page
   version and a row per part, whose cells open a panel. The bar under the tabs says what holds the build back.
 - `CreatorSession` holds a cell per part and version. Cells compare one at a time, an add-on after its base, and every
   cell is planned again on the thread pool after each change.
+- A custom step has a page of its own in place of the part's steps (`FilmStepViewModel` for FFmpeg,
+  `ModuleStepViewModel` for an author's module, over `CustomStepViewModel`). What FFmpeg has to tell or draw there runs
+  in the background, the newest change winning, and ends with the page.
 - There is no file watcher: a project is compared again when its page shows or the window comes to the front and the
   files differ from what the comparison saw.
 

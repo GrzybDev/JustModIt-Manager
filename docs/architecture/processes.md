@@ -11,6 +11,9 @@ One executable runs in one of three roles:
 Keeping the window in its own process keeps the tray small: the idle agent holds about 9 MB, while an Avalonia process
 keeps well over 100 MB even after its window closes. It also means a frozen or crashed window can never stop an install.
 
+The modules of [custom steps](custom-steps.md) run in an executable of their own, the step runner (`steprunner`), which
+the agent, or the window for the package creator, starts in a sandbox for one piece of work.
+
 ## Talking to each other
 
 The agent holds a per-user lock and serves a pipe that only the same user can open: a named mutex and a named pipe on
@@ -36,7 +39,8 @@ click in the window.
   becomes the window, so the agent lives outside Steam's game sessions and the window is the process that the desktop
   or Steam started.
 - Stopping the unit stops every process left in it, so the agent starts everything else (the window, the updater, games,
-  links) in a systemd scope of its own, with the user manager's current environment.
+  links) in a systemd scope of its own, with the user manager's current environment. Only the step runner stays in the
+  unit, so that it ends with the agent; when the system ends it for the memory it takes, the unit goes on.
 - At every start the agent keeps its desktop entry and icons in `~/.local/share` up to date: the entry registers the
   link scheme and offers an exit action and, for an AppImage, an uninstall action. The tray is a StatusNotifierItem and
   notifications go to `org.freedesktop.Notifications`, both over D-Bus. On a desktop without a tray the window comes

@@ -47,6 +47,8 @@ To repozytorium zawiera wspólną platformę i dwie zbudowane na niej aplikacje:
 - **Działa na Windows i Linuksie**: na Linuksie instaluje się w folderze domowym bez uprawnień administratora, gra
   uruchamiana przez Steama w Protonie dostaje paczki zrobione dla jej wersji na Windows, a w trybie gry na Steam Decku
   okno otwiera się ze skrótu w bibliotece Steama.
+- **Przygotowuje pliki, których paczka nie może zawierać**, na przykład filmy z gry z napisami: na Twoim komputerze, z
+  zainstalowanej gry i w izolacji od reszty systemu.
 - **Lekka w zasobniku**: działająca w tle część aplikacji zajmuje na Windows w spoczynku około 9 MB pamięci, a okno to
   osobny proces, który kończy się po jego zamknięciu.
 - **Kreator paczek**: rozpoznaje grę po plikach w folderze, a zapisany projekt obejmuje kilka wersji gry i jej
@@ -73,7 +75,7 @@ Dokumentacja techniczna jest po angielsku.
 
 Wymagania: [.NET SDK](https://dotnet.microsoft.com/download) w wersji z `global.json` oraz narzędzia do bibliotek
 natywnych: na Windows 10/11 x64 Visual Studio 2022/2026 albo Build Tools z komponentem „Programowanie aplikacji
-klasycznych w języku C++”, na Linuksie x86-64 CMake, make, meson, Ninja, nasm oraz kompilator C i C++.
+klasycznych w języku C++”, na Linuksie x86-64 CMake, make, meson, Ninja, nasm, xz oraz kompilator C i C++.
 
 ```bash
 git clone --recurse-submodules https://github.com/GrzybDev/JustModIt-Manager.git

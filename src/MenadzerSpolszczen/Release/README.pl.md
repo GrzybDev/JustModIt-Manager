@@ -108,9 +108,10 @@ SteamOS nie da się zainstalować Millennium.
 ## Prywatność
 
 Aplikacja nie zbiera danych o sposobie korzystania z niej. Łączy się tylko z Bazą Spolszczeń (lista spolszczeń, paczki
-i obrazy), z GitHubem (aktualizacje aplikacji) i z serwerami obrazów pokazywanych przez stronę. Pobranie paczki liczy
-się na stronie spolszczenia tak samo jak pobranie ze strony. Żeby liczyło się raz na instalację, tylko to żądanie niesie
-losowy identyfikator instalacji, który nic nie mówi o graczu ani o komputerze; ponowna instalacja aplikacji daje nowy.
+i obrazy), z GitHubem (aktualizacje aplikacji oraz FFmpeg, gdy spolszczenie przygotowuje filmy z gry na komputerze
+gracza) i z serwerami obrazów pokazywanych przez stronę. Pobranie paczki liczy się na stronie spolszczenia tak samo jak
+pobranie ze strony. Żeby liczyło się raz na instalację, tylko to żądanie niesie losowy identyfikator instalacji, który
+nic nie mówi o graczu ani o komputerze; ponowna instalacja aplikacji daje nowy.
 
 Po nieoczekiwanym zamknięciu aplikacja może wysłać opis błędu jej autorom: tylko za zgodą albo bez pytania, gdy
 włączy się to w ustawieniach. Przed wysłaniem widać, co pójdzie; raport zawiera tylko sam błąd, bez nazwy użytkownika,

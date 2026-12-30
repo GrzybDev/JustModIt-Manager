@@ -47,6 +47,8 @@ This repository holds the shared platform and the two apps built on it:
 - **Runs on Windows and Linux**: on Linux it installs into the home folder without administrator rights, a game that
   Steam runs through Proton takes the packages made for its Windows build, and on the Steam Deck's Game Mode the window
   opens from its shortcut in Steam's library.
+- **Makes files a package cannot carry**, such as the game's films with subtitles, on your computer from your own copy
+  of the game, in a sandbox.
 - **Light in the tray**: the background agent holds about 9 MB of memory when idle on Windows; the window is a separate
   process that exits when you close it.
 - **Package creator** for authors: saved projects cover several versions of a game and its add-ons, the game is
@@ -71,7 +73,7 @@ This repository holds the shared platform and the two apps built on it:
 
 Requirements: the [.NET SDK](https://dotnet.microsoft.com/download) version from `global.json` and the tools for the
 native libraries: on Windows 10/11 x64, Visual Studio 2022/2026 or Build Tools with the "Desktop development with C++"
-workload; on Linux x86-64, CMake, make, meson, Ninja, nasm and a C and a C++ compiler.
+workload; on Linux x86-64, CMake, make, meson, Ninja, nasm, xz and a C and a C++ compiler.
 
 ```bash
 git clone --recurse-submodules https://github.com/GrzybDev/JustModIt-Manager.git

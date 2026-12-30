@@ -53,6 +53,21 @@ differently. Without them each file is downloaded and installed as it is.
   `projects/v1/teams/<team>/<project>/releases/<release>/files/<uuid>/download/` only for a file with a `layout`. For
   such a file the answer must then be the address of its shared object.
 
+## Files made on the player's computer
+
+The package of a release file may [make files on the player's computer](package-format.md#custom-steps), which can take
+minutes. The apps read an optional `custom_steps` on the release file, an object worked out from the package's manifest:
+
+| Field | Value |
+|---|---|
+| `files` | how many `outputs` the `custom` operations name together |
+| `cpu_seconds` | the sum of `measured.cpuSeconds` in each operation's first result |
+| `longest_seconds` | the largest `measured.cpuSeconds` of one operation divided by its pieces (its `segments.count`, or 1) |
+
+With it the app tells the time before the download, and downloads no package whose modules the computer cannot isolate.
+Null means that nothing is known, not that the package makes no files; the app then learns both from the downloaded
+package.
+
 ## Links
 
 The website can open the app with `<scheme>://install/<game>/<team>/<project>?features=<key>,…`, where the scheme is

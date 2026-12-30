@@ -107,10 +107,10 @@ Millennium" in the settings), since Millennium cannot be installed on SteamOS.
 ## Privacy
 
 The app collects no data about how you use it. It talks only to Baza Spolszczeń (the list of translations, packages and
-images), to GitHub (updates of the app) and to the hosts of the images that the site shows. Downloading a package
-counts on the translation's page, just like a download from the website. So that it counts once per installation, that
-request alone carries a random installation id, which says nothing about you or your computer; reinstalling the app
-gives a new one.
+images), to GitHub (updates of the app, and FFmpeg once a translation makes the game's films on your computer) and to
+the hosts of the images that the site shows. Downloading a package counts on the translation's page, just like a
+download from the website. So that it counts once per installation, that request alone carries a random installation id,
+which says nothing about you or your computer; reinstalling the app gives a new one.
 
 If the app closes unexpectedly, it can send a description of the error to its authors: only when you agree, or without
 asking once you turn that on in the settings. You see what goes before it is sent; it holds only the error itself, with

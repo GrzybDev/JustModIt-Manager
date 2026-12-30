@@ -29,7 +29,8 @@ Messages that depend on a number use [ICU MessageFormat](https://unicode-org.git
 ```
 
 Use the plural categories of your language. `other` is always required, and `#` is the number. In a `select`, keep the
-branch names and translate only the text inside the braces.
+branch names and translate only the text inside the braces. Braces between apostrophes, as in `'{in:…}'`, are shown as
+they are; keep the apostrophes.
 
 To check the result, run the UI tests with `UI_RENDERS` set to a folder and look at the screenshots for text that
 doesn't fit.

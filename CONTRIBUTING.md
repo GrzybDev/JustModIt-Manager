@@ -13,11 +13,12 @@ For anything bigger than a small fix, open an issue before you start, so we can 
 
 ## Building and testing
 
-You need the .NET SDK version from `global.json` and the tools for the native libraries (xdelta3, and on Linux the AVIF
-decoder), which the first build of a checkout with its submodules builds:
+You need the .NET SDK version from `global.json` and the tools for the native parts: xdelta3, the step runner, which
+links the Wasmtime library that the build downloads, and on Linux the AVIF decoder. The first build of a checkout with
+its submodules builds them:
 
 - on Windows 10/11 x64, Visual Studio or Build Tools with the "Desktop development with C++" workload;
-- on Linux x86-64, CMake 3.22 or later, make, a C and a C++ compiler, meson, Ninja and nasm (without nasm the AVIF
+- on Linux x86-64, CMake 3.22 or later, make, a C and a C++ compiler, meson, Ninja, xz and nasm (without nasm the AVIF
   decoder builds in plain C).
 
 ```bash
@@ -32,6 +33,9 @@ dotnet run --project src/MenadzerSpolszczen
 - UI tests run headless. Set `UI_RENDERS` to a folder to save screenshots of what they show.
 - A test of what only one system has skips on the other. On Linux, the tests of the D-Bus services start a bus of their
   own and skip where `dbus-daemon` is missing.
+- Tests with the real FFmpeg module skip unless `MANAGER_FFMPEG_MODULE` names its unpacked `.wasm` file, the version
+  that `ModuleCatalogue` lists first. The head of `modules/ffmpeg/Dockerfile` has the commands that build it with
+  Docker.
 - Live tests use your real Steam library and the real site. They are off unless you set `MANAGER_LIVE_TESTS=1`. The
   games they use are named in `tests/live-games.json`, which git ignores: copy `tests/live-games.example.json` there
   and fill in games installed on your machine. On Linux, its `linux` object names a Steam game that runs through Proton
