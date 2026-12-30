@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Platform;
+using JustModIt.Manager.Core.State;
 using JustModIt.Manager.Protocol.Messages;
 using JustModIt.Manager.Protocol.Views;
 using JustModIt.Manager.Ui.Navigation;
@@ -79,6 +80,29 @@ public sealed class CreatorWorkspace : IDisposable
 
         return Entry(key, "Lantern Isle", folder, GameInstallState.Installed);
     }
+
+    /// <summary>Lantern Isle with a test package of the creator's on it, as the agent's state has it.</summary>
+    /// <param name="id">The install's id.</param>
+    public GameView LanternWithTestInstall(Guid id) => new()
+    {
+        Key = Lantern,
+        Name = "Lantern Isle",
+        Status = new GameStatusView(MyGameState.TestInstalled),
+        Detected = Detected[1].Game,
+        Installs =
+        [
+            new InstallView
+            {
+                Id = id,
+                Status = new GameStatusView(MyGameState.TestInstalled),
+                InstalledAt = TestStates.Now,
+                InstallDirectory = GameFolder,
+                BackupDirectory = Path.Combine(GameFolder, ".example-app"),
+                PackageFileName = "Lantern Isle.zip",
+                IsTest = true,
+            },
+        ],
+    };
 
     public string Author(string path, string content) => Write(AuthorFolder, path, content);
 

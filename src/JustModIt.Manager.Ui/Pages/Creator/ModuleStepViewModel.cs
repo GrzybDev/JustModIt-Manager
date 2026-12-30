@@ -24,6 +24,8 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
 
     public override bool ShowsItems => Items.Count > 1;
 
+    public override string ItemsName => Strings.Creator_StepFiles;
+
     public override string AddItemText => Strings.Creator_AddSet;
 
     public override string AddItemHint => Strings.Creator_AddSetHint;

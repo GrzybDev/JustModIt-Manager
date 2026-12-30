@@ -31,23 +31,19 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
 
     /// <summary>FFmpeg is being downloaded, once per computer.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOwnPart))]
     public partial bool IsFetching { get; private set; }
 
     public static string FetchingText => Text.Format(Strings.Creator_ModuleFetching, ("size", DownloadSize));
 
     /// <summary>Why FFmpeg could not be downloaded; empty while nothing went wrong.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasOwnPart))]
     public partial string FetchProblem { get; private set; } = "";
-
-    public override bool HasOwnPart => IsFetching || FetchProblem.Length > 0;
 
     public override bool HasFiles => Items.Count > 0;
 
-    public override string ItemsTitle => Strings.Creator_Films;
-
     public override bool ShowsItems => true;
+
+    public override string ItemsName => Strings.Creator_Films;
 
     public override string AddItemText => Strings.Creator_AddFilm;
 

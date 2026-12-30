@@ -262,7 +262,7 @@ public sealed class CreatorStepTests : IDisposable
         await ui.RenderBothAsync("k2-fetch-failed");
         failure = null;
         ui.Click(ui.Button(Strings.Library_Retry));
-        await UiHarness.WaitUntilAsync(() => !step.HasOwnPart);
+        await UiHarness.WaitUntilAsync(() => step.FetchProblem.Length == 0 && !step.IsFetching);
 
         ui.Pickers.Files = [Game("Movies/intro.mp4"), Game("Movies/credits.mp4"), Path.Combine(_work.Root, "elsewhere.mp4")];
         ui.Click(ui.Find<Button>("AddItem"));
@@ -477,15 +477,57 @@ public sealed class CreatorStepTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_author_looks_at_another_set_while_one_is_made_and_each_keeps_how_its_making_ended()
+    {
+        using var ui = await _work.OpenAsync(steps: _runner);
+        var page = await StepsAsync(ui, Baker(Atlas, Titles));
+        page.Session!.Change(project => project.WithLibraryNotice(new LibraryNotice(Module, "MIT", "https://example.org/font-baker", "Font Baker")));
+        var step = await OpenAsync(ui, 0);
+        Hold();
+        await StartMakingAsync(ui);
+        ui.Click(ui.Find<ListBox>("ItemList"));
+        ui.Press(Key.End);
+        (step.IsMaking, step.Chosen!.Index, step.Items[0].State.Label).Should().Be((true, 1, "Przetwarzanie 0%"));
+        ui.Press(Key.Delete);
+        step.Items.Should().HaveCount(2, "the list's keys do no more than its buttons, which are off");
+        await ui.RenderBothAsync("k3-making-another");
+        ui.Click(ui.Find<Button>("StopMaking"));
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking);
+
+        _runner.OnJob = (job, _) => Task.FromResult<StepProblem?>(File.ReadAllText(job.Inputs[0].HostPath).StartsWith("the titles", StringComparison.Ordinal) ? StepProblem.ModuleFailed : null);
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => step.Items[1].HasProblem);
+        (step.Items[0].State.Label, step.Items[1].Problem).Should().Be(("przerwano", "Moduł zakończył pracę z błędem."));
+        page.CloseStep();
+        await page.ReleaseAsAsync("1.0");
+        await UiHarness.WaitUntilAsync(() => page.CanBuild);
+        ui.Click(ui.Find<Button>("BuildButton"));
+        await UiHarness.WaitUntilAsync(() => page.Build.HasProblem);
+        ui.Click(ui.Button(Strings.Creator_ShowStep));
+        await UiHarness.WaitUntilAsync(() => page.StepPage is { Chosen: { Index: 1, HasProblem: true } });
+        page.StepPage!.MakingProblem.Should().Be("Moduł zakończył pracę z błędem.", "the page tells what stopped the build");
+        page.StepPage.CanMake.Should().BeTrue();
+        ui.Push(TestStates.Idle(creatorMode: true) with { Version = 100, Games = [_work.LanternWithTestInstall(Guid.NewGuid())] });
+        await UiHarness.WaitUntilAsync(() => !page.StepPage.CanMake);
+    }
+
+    [AvaloniaFact]
     public async Task Without_the_sandbox_steps_can_be_read_but_neither_added_nor_changed()
     {
-        using var ui = await _work.OpenAsync();
+        using var look = new ManualResetEventSlim();
+        (_runner.IsAvailable, _runner.Look) = (false, look);
+        using var ui = await _work.OpenAsync(steps: _runner);
         var page = await StepsAsync(ui, Baker(Atlas));
-        await UiHarness.WaitUntilAsync(() => !page.Creator.HasSandbox);
+        var step = await OpenAsync(ui, 0);
+        step.CanEdit.Should().BeTrue("the look at the sandbox takes a moment");
+        look.Set();
+        await UiHarness.WaitUntilAsync(() => !ui.Find<TextBox>("StepName").IsEffectivelyEnabled);
+        page.CloseStep();
+        await UiHarness.WaitUntilAsync(() => ui.Find<StepList>().Any(list => list.IsEffectivelyVisible));
         ui.Find<Button>("AddCustom").IsEffectivelyEnabled.Should().BeFalse();
         await ui.RenderBothAsync("k1-no-sandbox", () => ui.Find<Button>("AddCustom").BringIntoView(new Rect(0, 0, 10, 200)));
 
-        var step = await OpenAsync(ui, 0);
+        step = await OpenAsync(ui, 0);
         (step.CanEdit, step.CanMake).Should().Be((false, false));
         ui.Find<TextBox>("StepName").IsEffectivelyEnabled.Should().BeFalse();
         await ui.RenderAsync("k3-no-sandbox");
@@ -550,6 +592,8 @@ public sealed class CreatorStepTests : IDisposable
         var step = ui.Page().StepPage!;
         var isStarted = false;
         step.PropertyChanged += (_, _) => isStarted |= step.IsMaking;
+        // The list brings the chosen result into sight, which scrolls the page, too.
+        UiHarness.Settle();
         await UiHarness.WaitUntilAsync(() => !ui.Page().Session!.IsPlanning && step.CanMake);
         ui.Click(ui.Find<Button>("Make"));
         await UiHarness.WaitUntilAsync(() => isStarted);

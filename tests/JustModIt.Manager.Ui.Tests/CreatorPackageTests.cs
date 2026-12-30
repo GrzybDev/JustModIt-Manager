@@ -1129,7 +1129,7 @@ public sealed class CreatorPackageTests : IDisposable
         ui.Click(ui.Button(page.OfferAction));
         await UiHarness.WaitUntilAsync(() => page.IsTable && page.Cells.All(cell => cell.IsCompared && cell.Review is not null));
         Patches(page.Cells[1]).Should().BeFalse("the file is the first version's own, so it is no work of the author's");
-        var install = LanternWithTestInstall();
+        var install = _work.LanternWithTestInstall(TestInstallId);
         ui.Push(TestStates.Idle(creatorMode: true) with { Version = ++_version, Games = [install with { Installs = [install.Installs[0] with { IsTest = false }] }] });
 
         page = await ReopenAsync(ui, () => { });
@@ -1581,29 +1581,8 @@ public sealed class CreatorPackageTests : IDisposable
     private AppStateView State(JobView? job, bool installed) => TestStates.Idle(creatorMode: true) with
     {
         Version = ++_version,
-        Games = installed ? [LanternWithTestInstall()] : [],
+        Games = installed ? [_work.LanternWithTestInstall(TestInstallId)] : [],
         Jobs = job is null ? [] : [job],
-    };
-
-    private GameView LanternWithTestInstall() => new()
-    {
-        Key = CreatorWorkspace.Lantern,
-        Name = "Lantern Isle",
-        Status = new GameStatusView(MyGameState.TestInstalled),
-        Detected = _work.Detected[1].Game,
-        Installs =
-        [
-            new InstallView
-            {
-                Id = TestInstallId,
-                Status = new GameStatusView(MyGameState.TestInstalled),
-                InstalledAt = TestStates.Now,
-                InstallDirectory = _work.GameFolder,
-                BackupDirectory = Path.Combine(_work.GameFolder, ".example-app"),
-                PackageFileName = "Lantern Isle.zip",
-                IsTest = true,
-            },
-        ],
     };
 
     private static JobView Job(Guid id, JobKind kind, JobStage stage) => new()

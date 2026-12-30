@@ -195,7 +195,7 @@ public sealed class UiHarness : IDisposable
 
     /// <summary>The controls a player can reach that a screen reader would read out without a name.</summary>
     public IEnumerable<Control> Unnamed() =>
-        Find<Control>().Where(control => control is Button or ToggleButton or ToggleSwitch or TextBox && control.IsEffectivelyVisible
+        Find<Control>().Where(control => control is Button or ToggleButton or ToggleSwitch or TextBox or ListBox && control.IsEffectivelyVisible
             && string.IsNullOrWhiteSpace(Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(control).GetName()));
 
     /// <summary>A real click in the middle of a control, scrolled into view first, so hit testing and click handlers run.</summary>

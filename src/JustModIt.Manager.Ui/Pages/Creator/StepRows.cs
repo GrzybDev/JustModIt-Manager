@@ -1,12 +1,33 @@
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustModIt.Manager.Creator.Building;
+using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Pages.Library;
 using JustModIt.Manager.Ui.Theme;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
+
+/// <summary>What makes a result of a custom step on a version of the game.</summary>
+/// <param name="Planned">The operation.</param>
+/// <param name="Findings">What is wrong with it.</param>
+internal sealed record StepOperation(PlannedOperation Planned, IReadOnlyList<PlanFinding> Findings)
+{
+    /// <summary>Nothing keeps the result from being made.</summary>
+    public bool CanRun => !Findings.Any(finding => finding.BlocksBuild);
+}
+
+/// <summary>How the making of a custom step's result ended.</summary>
+/// <param name="Problem">Why it could not be made; empty when it was, or when the author stopped it.</param>
+/// <param name="Log">What the modules wrote, unfolded after a failure; null for nothing.</param>
+/// <param name="Failure">What the problem is; null for none or an unexpected one.</param>
+public sealed record StepEnding(string Problem, StepLogView? Log = null, BuildFailure? Failure = null)
+{
+    /// <summary>The author stopped the making.</summary>
+    public bool IsStopped { get; init; }
+}
 
 /// <summary>A result of a custom step on its page, such as a set of files: what it is made from and how it stands.</summary>
 /// <param name="index">Its place in the step.</param>

@@ -1,16 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:ui="using:JustModIt.Manager.Ui.Controls"
+             xmlns:theme="using:JustModIt.Manager.Ui.Theme"
              xmlns:loc="using:JustModIt.Manager.Localization"
              x:Class="JustModIt.Manager.Ui.Pages.Creator.ModuleStepView"
              x:DataType="creator:ModuleStepViewModel">
-  <Border Classes="creatorCard" Padding="20,16,20,20">
-    <StackPanel Spacing="12">
-      <StackPanel Spacing="2">
-        <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Module}" />
-        <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ModuleNotice}" />
+  <StackPanel Spacing="16">
+    <Border Classes="creatorCard" Padding="20,16,20,20" IsEnabled="{Binding CanEdit}">
+      <StackPanel Spacing="12">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Module}" />
+          <TextBlock Classes="caption" Text="{x:Static loc:Strings.Creator_ModuleNotice}" />
+        </StackPanel>
+        <creator:NoticeFields Classes="inRow" DataContext="{Binding Notice}" />
       </StackPanel>
-      <creator:NoticeFields Classes="inRow" DataContext="{Binding Notice}" />
-    </StackPanel>
-  </Border>
+    </Border>
+
+    <!-- The sets of files, once there are several. -->
+    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding ShowsItems}">
+      <StackPanel>
+        <creator:StepItemList />
+        <Border Classes="stepFile">
+          <WrapPanel ItemSpacing="12" LineSpacing="6">
+            <Button x:Name="AddItem" Classes="outline headerAction" Content="{Binding AddItemText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Plus}" Command="{Binding AddItemCommand}"
+                    IsEnabled="{Binding CanEdit}" />
+            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding AddItemHint}" />
+          </WrapPanel>
+        </Border>
+      </StackPanel>
+    </Border>
+  </StackPanel>
 </UserControl>

@@ -113,7 +113,7 @@
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Border.stepRow.problem, Border.runtimeRow.problem">
+  <Style Selector="Border.stepRow.problem, Border.runtimeRow.problem, Border.stepFile.problem">
     <Setter Property="Background" Value="#0FEF4444" />
   </Style>
   <Style Selector="Border.number.problem">

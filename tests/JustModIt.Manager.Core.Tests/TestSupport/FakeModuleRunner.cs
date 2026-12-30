@@ -12,7 +12,18 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>The module's file, which the packages of tests carry.</summary>
     public static readonly byte[] Module = "join"u8.ToArray();
 
-    public bool IsAvailable { get; set; } = true;
+    public bool IsAvailable
+    {
+        get
+        {
+            Look?.Wait();
+            return field;
+        }
+        set;
+    } = true;
+
+    /// <summary>Holds up the look at the sandbox until it is set; null for one that ends at once.</summary>
+    public ManualResetEventSlim? Look { get; set; }
 
     /// <summary>What every job's modules wrote.</summary>
     public string Log { get; set; } = "the module's log";

@@ -6,7 +6,7 @@
              xmlns:loc="using:JustModIt.Manager.Localization"
              x:Class="JustModIt.Manager.Ui.Pages.Creator.FilmStepView"
              x:DataType="creator:FilmStepViewModel">
-  <Panel>
+  <StackPanel Spacing="16">
     <Border Classes="creatorCard" Padding="20,16" IsVisible="{Binding IsFetching}" theme:Motion.Enter="True">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
         <ui:Icon Data="{x:Static theme:Icons.Download}" Width="18" Height="18" VerticalAlignment="Center" />
@@ -20,5 +20,16 @@
                 IsVisible="{Binding FetchProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" theme:Motion.Enter="True">
       <Button x:Name="FetchAgain" Classes="outline small" HorizontalAlignment="Left" Content="{x:Static loc:Strings.Library_Retry}" Command="{Binding FetchCommand}" />
     </ui:Callout>
-  </Panel>
+
+    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="20,12,14,12">
+          <TextBlock Classes="h4" VerticalAlignment="Center" Text="{x:Static loc:Strings.Creator_Films}" />
+          <Button x:Name="AddItem" Grid.Column="1" Classes="link" FontSize="13" VerticalAlignment="Center" Content="{Binding AddItemText}"
+                  Command="{Binding AddItemCommand}" IsEnabled="{Binding CanEdit}" />
+        </Grid>
+        <creator:StepItemList />
+      </StackPanel>
+    </Border>
+  </StackPanel>
 </UserControl>

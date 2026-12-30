@@ -15,10 +15,12 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 // The making of the chosen result's files, which ends with the page, and what the modules said.
 public abstract partial class CustomStepViewModel
 {
+    // How the last making of each result ended, which holds while the result stays as it was.
+    private readonly Dictionary<StepItem, StepEnding> _endings = [];
     private CancellationTokenSource? _making;
 
-    // How the last making ended, which holds until the result changes.
-    private (StepItem Item, bool IsStopped, string Problem, StepLogView? Log)? _ended;
+    // The author may look at other results while one is made.
+    private int _made;
 
     /// <summary>Files are being made, which freezes the step until it ends or is stopped.</summary>
     [ObservableProperty]
@@ -34,6 +36,9 @@ public abstract partial class CustomStepViewModel
     public virtual string? MakeHint => null;
 
     public bool CanEdit => !IsMaking && Page.Creator.HasSandbox;
+
+    // The modules can run over the game, which holds its own files, and not those of a package installed on it.
+    private bool CanRun => Page.Creator.HasSandbox && Page.Cell is not { IsBlocked: true };
 
     /// <summary>The chosen result has all it takes, and its files are not made yet.</summary>
     [ObservableProperty]
@@ -74,6 +79,26 @@ public abstract partial class CustomStepViewModel
     /// <param name="made">Its row in the project's record.</param>
     protected virtual string Tell(StepRecord made) => SizeOf(made);
 
+    // How the last making of a result ended; null for one that was not made here as it is now.
+    private StepEnding? EndOf(int index) => _endings.Count == 0 ? null : _endings.GetValueOrDefault(Step.Items[index]);
+
+    /// <summary>Takes why a build could not make one of the step's results, as if it was made here.</summary>
+    /// <param name="failed">The failure.</param>
+    internal void TakeFailure(PackageBuildException failed)
+    {
+        if (failed.Operation?.Item is { } item)
+        {
+            _endings[item.Step] = Ending(failed);
+        }
+    }
+
+    private StepEnding Ending(PackageBuildException failed)
+    {
+        var log = failed.Log.Length > 0 ? CreatorWording.StepLog(IsOwn, failed.Log) : null;
+        log?.IsShown = true;
+        return new StepEnding(CreatorWording.StepFailure(failed, CreatorWording.GameIndexName(failed.Paths[0].Replace('\\', '/'))), log, failed.Failure);
+    }
+
     [RelayCommand]
     private async Task MakeAsync()
     {
@@ -87,39 +112,38 @@ public abstract partial class CustomStepViewModel
         // The step stands still while its files are made.
         Page.Review.CloseWaysBack();
 
-        var item = Step.Items[_chosen];
-        List<PlannedOperation> operations = [.. _operations[_chosen]];
-        var (problem, log, isStopped, compares) = ("", "", false, false);
+        _made = _chosen;
+        var (item, ended) = (Step.Items[_made], new StepEnding(""));
+        List<PlannedOperation> operations = [.. _operations[_made].Where(operation => operation.CanRun).Select(operation => operation.Planned)];
         using var making = _making = new CancellationTokenSource();
         try
         {
-            (_ended, IsMaking) = (null, true);
+            _endings.Remove(item);
+            IsMaking = true;
             ShowProgress(null);
             var made = await Page.Creator.Maker.MakeAsync(Page.ProjectId, operations, new LatestProgress<StepMakingProgress>(ShowProgress), making.Token).ConfigureAwait(true);
-            log = made[operations[0]].Log;
+            ended = ended with { Log = made[operations[0]].Log is { Length: > 0 } log ? CreatorWording.StepLog(IsOwn, log) : null };
         }
         catch (OperationCanceledException) when (making.IsCancellationRequested)
         {
-            isStopped = true;
+            ended = ended with { IsStopped = true };
         }
         catch (PackageBuildException failed)
         {
-            compares = failed.Failure == BuildFailure.FilesChanged;
-            (problem, log) = (CreatorWording.StepFailure(failed, CreatorWording.GameIndexName(failed.Paths[0].Replace('\\', '/'))), failed.Log);
+            ended = Ending(failed);
         }
         // Anything else ends the making like the failures above rather than the window.
         catch (Exception exception)
         {
             LogMakingFailed(Page.Creator.Log, exception);
-            problem = Text.Format(Strings.Creator_Unexpected, ("error", exception.GetType().Name));
+            ended = ended with { Problem = Text.Format(Strings.Creator_Unexpected, ("error", exception.GetType().Name)) };
         }
         finally
         {
             _making = null;
         }
 
-        _ended = (item, isStopped, problem, log.Length > 0 ? CreatorWording.StepLog(IsOwn, log) : null);
-        _ended?.Log?.IsShown = problem.Length > 0;
+        _endings[item] = ended;
         await Page.ReadRecordAsync().ConfigureAwait(true);
         if (Page.StepPage != this)
         {
@@ -128,7 +152,7 @@ public abstract partial class CustomStepViewModel
 
         IsMaking = false;
         Show();
-        if (compares)
+        if (ended.Failure == BuildFailure.FilesChanged)
         {
             await Page.CheckAsync(anyway: true).ConfigureAwait(true);
         }
@@ -148,41 +172,39 @@ public abstract partial class CustomStepViewModel
         Progress = percent;
         MakingText = GameWording.Join(
         [
-            Items.Count > 1 ? Chosen?.Name ?? "" : "",
+            Items.Count > 1 ? Items[_made].Name : "",
             Text.Format(Strings.Creator_FilmState, ("state", "Making"), ("percent", Formats.Percent(percent))),
             progress is { Count: > 1 } ? Text.Format(Strings.Creator_FileOf, ("number", progress.Number), ("count", progress.Count))
                 : IsOwn ? Text.Format(Strings.Creator_TrialRun, ("second", percent >= 50 ? "true" : "false")) : "",
         ]);
         TimeLeft = GameWording.TimeLeft(progress?.Left);
-        if (Chosen is { } row)
-        {
-            row.State = StateOf(row.Index);
-        }
+        Items[_made].State = StateOf(_made);
     }
+
+    /// <summary>Follows what keeps the version's game from being used, such as a test package installed on it.</summary>
+    internal void ShowBlock() => ShowMaking();
 
     private void ShowMaking()
     {
-        var item = Step.Items[_chosen];
-        var ended = _ended is { } last && last.Item == item ? last : default;
-        var made = _operations[_chosen].Select(Page.MadeOf).FirstOrDefault();
-        CanMake = made is null && _operations[_chosen].Any() && Page.Creator.HasSandbox && item.Files.Values.All(path => path.Length > 0)
-            && !Problems.Concat(ArgumentsProblems).Concat(Files.SelectMany(row => row.Findings)).Any(line => line.Tone == Tone.Danger);
+        var (ended, made) = (EndOf(_chosen), MadeOf(_chosen));
+        CanMake = made is null && CanRun && _operations[_chosen].FirstOrDefault() is { CanRun: true };
         Outcome = made is null ? StateOf(_chosen) : new LineContent(Icons.Check, Tone.Success, Tell(made));
-        (MakingProblem, Log) = (ended.Problem ?? "", ended.Log);
+        (MakingProblem, Log) = (ended?.Problem ?? "", ended?.Log);
         OnPropertyChanged(nameof(CanEdit));
     }
 
+    private StepRecord? MadeOf(int index) => _operations[index].Select(operation => Page.MadeOf(operation.Planned)).FirstOrDefault();
+
     private LineContent StateOf(int index)
     {
-        if (IsMaking && index == _chosen)
+        if (IsMaking && index == _made)
         {
             return new LineContent(Icons.LoaderCircle, Tone.Info, Text.Format(Strings.Creator_FilmState, ("state", "Making"), ("percent", Formats.Percent((int)Progress))),
                 TimeLeft.Length > 0 ? TimeLeft : null) { IsBusy = true };
         }
 
-        return _operations[index].Select(Page.MadeOf).FirstOrDefault() is { } made ? new LineContent(Icons.Check, Tone.Success, SizeOf(made))
-            : new LineContent(Icons.Hourglass, Tone.Neutral, Text.Format(Strings.Creator_FilmState,
-                ("state", _ended is { IsStopped: true } ended && ended.Item == Step.Items.ElementAtOrDefault(index) ? "Stopped" : "NotMade")));
+        return MadeOf(index) is { } made ? new LineContent(Icons.Check, Tone.Success, SizeOf(made))
+            : new LineContent(Icons.Hourglass, Tone.Neutral, Text.Format(Strings.Creator_FilmState, ("state", EndOf(index) is { IsStopped: true } ? "Stopped" : "NotMade")));
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The files of a custom step could not be made")]

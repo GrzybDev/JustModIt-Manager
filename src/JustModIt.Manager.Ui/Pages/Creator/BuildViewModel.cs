@@ -269,7 +269,7 @@ public sealed partial class BuildViewModel : ObservableObject, IDisposable
             {
                 _stoppedAt = (failed.Part ?? "", step);
                 StepFailure = CreatorWording.StepLog(item.Modules.Count > 0, failed.Log);
-                StepFailure.ShowStep = new RelayCommand(() => _page.ShowStep(new CellKey(_stoppedAt.Part, version), _stoppedAt.Step, item.Index));
+                StepFailure.ShowStep = new RelayCommand(() => _page.ShowStep(new CellKey(_stoppedAt.Part, version), _stoppedAt.Step, item.Index, failed));
             }
 
             if (NeedsComparison)

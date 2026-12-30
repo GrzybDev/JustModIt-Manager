@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using JustModIt.Manager.Ui.Controls;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
@@ -40,6 +41,9 @@ internal static class ReviewRows
     public static readonly IValueConverter IsSuccess = new FuncValueConverter<Tone, bool>(tone => tone == Tone.Success);
 
     public static readonly IValueConverter IsInfo = new FuncValueConverter<Tone, bool>(tone => tone == Tone.Info);
+
+    /// <summary>The tint of a row that something is wrong with.</summary>
+    public static readonly IValueConverter ProblemTint = new FuncValueConverter<bool, IBrush>(hasProblem => hasProblem ? new ImmutableSolidColorBrush(0x0FEF4444) : Brushes.Transparent);
 
     /// <summary>A delete step has one path, which takes the room of both.</summary>
     public static readonly IValueConverter SpanWhenAlone = new FuncValueConverter<bool, int>(hasSecond => hasSecond ? 1 : 3);

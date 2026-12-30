@@ -24,7 +24,7 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
 
     private readonly string _part;
     private int _chosen;
-    private ILookup<int, PlannedOperation> _operations = Enumerable.Empty<PlannedOperation>().ToLookup(_ => 0);
+    private ILookup<int, StepOperation> _operations = Enumerable.Empty<StepOperation>().ToLookup(_ => 0);
 
     /// <summary>Opens the page of a step.</summary>
     /// <param name="page">The project's page.</param>
@@ -34,7 +34,7 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     {
         (Page, Session, Index, _part, _chosen) = (page, page.Session!, index, page.Session!.Part.Name, item);
         Title = Step.Title;
-        _ = page.Creator.LookForSandboxAsync();
+        _ = FollowSandboxAsync();
     }
 
     public ProjectPageViewModel Page { get; }
@@ -72,20 +72,17 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     [ObservableProperty]
     public partial StepItemRow? Chosen { get; set; }
 
-    /// <summary>The page has a part of its own to show between the step's head and its results.</summary>
-    public virtual bool HasOwnPart => true;
-
     /// <summary>The step has a result whose files can be chosen and made.</summary>
     public virtual bool HasFiles => true;
-
-    /// <summary>What heads the list of results; empty for none.</summary>
-    public virtual string ItemsTitle => "";
 
     /// <summary>The page lists the step's results; one set of files needs no list.</summary>
     public abstract bool ShowsItems { get; }
 
     /// <summary>The files' card offers a second result, since no list does and the first one has files.</summary>
     public bool OffersSecond => !ShowsItems && Files.Count > 0;
+
+    /// <summary>What the list of results is called.</summary>
+    public abstract string ItemsName { get; }
 
     /// <summary>The words of the button that adds a result.</summary>
     public abstract string AddItemText { get; }
@@ -117,11 +114,8 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        var plans = Page.Review.PlansOf(Index);
-        _operations = plans.SelectMany(plan => plan.Operations).Where(operation => operation.StepIndex == Index && operation.Item is not null).ToLookup(operation => operation.Item!.Index);
         // The chosen version's plan speaks, or the first one's that runs the step.
-        var findings = (plans.Count == 0 ? [] : plans[0].Findings.Where(finding => finding.StepIndex == Index && finding.Kind != FindingKind.StepModule))
-            .ToLookup(finding => plans[0].Operations[finding.OperationIndex!.Value].Item?.Index ?? -1);
+        _operations = Page.Review.OperationsOf(Index).ToLookup(operation => operation.Planned.Item!.Index);
         (Row, Crumb) = (Page.Review.RowOf(Index), Text.Format(Strings.Creator_StepNumber, ("number", Index + 1)));
         // Not while the author types a space at its end.
         if (Title.Trim() != step.Title)
@@ -129,17 +123,27 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
             Title = step.Title;
         }
 
-        ShowItems(step, findings);
+        ShowItems(step);
         _chosen = Math.Clamp(_chosen, 0, Math.Max(Items.Count - 1, 0));
         Chosen = Items.ElementAtOrDefault(_chosen);
         // Only a film's step carries little enough beside its module to be worth telling.
-        var carried = IsOwn ? 0 : _operations.SelectMany(each => each).SelectMany(operation => operation.Item!.Payloads).DistinctBy(file => file.Path).Sum(file => file.File?.Stamp.Size ?? 0);
+        var carried = IsOwn ? 0 : _operations.SelectMany(each => each).SelectMany(operation => operation.Planned.Item!.Payloads).DistinctBy(file => file.Path).Sum(file => file.File?.Stamp.Size ?? 0);
         About = GameWording.Join([ModuleText, TimeOf(step), carried > 0 ? Text.Format(Strings.Creator_StepCarries, ("size", Formats.FileSize(carried))) : ""]);
-        ShowFiles(step.Items[_chosen], [.. findings[_chosen]]);
+        ShowFiles(step.Items[_chosen], FindingsOf(_chosen));
         ShowMaking();
         OnPropertyChanged(nameof(ShowsItems));
         OnPropertyChanged(nameof(OffersSecond));
         OnPropertyChanged(nameof(HasFiles));
+    }
+
+    // The look at the sandbox starts a program, so the page may be there before it ends.
+    private async Task FollowSandboxAsync()
+    {
+        await Page.Creator.LookForSandboxAsync().ConfigureAwait(true);
+        if (Page.StepPage == this)
+        {
+            ShowBlock();
+        }
     }
 
     /// <summary>Follows the step to its new place among the steps; a step that went closes the page, which keeps the place it was at.</summary>
@@ -162,11 +166,14 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         {
             making.Cancel();
             Page.Services.Toasts.Show(new ToastViewModel(ToastTone.Info, Icons.Hourglass,
-                Text.Format(Strings.Creator_MakingStopped, ("file", CreatorWording.GameIndexName(_operations[_chosen].First().Path))), null));
+                Text.Format(Strings.Creator_MakingStopped, ("file", CreatorWording.GameIndexName(_operations[_made].First().Planned.Path))), null));
         }
 
         GC.SuppressFinalize(this);
     }
+
+    // What is wrong with a result on the version the page speaks of.
+    private IReadOnlyList<PlanFinding> FindingsOf(int index) => _operations[index].FirstOrDefault()?.Findings ?? [];
 
     /// <summary>Changes the step in the project.</summary>
     /// <param name="change">Turns the step into the changed one.</param>
@@ -196,6 +203,12 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     private void RemoveItem(StepItemRow row)
     {
+        // The list keeps its keys while a result is made, since the author may look at others.
+        if (!CanEdit)
+        {
+            return;
+        }
+
         var (index, item) = (row.Index, Step.Items[row.Index]);
         // The page goes on with the result it shows.
         _chosen -= index < _chosen ? 1 : 0;
@@ -234,7 +247,11 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     // A step without files keeps its module and arguments in one empty result, which the first real one replaces.
     private static bool IsEmpty(CustomStep step) => step.Items is [{ Files.Count: 0 }];
 
-    private void ShowItems(CustomStep step, ILookup<int, PlanFinding> findings)
+    // What keeps a result from being made; empty for nothing.
+    private string ProblemOf(int index) =>
+        FindingsOf(index).FirstOrDefault(finding => finding.BlocksBuild) is { } finding ? CreatorWording.Finding(finding, isStep: true) : EndOf(index)?.Problem ?? "";
+
+    private void ShowItems(CustomStep step)
     {
         var count = IsEmpty(step) ? 0 : step.Items.Count;
         while (Items.Count > count)
@@ -250,16 +267,14 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         foreach (var row in Items)
         {
             Describe(row, step.Items[row.Index]);
-            row.State = StateOf(row.Index);
-            row.Problem = findings[row.Index].FirstOrDefault(finding => finding.BlocksBuild) is { } finding ? CreatorWording.Finding(finding, isStep: true)
-                : _ended is { IsStopped: false, Problem: var problem } ended && ended.Item == step.Items[row.Index] ? problem : "";
+            (row.State, row.Problem) = (StateOf(row.Index), ProblemOf(row.Index));
         }
     }
 
     // How long players wait, told once every file was made here.
     private string TimeOf(CustomStep step)
     {
-        List<StepRecord?> made = [.. step.Items.Select((_, index) => _operations[index].Select(Page.MadeOf).FirstOrDefault())];
+        List<StepRecord?> made = [.. step.Items.Select((_, index) => MadeOf(index))];
         if (made.Contains(null))
         {
             return "";

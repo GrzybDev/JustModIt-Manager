@@ -85,10 +85,13 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="MaxHeight" Value="336" />
+  </Style>
+  <Style Selector="creator|ProjectPage.short ListBox.stepItems">
+    <Setter Property="MaxHeight" Value="184" />
   </Style>
   <Style Selector="ListBox.stepItems > ListBoxItem">
-    <Setter Property="Padding" Value="17,11,14,11" />
+    <Setter Property="Padding" Value="0" />
     <Setter Property="BorderThickness" Value="3,0,0,0" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="CornerRadius" Value="0" />
@@ -115,8 +118,8 @@
     <Setter Property="BorderThickness" Value="0,1,0,0" />
     <Setter Property="BorderBrush" Value="{StaticResource HairlineBrush}" />
   </Style>
-  <Style Selector="Border.stepFile.problem">
-    <Setter Property="Background" Value="#0FEF4444" />
+  <Style Selector="ListBox.stepItems Border.stepFile">
+    <Setter Property="Padding" Value="17,11,14,11" />
   </Style>
   <Style Selector="TextBlock.mono">
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:ui="using:JustModIt.Manager.Ui.Controls"
+             xmlns:theme="using:JustModIt.Manager.Ui.Theme"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.StepItemList"
+             x:DataType="creator:CustomStepViewModel">
+  <!-- The arrows choose the result that the page shows, and Tab goes on to its row's button and out of the list. A game may have
+       hundreds of films, so the list scrolls by itself and the page's other parts stay in reach, also while a result is made. -->
+  <ListBox x:Name="ItemList" Classes="stepItems" ItemsSource="{Binding Items}" SelectedItem="{Binding Chosen}" KeyboardNavigation.TabNavigation="Continue" theme:Motion.Stagger="True"
+           AutomationProperties.Name="{Binding ItemsName}">
+    <ListBox.Styles>
+      <Style Selector="ListBoxItem:not(:selected)">
+        <Setter Property="IsTabStop" Value="False" />
+      </Style>
+      <Style Selector="ListBoxItem:not(:selected) Button">
+        <Setter Property="IsTabStop" Value="False" />
+      </Style>
+      <Style Selector="ListBoxItem" x:DataType="creator:StepItemRow">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
+        <Setter Property="Background" Value="{Binding HasProblem, Converter={x:Static creator:ReviewRows.ProblemTint}}" />
+      </Style>
+    </ListBox.Styles>
+    <ListBox.ItemTemplate>
+      <DataTemplate x:DataType="creator:StepItemRow">
+        <Border Classes="stepFile">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+            <ui:Icon Data="{Binding Icon}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Classes.dangerText="{Binding HasProblem}" />
+            <!-- Films of one folder differ only at their paths' ends. -->
+            <TextBlock Grid.Column="1" Classes="rowTitle" Text="{Binding Name}" TextTrimming="LeadingCharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding Name}" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Spacing="1">
+              <TextBlock Classes="caption" Text="{Binding Detail}" IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Classes="rowText dangerText" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+            </StackPanel>
+            <ui:StatusLine Grid.Column="2" FontSize="13" LineHeight="20" Icon="{Binding State.Icon}" Tone="{Binding State.Tone}" Label="{Binding State.Label}" Detail="{Binding State.Detail}"
+                           StacksDetail="True" IsBusy="{Binding State.IsBusy}" MaxWidth="260" IsVisible="{Binding !HasProblem}" />
+            <Button Grid.Column="3" Classes="icon" Margin="0,-6" VerticalAlignment="Top" ToolTip.Tip="{Binding RemoveName}" CommandParameter="{Binding}"
+                    Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).RemoveItemCommand}"
+                    IsEnabled="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).CanEdit}">
+              <ui:Icon Data="{x:Static theme:Icons.X}" Width="16" Height="16" />
+            </Button>
+          </Grid>
+        </Border>
+      </DataTemplate>
+    </ListBox.ItemTemplate>
+  </ListBox>
+</UserControl>

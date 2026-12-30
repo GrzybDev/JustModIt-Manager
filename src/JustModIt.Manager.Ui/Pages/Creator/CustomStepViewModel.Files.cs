@@ -175,7 +175,7 @@ public abstract partial class CustomStepViewModel
         return StepArguments.IsName(name) ? name : "file";
     }
 
-    private void ShowFiles(StepItem item, List<PlanFinding> findings)
+    private void ShowFiles(StepItem item, IReadOnlyList<PlanFinding> findings)
     {
         List<string> variables = [.. item.Files.Keys.OrderBy(variable => variable.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal))
             .ThenBy(variable => variable, StringComparer.Ordinal)];
@@ -223,7 +223,7 @@ public abstract partial class CustomStepViewModel
             row.Path = path;
         }
 
-        var files = isFolder ? _operations[_chosen].FirstOrDefault()?.Item!.Payloads.Count(file => $"{StepItem.PayloadPrefix}{file.Name}" == row.Variable) ?? 0 : 0;
+        var files = isFolder ? _operations[_chosen].FirstOrDefault()?.Planned.Item!.Payloads.Count(file => $"{StepItem.PayloadPrefix}{file.Name}" == row.Variable) ?? 0 : 0;
         row.Count = files > 0 ? " · " + Text.Format(Strings.Creator_FileCount, ("count", files)) : "";
         // A result without a place is asked for it, which says all.
         row.Findings = Lines(findings.Where(finding => IsAbout(finding, row, path) && !(row.IsAsking && finding.Kind == FindingKind.StepFileNotChosen)));

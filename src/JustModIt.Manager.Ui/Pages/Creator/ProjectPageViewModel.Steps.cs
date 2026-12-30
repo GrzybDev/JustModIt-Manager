@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Building;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Projects;
 using JustModIt.Manager.Creator.Steps;
@@ -37,13 +38,19 @@ public sealed partial class ProjectPageViewModel
     /// <summary>Opens the page of a custom step of the part shown.</summary>
     /// <param name="step">The step's place.</param>
     /// <param name="item">The place in the step of the result to show.</param>
-    internal void OpenStep(int step, int item = 0)
+    /// <param name="failed">Why a build could not make that result; null for no such failure.</param>
+    internal void OpenStep(int step, int item = 0, PackageBuildException? failed = null)
     {
         CloseStep();
         if (Session?.Part.Steps.ElementAtOrDefault(step) is CustomStep custom)
         {
             (Tab, ShowsOperations) = (ProjectTab.Release, true);
             StepPage = custom.RunsOwnModule ? new ModuleStepViewModel(this, step, item) : new FilmStepViewModel(this, step, item);
+            if (failed is not null)
+            {
+                StepPage.TakeFailure(failed);
+            }
+
             // A step added a moment ago is shown with the plan that holds it.
             if (!Session.IsPlanning)
             {
@@ -57,12 +64,13 @@ public sealed partial class ProjectPageViewModel
     /// <param name="cell">The cell whose package the build made.</param>
     /// <param name="step">The step's place.</param>
     /// <param name="item">The place in the step of the result that failed.</param>
-    internal void ShowStep(CellKey cell, int step, int item)
+    /// <param name="failed">Why it failed.</param>
+    internal void ShowStep(CellKey cell, int step, int item, PackageBuildException failed)
     {
         if (Session is { } session && session.Cells.Contains(cell))
         {
             session.Select(cell);
-            OpenStep(step, item);
+            OpenStep(step, item, failed);
         }
     }
 

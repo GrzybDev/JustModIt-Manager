@@ -118,10 +118,15 @@ public sealed partial class ReviewViewModel
         _session.ChangePart(_ => changed);
     }
 
-    /// <summary>The plans of the part's versions that run a step, the chosen version's first.</summary>
+    /// <summary>What makes a step's results on the versions that run it, the chosen version's first.</summary>
     /// <param name="step">The step's place.</param>
-    internal List<PackagePlan> PlansOf(int step) =>
-        [.. PartPlans().Where(plan => plan.Operations.Any(operation => operation.StepIndex == step && operation.Item is not null)).OrderByDescending(plan => ReferenceEquals(plan, _session.Review?.Plan))];
+    internal List<StepOperation> OperationsOf(int step) =>
+    [
+        .. PartCells().OrderByDescending(cell => cell == _session.Selected).SelectMany(cell => _session.ReviewOf(cell)?.Plan is not { } plan ? [] : plan.Operations.Index()
+            .Where(operation => operation.Item.StepIndex == step && operation.Item.Item is not null)
+            .Select(operation => new StepOperation(operation.Item,
+                [.. plan.Findings.Where(finding => finding.OperationIndex == operation.Index && finding.Kind != FindingKind.StepModule)]))),
+    ];
 
     /// <summary>The step's row in the list of steps.</summary>
     /// <param name="step">The step's place.</param>

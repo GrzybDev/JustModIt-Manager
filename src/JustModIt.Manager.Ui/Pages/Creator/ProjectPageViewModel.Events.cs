@@ -78,6 +78,11 @@ public sealed partial class ProjectPageViewModel
             CompareOutdated();
         }
 
+        if (sender is CellViewModel && e.PropertyName == nameof(CellViewModel.State))
+        {
+            StepPage?.ShowBlock();
+        }
+
         // The last build's packages stand while no comparison runs or found a change since them.
         if (sender is CellViewModel && e.PropertyName is nameof(CellViewModel.State) or nameof(CellViewModel.HasChanges))
         {

@@ -58,48 +58,8 @@
       <ItemsControl ItemsSource="{Binding Problems}" ItemTemplate="{StaticResource FindingTemplate}" IsVisible="{Binding !!Problems.Count}" />
     </StackPanel>
 
-    <ContentControl Content="{Binding}" IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasOwnPart}" />
-
-    <!-- The step's results: the arrows choose the one whose files stand below, and Delete takes it off. -->
-    <Border x:Name="StepItems" Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding ShowsItems}" IsEnabled="{Binding CanEdit}">
-      <StackPanel>
-        <TextBlock Classes="h4" Margin="20,16,20,12" Text="{Binding ItemsTitle}" IsVisible="{Binding ItemsTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <ListBox x:Name="ItemList" Classes="stepItems" ItemsSource="{Binding Items}" SelectedItem="{Binding Chosen}" theme:Motion.Stagger="True">
-          <ListBox.KeyBindings>
-            <KeyBinding Gesture="Delete" Command="{Binding RemoveItemCommand}" CommandParameter="{Binding Chosen}" />
-          </ListBox.KeyBindings>
-          <ListBox.Styles>
-            <Style Selector="ListBoxItem" x:DataType="creator:StepItemRow">
-              <Setter Property="AutomationProperties.Name" Value="{Binding Spoken}" />
-            </Style>
-          </ListBox.Styles>
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="creator:StepItemRow">
-              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
-                <ui:Icon Data="{Binding Icon}" Width="18" Height="18" Margin="0,1,0,0" VerticalAlignment="Top" Classes.dangerText="{Binding HasProblem}" />
-                <StackPanel Grid.Column="1" Spacing="1">
-                  <TextBlock Classes="rowTitle" Text="{Binding Name}" />
-                  <TextBlock Classes="caption" Text="{Binding Detail}" />
-                  <TextBlock Classes="rowText dangerText" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
-                </StackPanel>
-                <ui:StatusLine Grid.Column="2" FontSize="13" LineHeight="20" Icon="{Binding State.Icon}" Tone="{Binding State.Tone}" Label="{Binding State.Label}" Detail="{Binding State.Detail}"
-                               StacksDetail="True" IsBusy="{Binding State.IsBusy}" MaxWidth="260" IsVisible="{Binding !HasProblem}" />
-                <Button Grid.Column="3" Classes="icon" Margin="0,-5,0,0" VerticalAlignment="Top" ToolTip.Tip="{Binding RemoveName}" CommandParameter="{Binding}"
-                        Command="{Binding $parent[UserControl].((creator:CustomStepViewModel)DataContext).RemoveItemCommand}">
-                  <ui:Icon Data="{x:Static theme:Icons.X}" Width="16" Height="16" />
-                </Button>
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-        <Border Classes="stepFile">
-          <WrapPanel ItemSpacing="12" LineSpacing="6">
-            <Button x:Name="AddItem" Classes="outline headerAction" Content="{Binding AddItemText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Plus}" Command="{Binding AddItemCommand}" />
-            <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding AddItemHint}" />
-          </WrapPanel>
-        </Border>
-      </StackPanel>
-    </Border>
+    <!-- What is each page's own. -->
+    <ContentControl Content="{Binding}" />
 
     <!-- The files the modules see, by the variables that name them. -->
     <Border x:Name="StepFiles" Classes="creatorCard" ClipToBounds="True" IsEnabled="{Binding CanEdit}" IsVisible="{Binding HasFiles}">
