@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -24,6 +25,8 @@ namespace JustModIt.Manager.Ui.Tests;
 // The presets of a step with films, over a stand-in of FFmpeg that knows a film's codec by what the film's file says.
 public sealed partial class CreatorStepTests
 {
+    private const string Subtitles = "subtitles={pkg:subtitles}:fontsdir={pkg:fonts}";
+
     [AvaloniaFact]
     public async Task Films_with_matching_subtitles_are_there_when_the_step_is_added_and_the_build_makes_them_with_one_copy_of_the_fonts()
     {
@@ -43,7 +46,7 @@ public sealed partial class CreatorStepTests
         hold.SetResult();
         await UiHarness.WaitUntilAsync(() => step.Items.All(row => row.State.Label == "jeszcze nie przetworzono") && step.MatchedText.Length > 0);
         step.MatchedText.Should().Be("Dopasowano po nazwie: 3 z 4 filmów w grze");
-        step.FontsText.Should().Be("Czcionki: fonts/");
+        step.FontsText.Should().Be("Czcionki: fonts/ (Inter)");
         step.Items[2].Detail.Should().Be("subs/intro_pl.ass · zastępuje plik gry");
         step.About.Should().Be("FFmpeg · U gracza od ok. 1 do 2 min, zależnie od komputera · W paczce: 303,2\u00a0KB", "the size and the length of its films tell how long it takes");
         ItemsOf(page).Should().OnlyContain(item => item.Runs.Count == 2 && item.Runs[0].Segments == new StepSegments(2, 10) && item.MadeFrom == 9);
@@ -136,19 +139,23 @@ public sealed partial class CreatorStepTests
         _work.Author("subs/c.ass", Ass("c"));
         _work.Game("Movies/logo.mp4", "h264 film");
         await AddFontAsync();
-        _runner.OnJob = (job, _) => Task.FromResult<StepProblem?>(job.Inputs[0].HostPath.EndsWith("d.mp4", StringComparison.Ordinal) ? StepProblem.ModuleFailed : null);
+        _runner.OnJob = (job, _) => Task.FromResult<StepProblem?>(job.Inputs[0].HostPath.EndsWith("d.mp4", StringComparison.Ordinal) || job.Inputs.Any(input => input.HostPath.EndsWith("e_pl.ass", StringComparison.Ordinal)) ? StepProblem.ModuleFailed : null);
+        _runner.OnLog = job => job.Inputs.Any(input => input.HostPath.EndsWith("f_pl.ass", StringComparison.Ordinal)) ? "Invalid UTF-8 in decoded subtitles text" : "";
         using var ui = await OpenWithFfmpegAsync();
         var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
         var step = await AddFfmpegAsync(ui);
         ui.Pickers.Files = [Game("Movies/logo.mp4")];
         ui.Click(ui.Find<Button>("AddItem"));
-        await UiHarness.WaitUntilAsync(() => step.Items.Count == 10 && step.Items.Count(row => row.HasProblem) == 4 && !step.IsReading, () => string.Join('\n', step.Items.Select(row => row.Spoken)));
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 10 && step.Items.Count(row => row.HasProblem) == 6, () => string.Join('\n', step.Items.Select(row => row.Spoken)));
 
         step.Items.Where(row => row.HasProblem).Select(row => (row.Name, row.Problem, row.ActionText)).Should().Equal(
             ("Movies/b.bk2", "Filmów Bink 2 nie można odczytać ani zapisać. Gotowy film można dołączyć do paczki krokiem „Skopiuj plik”.", ""),
             ("Movies/c.mp4", "HEVC można odczytać, ale nie zapisać, więc film nie zachowa formatu", ""), ("Movies/d.mp4", "Pliku nie można odczytać jako filmu", ""),
+            ("Movies/e.mp4", "subs/e_pl.ass nie jest plikiem napisów", ""), ("Movies/f.mp4", "Nie można odczytać pliku subs/f_pl.ass; pomoże zapisanie go w UTF-8", ""),
             ("Movies/logo.mp4", "Brak napisów o tej nazwie", "Wybierz napisy…"));
-        page.BlockedText.Should().Be("Najpierw trzeba poprawić 4 problemy w kroku 2.", "each of these films would stop the build, the last one after hours");
+        page.BlockedText.Should().Be("Najpierw trzeba poprawić 6 problemów w kroku 2.", "each of these films would stop the build, the last one after hours");
+        step.Chosen = step.Items[4];
+        step.CanMake.Should().BeFalse("its subtitles would not show");
         var frames = _runner.OnRun!;
         _runner.OnRun = (args, files) => args[^1] == "/out/.result" ? FakeFfmpeg.Frames(199) : frames(args, files);
         step.Chosen = step.Items[6];
@@ -235,27 +242,32 @@ public sealed partial class CreatorStepTests
     }
 
     [AvaloniaFact]
-    public async Task Hundreds_of_films_are_read_the_chosen_one_first_and_scroll_in_a_list_of_their_own()
+    public async Task Hundreds_of_films_are_read_behind_the_author_s_changes_and_scroll_in_a_list_of_their_own()
     {
         AddFilms([.. Enumerable.Range(1, 300).Select(film => $"film_{film:000}_with_a_name")]);
+        _work.Author("subs/other.ass", Ass("other"));
         await AddFontAsync();
         using var ui = await OpenWithFfmpegAsync();
         await StepsAsync(ui, new DeleteFileStep(Atlas));
         var film = new TaskCompletionSource();
-        _runner.OnJob = async (_, token) =>
+        _runner.OnJob = async (job, token) =>
         {
-            await film.Task.WaitAsync(token);
+            await (job.Stages[0].Runs[0].Contains("framemd5") ? film.Task.WaitAsync(token) : Task.CompletedTask);
             return null;
         };
         var step = await AddFfmpegAsync(ui);
         await UiHarness.WaitUntilAsync(() => step.Items.Count == 300 && _runner.Works.Count == 1);
-        step.Chosen = step.Items[249];
+        ui.Pickers.File = Author("subs/other.ass");
+        ui.Click(ui.Button(step.Items[0].ChangeName));
         await UiHarness.WaitUntilAsync(() => _runner.Works.Count == 2);
-        _runner.Works.Last().Jobs[0].Inputs.Should().ContainSingle().Which.HostPath.Should().EndWith("film_250_with_a_name.mp4", "the film the author chose does not wait for hundreds of others");
+        _runner.Works.Last().Jobs[0].Inputs.Should().Contain(input => input.HostPath.EndsWith("other.ass", StringComparison.Ordinal), "the author's change does not wait for hundreds of films");
+        step.Chosen = step.Items[249];
+        await UiHarness.WaitUntilAsync(() => _runner.Works.Count == 3);
+        _runner.Works.Last().Jobs.First(job => job.Stages[0].Runs[0].Contains("framemd5")).Inputs.Should().ContainSingle().Which.HostPath.Should().EndWith("film_250_with_a_name.mp4", "nor does the film the author chose");
         film.SetResult();
         await UiHarness.WaitUntilAsync(() => step.Items.Count == 300 && step.Items.All(row => row.State.Label == "jeszcze nie przetworzono"), () => step.Items.Count(row => row.State.IsBusy).ToString(Text.Culture));
 
-        _runner.Works.Should().HaveCount(2, "FFmpeg starts once for all that is left");
+        _runner.Works.Should().HaveCount(3, "FFmpeg starts once for all that is left");
         var list = ui.Find<ListBox>("ItemList");
         list.GetRealizedContainers().Count().Should().BeLessThan(20);
         ui.Click(list);
@@ -267,7 +279,7 @@ public sealed partial class CreatorStepTests
     }
 
     [AvaloniaFact]
-    public async Task Without_fonts_the_step_waits_for_the_folder_that_the_author_chooses_and_old_subtitles_keep_their_encoding()
+    public async Task Without_fonts_the_app_s_own_goes_into_the_folder_and_plain_subtitles_take_the_look_the_author_gives_them()
     {
         AddFilms("intro", "outro");
         File.Delete(Author("subs/intro_pl.ass"));
@@ -281,16 +293,36 @@ public sealed partial class CreatorStepTests
         page.BlockedText.Should().Be("Najpierw trzeba poprawić problem w kroku 2.", "FFmpeg would leave the subtitles out without a word");
         page.Review.Steps[1].Findings.Select(line => line.Text).Should().Equal("Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą");
         await ui.RenderBothAsync("k2-no-fonts");
-        await AddFontAsync();
-        Directory.Move(Author("fonts"), Author("typefaces"));
-        ui.Pickers.Folder = Author("typefaces");
-        page.OnWindowActivated();
-        await page.CheckAsync(anyway: true);
-        ui.Click(ui.Button(Strings.Creator_ChooseFonts));
-        await UiHarness.WaitUntilAsync(() => !step.LacksFonts && ItemsOf(page).TrueForAll(item => item.Runs.Count == 2));
-        step.FontsText.Should().Be("Czcionki: typefaces/");
+        ui.Click(ui.Find<Button>("UseInter"));
+        await UiHarness.WaitUntilAsync(() => step.AsksForLook && ItemsOf(page)[0].Runs.Count == 2);
+        Directory.GetFiles(Author("fonts")).Select(Path.GetFileName).Should().BeEquivalentTo("Inter-Regular.ttf", "Inter-Bold.ttf");
+        step.FontsText.Should().Be("Czcionki: fonts/ (Inter)");
         step.Items[0].Detail.Should().Be("subs/intro_pl.srt · kodowanie Windows-1250 · zastępuje plik gry");
-        ItemsOf(page)[0].Runs[0].Arguments.Should().Contain(argument => argument.Contains("subtitles={pkg:subtitles}:fontsdir={pkg:fonts}:charenc=CP1250", StringComparison.Ordinal));
+        await ui.RenderAsync("k2-inter");
+
+        await AddFontAsync("Ember");
+        page.OnWindowActivated();
+        await UiHarness.WaitUntilAsync(() => step.HasFontChoice);
+        ui.Click(Pill(ui, "Ember"));
+        ui.Click(Pill(ui, "Duża"));
+        await UiHarness.WaitUntilAsync(() => !page.Session!.IsPlanning && step.SizeChoices[2].IsOn);
+        ItemsOf(page)[0].Runs[0].Arguments.Should().Contain(argument => argument.Contains(Subtitles + ":force_style='FontName=Ember,FontSize=22':charenc=CP1250", StringComparison.Ordinal));
+        _runner.OnLog = job => job.Outputs.Count == 1 && job.Inputs.Any(input => input.ModulePath.StartsWith("/pkg/", StringComparison.Ordinal))
+            ? "fontselect: failed to find any fallback with glyph 0x0 for font: (Ember Serif, 400, 0)\nfontselect: failed to find any fallback with glyph 0x105 for font: (Ember, 400, 0)\nfontselect: failed to find any fallback with glyph 0x17C for font: (Ember, 400, 0)"
+            : "";
+        ui.Click(Pill(ui, "Mała"));
+        await UiHarness.WaitUntilAsync(() => step.FontProblems.Count == 2);
+        step.FontProblems.Should().Equal("W folderze z czcionkami nie ma „Ember Serif”, więc część napisów by się nie pokazała.", "Czcionka „Ember” nie ma znaków: ą ż.");
+        ui.Unnamed().Should().BeEmpty();
+        await UiHarness.WaitUntilAsync(() => page.BlockedText == "Najpierw trzeba poprawić problem w kroku 2.", () => page.BlockedText);
+        page.CanBuild.Should().BeFalse("FFmpeg would leave the subtitles out without a word");
+        await ui.RenderBothAsync("k2-font-problems");
+
+        _runner.OnLog = null;
+        File.Delete(Author("fonts/Ember-Regular.ttf"));
+        page.OnWindowActivated();
+        await UiHarness.WaitUntilAsync(() => !step.HasFontChoice && step.FontProblems.Count == 0
+            && ItemsOf(page).TrueForAll(item => item.Runs.Any(run => run.Arguments.Any(argument => argument.Contains(item.Files["pkg:subtitles"].EndsWith(".srt", StringComparison.Ordinal) ? "FontName=Inter" : Subtitles, StringComparison.Ordinal)))));
     }
 
     [AvaloniaFact]
@@ -369,13 +401,24 @@ public sealed partial class CreatorStepTests
             : args[^1] == "/out/video.mp4" ? "a film with subtitles" : null;
     }
 
-    // The app's own typeface.
-    private async Task AddFontAsync()
+    // The app's own typeface, optionally under another name of five letters, which only its table of names tells.
+    private async Task AddFontAsync(string name = "Inter")
     {
-        Directory.CreateDirectory(Author("fonts"));
         await using var font = AssetLoader.Open(new Uri("avares://Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf"));
-        await using var file = File.Create(Author("fonts/Inter-Regular.ttf"));
-        await font.CopyToAsync(file, TestContext.Current.CancellationToken);
+        using var content = new MemoryStream();
+        await font.CopyToAsync(content, TestContext.Current.CancellationToken);
+        var bytes = content.ToArray();
+        for (var from = 0; bytes.AsSpan(from).IndexOf(Encoding.BigEndianUnicode.GetBytes("Inter")) is >= 0 and var at; from += at)
+        {
+            Encoding.BigEndianUnicode.GetBytes(name).CopyTo(bytes, from + at);
+            if (name == "Inter")
+            {
+                break;
+            }
+        }
+
+        Directory.CreateDirectory(Author("fonts"));
+        await File.WriteAllBytesAsync(Author($"fonts/{name}-Regular.ttf"), bytes, TestContext.Current.CancellationToken);
     }
 
     private async Task<UiHarness> OpenWithFfmpegAsync(params DetectedGameEntry[] others)

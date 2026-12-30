@@ -28,6 +28,9 @@ internal sealed class FakeModuleRunner : IModuleRunner
     /// <summary>What every job's modules wrote.</summary>
     public string Log { get; set; } = "the module's log";
 
+    /// <summary>What a job's modules wrote; null takes <see cref="Log"/> for every one.</summary>
+    public Func<ModuleJob, string>? OnLog { get; set; }
+
     public ConcurrentQueue<ModuleWork> Works { get; } = new();
 
     /// <summary>What each job saw, by module path.</summary>
@@ -82,7 +85,7 @@ internal sealed class FakeModuleRunner : IModuleRunner
                 progress.Report(new ModuleProgress(index, 1));
             }
 
-            await finished(index, new ModuleOutcome(problem, Log, CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
+            await finished(index, new ModuleOutcome(problem, OnLog?.Invoke(job) ?? Log, CpuSeconds: 2, MemoryBytes: 3, TemporaryBytes: 4));
         }
 
         OnEnd?.Invoke();

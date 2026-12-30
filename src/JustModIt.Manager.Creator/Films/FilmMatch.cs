@@ -44,16 +44,19 @@ public sealed record FilmMatch(ValueList<(string Film, string File)> Films, int 
         }
     }
 
+    /// <summary>The usual name of the author's folder with fonts.</summary>
+    public const string FontsName = "fonts";
+
     /// <summary>Whether a file is a font, by its name.</summary>
     /// <param name="path">The file's path.</param>
     public static bool IsFont(string path) => HasOneOf(path, [".ttf", ".otf"]);
 
-    /// <summary>The author's folder that holds fonts, the one called <c>fonts</c> first.</summary>
+    /// <summary>The author's folder that holds fonts, the one called <see cref="FontsName"/> first.</summary>
     /// <param name="comparison">Gives the author's files.</param>
     /// <returns>Null when no folder holds any.</returns>
     public static string? FontsFolder(FolderComparison comparison) => comparison.Files.Select(file => file.AuthorPath).OfType<string>()
         .Where(IsFont).Select(GameIndex.DirectoryOf).Where(folder => folder.Length > 0)
-        .OrderByDescending(folder => PackagePath.Comparer.Equals(folder, "fonts")).ThenBy(folder => folder.Length).FirstOrDefault();
+        .OrderByDescending(folder => PackagePath.Comparer.Equals(folder, FontsName)).ThenBy(folder => folder.Length).FirstOrDefault();
 
     private static bool HasOneOf(string path, IEnumerable<string> extensions) => extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 }

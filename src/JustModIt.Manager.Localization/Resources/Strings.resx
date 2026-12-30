@@ -3868,7 +3868,7 @@
     <value>A file such as intro_pl.ass in the folder belongs to intro.mp4 in the game. Films can also be added by hand.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {No subtitles of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
+    <value>{problem, select, NoSubtitles {No subtitles of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} MissingFont {The folder with fonts lacks “{font}”, so a part of the subtitles would not show} MissingLetters {The font “{font}” lacks the characters {letters}} NotSubtitles {{file} is no subtitle file} Encoding {{file} cannot be read; saving it as UTF-8 helps} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
   </data>
   <data name="Creator_FilmWayOut" xml:space="preserve">
     <value>{problem, select, CannotRead {The finished film can go into the package with the step “Copy a file”.} other {That version needs a step of its own; both steps have to be limited to their versions.}}</value>
@@ -3883,10 +3883,25 @@
     <value>The result is {times}× larger than the original.{crf, select, true { A higher -crf in the arguments makes it smaller.} other {}}</value>
   </data>
   <data name="Creator_FilmFonts" xml:space="preserve">
-    <value>Fonts: {folder}</value>
+    <value>Fonts: {folder}{count, plural, =0 {} other { ({families})}}</value>
   </data>
   <data name="Creator_ChooseFonts" xml:space="preserve">
     <value>Choose the folder with fonts</value>
+  </data>
+  <data name="Creator_UseInter" xml:space="preserve">
+    <value>Use the Inter font</value>
+  </data>
+  <data name="Creator_UseInterHint" xml:space="preserve">
+    <value>Adds two files of this font to the folder “{folder}”. Its licence allows it.</value>
+  </data>
+  <data name="Creator_FilmFont" xml:space="preserve">
+    <value>Font of the subtitles</value>
+  </data>
+  <data name="Creator_FilmSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Creator_FilmFontSize" xml:space="preserve">
+    <value>{size, select, small {Small} medium {Medium} other {Large}}</value>
   </data>
   <data name="Creator_FilmFontNote" xml:space="preserve">
     <value>The font files go into the package, so their licence has to allow it.</value>
@@ -4193,7 +4208,7 @@
     <value>The package was not built</value>
   </data>
   <data name="Creator_BuildFailed" xml:space="preserve">
-    <value>{failure, select, OutputInGameFolder {The package may not lie in the game's folder; another place is needed.} OutputInAuthorFolder {The package may not lie in the folder with the files; another place is needed.} FolderUnavailable {The folder {file} does not answer. The build can run again once it is available.} OtherGame {The game is in another folder than at the comparison, so the comparison starts again.} GameNotReady {The store is working on the game, so its files are no base for patches now. The build can run once it is done.} FilesChanged {{files, plural, one {{file} changed} other {# files changed}} since the comparison, so the comparison starts again.} Unreadable {{file} could not be read, e.g. because another program holds it. Once it is closed, the package can be built again.} TooManyEntries {The package has more files than the app installs from one package.} TooLarge {The package is larger than the app installs from one package.} ManifestTooLarge {The package's description is too large.} StepFailed {{file} could not be made. {reason}} StepResultIsProgram {{file} came out as a program, and a custom step may not make programs, libraries or scripts, since nobody can look at them before the install.} FramesLost {{file} loses frames when it is cut into pieces. The step can make it in one piece.} StepsUnavailable {{file} is not ready, and this system lacks the sandbox to make it.} ModuleUnavailable {FFmpeg could not be downloaded, so the films cannot be made.} NoSpaceForSteps {There is not enough space for the files being made on the disk with the app's data.} other {}}</value>
+    <value>{failure, select, OutputInGameFolder {The package may not lie in the game's folder; another place is needed.} OutputInAuthorFolder {The package may not lie in the folder with the files; another place is needed.} FolderUnavailable {The folder {file} does not answer. The build can run again once it is available.} OtherGame {The game is in another folder than at the comparison, so the comparison starts again.} GameNotReady {The store is working on the game, so its files are no base for patches now. The build can run once it is done.} FilesChanged {{files, plural, one {{file} changed} other {# files changed}} since the comparison, so the comparison starts again.} Unreadable {{file} could not be read, e.g. because another program holds it. Once it is closed, the package can be built again.} TooManyEntries {The package has more files than the app installs from one package.} TooLarge {The package is larger than the app installs from one package.} ManifestTooLarge {The package's description is too large.} StepFailed {{file} could not be made. {reason}} StepResultIsProgram {{file} came out as a program, and a custom step may not make programs, libraries or scripts, since nobody can look at them before the install.} FramesLost {{file} loses frames when it is cut into pieces. The step can make it in one piece.} SubtitlesUnreadable {A part of the subtitles of the film {file} cannot be read, so it would not show. Saving the file with subtitles in UTF-8 helps.} FontMissing {The folder with fonts lacks a font that the subtitles of {file} need, so a part of them would not show. The log names it.} StepsUnavailable {{file} is not ready, and this system lacks the sandbox to make it.} ModuleUnavailable {FFmpeg could not be downloaded, so the films cannot be made.} NoSpaceForSteps {There is not enough space for the files being made on the disk with the app's data.} other {}}</value>
   </data>
   <data name="Creator_StepLogTells" xml:space="preserve">
     <value>The log says why.</value>

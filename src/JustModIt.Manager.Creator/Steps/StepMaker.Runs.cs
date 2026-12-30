@@ -30,7 +30,8 @@ public sealed partial class StepMaker
     /// <summary>All that a run may take while the author, who can stop it, waits for it.</summary>
     internal static readonly StepLimits AuthorsLimits = new(StepLimits.MaxBytes, StepLimits.MaxBytes, TimeSpan.MaxValue);
 
-    private async Task MakeAsync(Run run, IReadOnlyList<PlannedOperation> operations, Tracker tracker, CancellationToken cancellationToken)
+    // Checks the subtitles of films, all that are to be made in the first round, and makes the files of some.
+    private async Task MakeAsync(Run run, IReadOnlyList<PlannedOperation> operations, IReadOnlyList<PlannedOperation> toCheck, Tracker tracker, CancellationToken cancellationToken)
     {
         if (runner is not { IsAvailable: true })
         {
@@ -40,6 +41,7 @@ public sealed partial class StepMaker
         var folder = Path.Combine(workDirectory, Guid.NewGuid().ToString("N"));
         try
         {
+            await CheckSubtitlesAsync(toCheck, cancellationToken).ConfigureAwait(false);
             Directory.CreateDirectory(folder);
             var modulePaths = new Dictionary<string, string>();
             List<Work> works = [];
@@ -115,6 +117,35 @@ public sealed partial class StepMaker
         finally
         {
             DeleteWork(folder);
+        }
+    }
+
+    // FFmpeg ends well without the subtitles it has no font for or cannot read, so they are drawn over nothing before hours may go into
+    // the films, which takes a moment.
+    private async Task CheckSubtitlesAsync(IReadOnlyList<PlannedOperation> operations, CancellationToken cancellationToken)
+    {
+        List<(PlannedOperation Operation, FilmRun Run)> films = [];
+        foreach (var operation in operations)
+        {
+            if (FilmArguments.SubtitlesOf(operation.Item!.Step.Runs) is { } filter && operation.Item.Payloads.FirstOrDefault(file => file.Name == FilmArguments.SubtitlesName) is { } subtitles)
+            {
+                var length = SubtitleFile.Read(await _fileSystem.ReadAllBytesAsync(subtitles.File!.FullPath, SubtitleFile.MaxSize, cancellationToken).ConfigureAwait(false), "").Length;
+                films.Add((operation, SubtitleCheck.RunFor(operation.Item, filter, length)));
+            }
+        }
+
+        if (films.Count > 0)
+        {
+            var answers = await new FilmRuns(runner!, getModule, workDirectory).RunAsync([.. films.Select(film => film.Run)], cancellationToken).ConfigureAwait(false);
+            films.Zip(answers).ToList().ForEach(film => CheckSubtitles(film.First.Operation, film.Second.Log));
+        }
+    }
+
+    private static void CheckSubtitles(PlannedOperation operation, string log)
+    {
+        if (SubtitleCheck.Read(new FilmRunResult(null, log, [])) is { ShowsAll: false } subtitles)
+        {
+            throw Failed(subtitles.IsReadable ? BuildFailure.FontMissing : BuildFailure.SubtitlesUnreadable, operation, new ModuleOutcome(null, log, 0, 0, 0));
         }
     }
 
@@ -230,6 +261,12 @@ public sealed partial class StepMaker
         if (work.LacksFrames)
         {
             throw Failed(BuildFailure.FramesLost, work.Operation, outcome);
+        }
+
+        // Arguments the author wrote may draw subtitles otherwise.
+        if (!work.IsOwn)
+        {
+            CheckSubtitles(work.Operation, outcome.Log);
         }
 
         var outputs = new Dictionary<string, FileContent>();

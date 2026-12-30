@@ -3,6 +3,7 @@ using JustModIt.Manager.Core.Catalog;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Creator.Building;
+using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Creator.Steps;
 using JustModIt.Manager.Creator.Tests.TestSupport;
@@ -81,14 +82,22 @@ public sealed class StepMakerTests : IDisposable
     [InlineData("a program", BuildFailure.StepResultIsProgram, StepProblem.ModuleFailed)]
     [InlineData("changed input", BuildFailure.FilesChanged, null)]
     [InlineData("lost frames", BuildFailure.FramesLost, null)]
+    [InlineData("missing font", BuildFailure.FontMissing, null)]
+    [InlineData("subtitles in another encoding", BuildFailure.SubtitlesUnreadable, null)]
     [InlineData("no sandbox", BuildFailure.StepsUnavailable, null)]
     [InlineData("no module", BuildFailure.ModuleUnavailable, null)]
     [InlineData("full disk", BuildFailure.NoSpaceForSteps, null)]
     public async Task What_no_player_could_make_again_is_not_recorded(string how, BuildFailure failure, StepProblem? problem)
     {
         CustomStep own = new() { Items = [Item([new StepRun("tools/baker.wasm", ["{in:film}", "baked", "{out:film}"])], ("in:film", "Data/intro.mp4"), ("out:film", "Data/intro.mp4"))] };
-        var version = await _shop.Steam.VersionAsync(Project(how is "lost frames" or "no module" ? new CustomStep { Items = [Film("intro")] } : own), Workspace.Steam);
+        var version = await _shop.Steam.VersionAsync(Project(how is "lost frames" or "missing font" or "subtitles in another encoding" or "no module" ? new CustomStep { Items = [Film("intro")] } : own), Workspace.Steam);
         _shop.Runner.IsAvailable = how != "no sandbox";
+        _shop.Runner.Log = how switch
+        {
+            "missing font" => "fontselect: failed to find any fallback with glyph 0x0 for font: (Ember Serif, 400, 0)",
+            "subtitles in another encoding" => "Invalid UTF-8 in decoded subtitles text; maybe missing -sub_charenc option\nError decoding: Invalid data found when processing input (ignored)",
+            _ => "the module's log",
+        };
         _shop.Runner.OnRun = (args, files) => how switch
         {
             "other bytes" => $"baked {_shop.Runner.Seen.Count}",
@@ -120,9 +129,23 @@ public sealed class StepMakerTests : IDisposable
 
         (failed.Failure, failed.Problem).Should().Be((failure, problem));
         failed.Paths.Should().Equal(how == "changed input" ? Path.Combine(version.Plan.GameDirectory, "Data", "intro.mp4") : "Data/intro.mp4");
-        failed.Log.Should().Be(failure is BuildFailure.StepFailed or BuildFailure.StepResultIsProgram or BuildFailure.FramesLost ? "the module's log" : "");
+        failed.Log.Should().Be(failure is BuildFailure.StepFailed or BuildFailure.StepResultIsProgram or BuildFailure.FramesLost or BuildFailure.FontMissing or BuildFailure.SubtitlesUnreadable ? _shop.Runner.Log : "");
         (await _shop.Library.ReadBuildAsync(_id, Token))?.Steps.Should().BeNull();
         Directory.EnumerateFileSystemEntries(Directory.CreateDirectory(_shop.Work).FullName).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Subtitles_that_would_not_show_stop_the_build_before_any_film_is_made()
+    {
+        static StepItem Drawn(string name) => Film(name) with { Runs = [new StepRun("ffmpeg", ["-vf", FilmArguments.Subtitles(), "{out:video}"])] };
+        var version = await _shop.Steam.VersionAsync(Project(new CustomStep { Items = [Drawn("intro"), Drawn("ending")] }), Workspace.Steam);
+        _shop.Runner.OnLog = job => job.Inputs.Any(input => input.HostPath.EndsWith("ending.srt", StringComparison.Ordinal))
+            ? "fontselect: failed to find any fallback with glyph 0x0 for font: (Ember Serif, 400, 0)" : "";
+
+        var failed = (await FluentActions.Awaiting(() => _shop.Maker().MakeAsync(_id, version.Plan.Operations, null, Token)).Should().ThrowAsync<PackageBuildException>()).Which;
+
+        (failed.Failure, failed.Paths[0]).Should().Be((BuildFailure.FontMissing, "Data/ending.mp4"));
+        _shop.Runner.Works.Should().ContainSingle("a film may take hours").Which.Jobs.Should().OnlyContain(job => job.Inputs.All(input => input.ModulePath.StartsWith("/pkg/", StringComparison.Ordinal)));
     }
 
     [Fact]

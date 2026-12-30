@@ -87,6 +87,7 @@ public sealed partial class StepMaker(IModuleRunner? runner, Func<string, Cancel
                 round.TryAdd(KeyOf(DefinitionOf(operation.Item!), await HashAsync(run, FilesOf(operation, made.GetValueOrDefault), cancellationToken).ConfigureAwait(false)), operation);
             }
 
+            var isFirst = tracker is null;
             if (tracker is null)
             {
                 // Said at once, since the modules' first word comes only once they are compiled.
@@ -94,7 +95,7 @@ public sealed partial class StepMaker(IModuleRunner? runner, Func<string, Cancel
                 tracker.Report(missing[0], 0);
             }
 
-            await MakeAsync(run, [.. round.Values.Take(MaxAtOnce)], tracker, cancellationToken).ConfigureAwait(false);
+            await MakeAsync(run, [.. round.Values.Take(MaxAtOnce)], isFirst ? missing : [], tracker, cancellationToken).ConfigureAwait(false);
         }
     }, cancellationToken);
 

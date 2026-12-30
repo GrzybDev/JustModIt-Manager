@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Library;
 using JustModIt.Manager.Core.Platform;
@@ -20,6 +21,7 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
 {
     private readonly ConcurrentDictionary<FileReference, FilmReading> _films = new();
     private readonly ConcurrentDictionary<FileReference, SubtitleFile> _subtitles = new();
+    private readonly ConcurrentDictionary<(ValueList<PlannedStepFile> Files, string Filter), SubtitleCheck> _checks = new();
     private readonly ConcurrentDictionary<FileReference, bool> _closed = new();
 
     /// <summary>What is known of a film.</summary>
@@ -38,6 +40,12 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
 
     /// <summary>Lets the files that could not be opened be tried again.</summary>
     public void TryAgain() => _closed.Clear();
+
+    /// <summary>What would keep a film's subtitles from showing.</summary>
+    /// <param name="film">The film's item of a plan.</param>
+    /// <param name="filter">What <see cref="FilmArguments.Subtitles"/> gives for them.</param>
+    /// <returns>Null while they are still to be checked.</returns>
+    public SubtitleCheck? CheckOf(PlannedItem film, string filter) => _checks.GetValueOrDefault((film.Payloads, filter));
 
     /// <summary>Reads subtitle files; one that cannot be opened is <see cref="IsClosed"/>.</summary>
     /// <param name="files">At least one.</param>
@@ -60,36 +68,49 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
         return true;
     }, cancellationToken);
 
-    /// <summary>Asks FFmpeg about films behind one start of the module; one that cannot be opened is <see cref="IsClosed"/>.</summary>
-    /// <param name="films">At least one, read a few at a time in this order.</param>
+    /// <summary>
+    /// Asks FFmpeg about subtitles and films behind one start of the module, the subtitles first, since they take no time. A film that
+    /// cannot be opened is <see cref="IsClosed"/>.
+    /// </summary>
+    /// <param name="subtitles">Films whose subtitles are to be checked, with the filter that draws them.</param>
+    /// <param name="films">Films to read, a few at a time in this order.</param>
     /// <param name="answered">Called on any thread after each answer.</param>
     /// <param name="cancellationToken">Ends FFmpeg at once.</param>
     /// <returns>Why FFmpeg could not run at all; null when it did.</returns>
     /// <exception cref="TimeoutException">The drive did not answer.</exception>
-    public async Task<StepProblem?> AskAsync(IReadOnlyList<FileReference> films, Action answered, CancellationToken cancellationToken)
+    public async Task<StepProblem?> AskAsync(IReadOnlyList<(PlannedItem Film, string Filter)> subtitles, IReadOnlyList<FileReference> films, Action answered,
+        CancellationToken cancellationToken)
     {
-        await access.ReadAsync(films[0].FullPath, token =>
+        if (films.Count > 0)
         {
-            foreach (var film in films.TakeWhile(_ => !token.IsCancellationRequested))
+            await access.ReadAsync(films[0].FullPath, token =>
             {
-                TellUnreadable(film);
-            }
+                foreach (var film in films.TakeWhile(_ => !token.IsCancellationRequested))
+                {
+                    TellUnreadable(film);
+                }
 
-            return Task.FromResult(true);
-        }, cancellationToken).ConfigureAwait(false);
-        List<FileReference> questions = [.. films.Where(film => !_films.ContainsKey(film) && !IsClosed(film))];
+                return Task.FromResult(true);
+            }, cancellationToken).ConfigureAwait(false);
+        }
+
+        List<(FilmRun Run, Action<FilmRunResult> Take)> questions =
+        [
+            .. subtitles.Select(each => (SubtitleCheck.RunFor(each.Film, each.Filter, LengthOf(each.Film)), (Action<FilmRunResult>)(answer => _checks[(each.Film.Payloads, each.Filter)] = SubtitleCheck.Read(answer)))),
+            .. films.Where(film => !_films.ContainsKey(film) && !IsClosed(film)).Select(film => (FilmFacts.RunFor(film.FullPath), (Action<FilmRunResult>)(answer => _films[film] = new FilmReading(FilmFacts.Read(answer))))),
+        ];
         if (questions.Count == 0)
         {
             return null;
         }
 
         StepProblem? problem = null;
-        await runs.RunAsync([.. questions.Select(film => FilmFacts.RunFor(film.FullPath))], (index, answer) =>
+        await runs.RunAsync([.. questions.Select(question => question.Run)], (index, answer) =>
         {
             // Only a module that ended with an error tells something of the file.
             if (answer.Problem is null or StepProblem.ModuleFailed)
             {
-                _films[questions[index]] = new FilmReading(FilmFacts.Read(answer));
+                questions[index].Take(answer);
             }
             else
             {
@@ -117,4 +138,6 @@ public sealed class FilmReader(FilmRuns runs, LibraryAccess access, IFileSystem 
             _closed[film] = true;
         }
     }
+
+    private double LengthOf(PlannedItem film) => film.Payloads.Select(file => SubtitlesOf(file.File!)).OfType<SubtitleFile>().Max(file => file.Length);
 }

@@ -11,7 +11,10 @@ namespace JustModIt.Manager.Creator.Films;
 /// </summary>
 public static class FilmArguments
 {
-    private const string DrawsSubtitles = "subtitles={pkg:subtitles}";
+    /// <summary>The name of a film's subtitles among the author's files.</summary>
+    internal const string SubtitlesName = "subtitles";
+
+    private const string DrawsSubtitles = $"subtitles={{pkg:{SubtitlesName}}}";
     private const string OnePiece = "trim=start={segment:start}:end={segment:end},";
     private const string FromItsStart = ",setpts=PTS-{segment:start}/TB";
 
@@ -75,7 +78,10 @@ public static class FilmArguments
     public static ValueList<StepRun> WithSubtitles(ValueList<StepRun> runs, string filter) => SubtitlesOf(runs) is not { } drawn ? runs
         : [.. runs.Select(run => run with { Arguments = [.. run.Arguments.Select(argument => argument.Replace(drawn, filter, StringComparison.Ordinal))] })];
 
-    private static string? SubtitlesOf(ValueList<StepRun> runs)
+    /// <summary>The filter that draws the author's subtitles in a film's runs.</summary>
+    /// <param name="runs">The runs, also of arguments the author wrote.</param>
+    /// <returns>Null for runs that draw none.</returns>
+    internal static string? SubtitlesOf(ValueList<StepRun> runs)
     {
         var filter = runs.SelectMany(run => run.Arguments).FirstOrDefault(argument => argument.Contains(DrawsSubtitles, StringComparison.Ordinal));
         return filter?[filter.IndexOf(DrawsSubtitles, StringComparison.Ordinal)..^(filter.EndsWith(FromItsStart, StringComparison.Ordinal) ? FromItsStart.Length : 0)];

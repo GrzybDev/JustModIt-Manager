@@ -11,16 +11,16 @@ using Microsoft.Extensions.Logging;
 
 namespace JustModIt.Manager.Ui.Pages.Creator;
 
-// What the page finds out by itself: the films the author's files belong to, how subtitles are written, and what each film is. All of
-// it runs off the UI thread and ends with the page. What it tells goes into the project at once, which is planned again and comes back
-// here for what is still unknown.
+// What the page finds out by itself: the films the author's files belong to, how subtitles are written, whether they show with the
+// fonts there are, and what each film is. All of it runs off the UI thread and ends with the page. What it tells goes into the
+// project at once, which is planned again and comes back here for what is still unknown.
 public sealed partial class FilmStepViewModel
 {
     private readonly CancellationTokenSource _left = new();
     private bool _isLooking;
     private bool _hasFfmpeg;
     private CancellationTokenSource? _asking;
-    private List<FileReference> _asked = [];
+    private List<object> _asked = [];
     private FilmMatch? _match;
     private string? _fontsFound;
     private FolderComparison? _matched;
@@ -83,8 +83,14 @@ public sealed partial class FilmStepViewModel
 
     private SubtitleFile? SubtitlesOf(int index) => PayloadsOf(index, Subtitles).FirstOrDefault()?.File is { } file ? Page.Creator.Films?.SubtitlesOf(file) : null;
 
-    // How a film's subtitles are drawn; null while the file is still to be read.
-    private string? FilterOf(int index) => SubtitlesOf(index) is { } subtitles ? FilmArguments.Subtitles(codePage: subtitles.CodePage) : null;
+    private SubtitleCheck? CheckOf(int index, CustomStep? step = null) =>
+        FilterOf(step ?? Step, index) is { } filter && OperationsOf(index).FirstOrDefault()?.Planned.Item is { } film ? Page.Creator.Films?.CheckOf(film, filter) : null;
+
+    // How a film's subtitles are drawn; null while the file or the fonts are still to be read.
+    private string? FilterOf(CustomStep step, int index) =>
+        SubtitlesOf(index) is not { } subtitles ? null
+        : !SubtitleFile.IsPlain(FileOf(step.Items[index], Subtitles)) ? FilmArguments.Subtitles(codePage: subtitles.CodePage)
+        : FontOf(step) is { } font ? FilmArguments.Subtitles(font, SizeOf(step), subtitles.CodePage) : null;
 
     // The film is still to be read: nothing was made of it yet, or the store changed it since on every version.
     private bool NeedsReading(int index, StepItem item) => FileOf(item, Subtitles).Length > 0 && (item.Runs.Count == 0 || IsReplaced(index, item));
@@ -102,9 +108,18 @@ public sealed partial class FilmStepViewModel
         : FilmOf(index) is { } film && IsClosed(film) ? FileOf(Step.Items[index], Film) : null;
 
     // The step with all that is known put into it.
-    private CustomStep Settled(CustomStep step) => step with { Items = [.. step.Items.Select((item, index) => Settled(index, item))] };
+    private CustomStep Settled(CustomStep step)
+    {
+        var options = step.Options;
+        if (HasPlainSubtitles && FontOf(step) is { } font)
+        {
+            options = options.SetItem(FontOption, font);
+        }
 
-    private StepItem Settled(int index, StepItem item)
+        return step with { Options = options, Items = [.. step.Items.Select((item, index) => Settled(step, index, item))] };
+    }
+
+    private StepItem Settled(CustomStep step, int index, StepItem item)
     {
         // The author may have finished the film's file since.
         if (FileOf(item, Subtitles).Length == 0 && FileFor(_match, FileOf(item, Film)) is { Length: > 0 } found)
@@ -112,10 +127,12 @@ public sealed partial class FilmStepViewModel
             return item with { Files = item.Files.SetItem(Subtitles, found) };
         }
 
-        var filter = FilterOf(index);
+        var filter = FilterOf(step, index);
         // The author may have put fonts into the folder since.
         var settled = item.Files.Count > 0 && FileOf(item, Fonts).Length == 0 && _fontsFound is { } fonts ? item with { Files = item.Files.SetItem(Fonts, fonts) } : item;
-        return !NeedsReading(index, item) ? filter is null ? settled : settled with { Runs = FilmArguments.WithSubtitles(item.Runs, filter) }
+        // A film whose subtitles would not show has nothing to run, which holds the build back until that is put right.
+        return CheckOf(index, step) is { ShowsAll: false } ? settled with { Runs = default, MadeFrom = null }
+            : !NeedsReading(index, item) ? filter is null ? settled : settled with { Runs = FilmArguments.WithSubtitles(item.Runs, filter) }
             : filter is not null && FilmOf(index) is { } film && Page.Creator.Films?.FilmOf(film)?.Facts is { } facts && FilmArguments.CanWrite(facts)
                 ? settled with { Runs = FilmArguments.Picture(facts, FileOf(item, Film), filter), MadeFrom = film.Stamp.Size }
                 : settled with { Runs = default, MadeFrom = null };
@@ -191,11 +208,12 @@ public sealed partial class FilmStepViewModel
         }
 
         List<FileReference> subtitles = [.. Items.SelectMany(row => PayloadsOf(row.Index, Subtitles)).Select(file => file.File!).Distinct().Where(file => films.SubtitlesOf(file) is null && !films.IsClosed(file))];
-        return subtitles.Count > 0 ? () => films.ReadSubtitlesAsync(subtitles, _left.Token) : null;
+        return subtitles.Count > 0 ? () => films.ReadSubtitlesAsync(subtitles, _left.Token)
+            : FontFiles is var fonts && fonts != _fontFiles ? () => ReadFamiliesAsync(fonts) : null;
     }
 
-    // What only FFmpeg can tell, behind one start of it: what the films are, the chosen one first. A film the author chooses or adds
-    // meanwhile starts it again with that first, keeping the answers so far.
+    // All that only FFmpeg can tell, behind one start of it: whether subtitles show, which takes no time, and then what the films are,
+    // the chosen one first. What the author changes or chooses meanwhile starts it again with that first, keeping the answers so far.
     private async Task AskAsync()
     {
         if (!_hasFfmpeg || FfmpegProblem.Length > 0)
@@ -203,11 +221,15 @@ public sealed partial class FilmStepViewModel
             return;
         }
 
-        List<FileReference> unread = [.. Items.Select(row => row.Index).OrderByDescending(index => index == Chosen?.Index).Where(IsWaiting).Select(index => FilmOf(index)!).Distinct()];
+        List<int> places = [.. (CanRun ? Items : []).Select(row => row.Index).OrderByDescending(index => index == Chosen?.Index)];
+        List<(PlannedItem Film, string Filter)> checks = _fontFiles.Count == 0 ? [] : [.. places.Where(index => FilterOf(Step, index) is not null && CheckOf(index) is null)
+            .Select(index => (OperationsOf(index).First().Planned.Item!, FilterOf(Step, index)!))];
+        List<FileReference> unread = [.. places.Where(IsWaiting).Select(index => FilmOf(index)!).Distinct()];
+        List<object> questions = [.. checks.Select(check => (object)(check.Film.Payloads, check.Filter)), .. unread];
         if (_asking is { } running)
         {
-            var open = unread.ToHashSet();
-            if (unread.Count == 0 || !_asked.Where(open.Contains).Take(FilmRuns.MostAtOnce).Contains(unread[0]))
+            var open = questions.ToHashSet();
+            if (questions.Count == 0 || !_asked.Where(open.Contains).Take(FilmRuns.MostAtOnce).Contains(questions[0]))
             {
                 await running.CancelAsync().ConfigureAwait(true);
             }
@@ -215,18 +237,18 @@ public sealed partial class FilmStepViewModel
             return;
         }
 
-        if (unread.Count == 0)
+        if (questions.Count == 0)
         {
             return;
         }
 
-        _asked = unread;
+        _asked = questions;
         using (_asking = CancellationTokenSource.CreateLinkedTokenSource(_left.Token))
         {
             var answers = new LatestProgress<bool>(_ => ShowSettled());
             await TryAsync(async () =>
             {
-                if (await Page.Creator.Films!.AskAsync(unread, () => answers.Report(true), _asking.Token).ConfigureAwait(true) is { } failed)
+                if (await Page.Creator.Films!.AskAsync(checks, unread, () => answers.Report(true), _asking.Token).ConfigureAwait(true) is { } failed)
                 {
                     FfmpegProblem = Text.Format(Strings.Creator_TrialProblem, ("problem", failed.ToString()), ("name", ""));
                 }

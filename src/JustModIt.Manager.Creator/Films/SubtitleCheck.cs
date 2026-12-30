@@ -15,6 +15,9 @@ namespace JustModIt.Manager.Creator.Films;
 /// <param name="MissingLetters">The characters that fonts it has lack.</param>
 public sealed partial record SubtitleCheck(bool IsSubtitles, bool IsReadable, ValueList<string> MissingFonts, ValueList<(string Font, string Letters)> MissingLetters)
 {
+    /// <summary>All of the subtitles show, though perhaps without some characters.</summary>
+    public bool ShowsAll => IsSubtitles && IsReadable && MissingFonts.Count == 0;
+
     /// <summary>
     /// The run that draws a whole subtitle file over an empty picture of a few pixels, which takes a fraction of a second for
     /// ten minutes, since no film is read.

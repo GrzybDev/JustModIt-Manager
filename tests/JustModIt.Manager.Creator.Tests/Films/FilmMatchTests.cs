@@ -77,7 +77,21 @@ public sealed class FilmMatchTests
 
         SubtitleFile.Read(old, "pl").CodePage.Should().Be(1250);
         SubtitleFile.Read(old, "").CodePage.Should().Be(1252);
-        SubtitleFile.Read([.. "Zażółć"u8], "pl").CodePage.Should().BeNull();
-        SubtitleFile.Read([.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes("Zażółć")], "pl").CodePage.Should().BeNull();
+    }
+
+    [Fact]
+    public void The_times_of_subtitles_are_read_from_every_format_in_the_order_of_the_film()
+    {
+        const string Styled = "[Events]\r\nFormat: Layer, Start, End, Style, Text\r\nDialogue: 0,0:01:02.50,0:01:04.00,Default,,0,0,0,,Second\r\nComment: 0,0:00:03.00,0:00:04.00,Default,No\r\nDialogue: 1,0:00:01.00,0:00:02.25,Sign,First\r\n";
+        const string Plain = "1\n00:00:01,000 --> 00:00:02,250\nFirst\n\n2\n00:01:02,500 --> 00:01:04,000\nSecond, at 0:10,5\n";
+        const string Web = "WEBVTT\n\n00:01.000 --> 00:02.250 line:1\nFirst\n\n01:02.500 --> 01:04.000\nSecond\n";
+
+        foreach (var content in new[] { Encoding.UTF8.GetBytes(Styled), Encoding.UTF8.GetBytes(Plain), Encoding.UTF8.GetBytes(Web), [.. Encoding.Unicode.Preamble, .. Encoding.Unicode.GetBytes(Plain)] })
+        {
+            SubtitleFile.Read(content, "pl").Should().Be(new SubtitleFile(null, [(1, 2.25), (62.5, 64)]));
+        }
+
+        SubtitleFile.Read([.. Encoding.UTF8.GetBytes(Plain), 0xBF], "pl").Should().Be(new SubtitleFile(1250, [(1, 2.25), (62.5, 64)]));
+        SubtitleFile.Read([0x4B, 0x42, 0x32], "pl").Lines.Should().BeEmpty();
     }
 }

@@ -3850,7 +3850,7 @@
     <value>Plik taki jak intro_pl.ass w folderze pasuje do filmu intro.mp4 z gry. Filmy można też dodać ręcznie.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
+    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} MissingFont {W folderze z czcionkami nie ma „{font}”, więc część napisów by się nie pokazała} MissingLetters {Czcionka „{font}” nie ma znaków: {letters}} NotSubtitles {{file} nie jest plikiem napisów} Encoding {Nie można odczytać pliku {file}; pomoże zapisanie go w UTF-8} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
   </data>
   <data name="Creator_FilmWayOut" xml:space="preserve">
     <value>{problem, select, CannotRead {Gotowy film można dołączyć do paczki krokiem „Skopiuj plik”.} other {Ta wersja potrzebuje osobnego kroku, a oba kroki trzeba ograniczyć do ich wersji.}}</value>
@@ -3865,10 +3865,25 @@
     <value>Wynik jest {times}× większy od oryginału.{crf, select, true { Mniejszy plik da wyższa wartość -crf w argumentach.} other {}}</value>
   </data>
   <data name="Creator_FilmFonts" xml:space="preserve">
-    <value>Czcionki: {folder}</value>
+    <value>Czcionki: {folder}{count, plural, =0 {} other { ({families})}}</value>
   </data>
   <data name="Creator_ChooseFonts" xml:space="preserve">
     <value>Wybierz folder z czcionkami</value>
+  </data>
+  <data name="Creator_UseInter" xml:space="preserve">
+    <value>Użyj czcionki Inter</value>
+  </data>
+  <data name="Creator_UseInterHint" xml:space="preserve">
+    <value>Dodaje dwa pliki tej czcionki do folderu „{folder}”. Pozwala na to jej licencja.</value>
+  </data>
+  <data name="Creator_FilmFont" xml:space="preserve">
+    <value>Czcionka napisów</value>
+  </data>
+  <data name="Creator_FilmSize" xml:space="preserve">
+    <value>Wielkość</value>
+  </data>
+  <data name="Creator_FilmFontSize" xml:space="preserve">
+    <value>{size, select, small {Mała} medium {Średnia} other {Duża}}</value>
   </data>
   <data name="Creator_FilmFontNote" xml:space="preserve">
     <value>Pliki czcionek trafiają do paczki, więc ich licencja musi na to pozwalać.</value>
@@ -4174,7 +4189,7 @@
     <value>Nie udało się zbudować paczki</value>
   </data>
   <data name="Creator_BuildFailed" xml:space="preserve">
-    <value>{failure, select, OutputInGameFolder {Paczka nie może leżeć w folderze gry – potrzebne jest inne miejsce.} OutputInAuthorFolder {Paczka nie może leżeć w folderze z plikami – potrzebne jest inne miejsce.} FolderUnavailable {Folder {file} nie odpowiada. Budowanie można powtórzyć, gdy będzie dostępny.} OtherGame {Gra jest teraz w innym folderze niż przy porównaniu, więc porównanie rusza ponownie.} GameNotReady {Sklep pracuje teraz nad grą, więc jej pliki nie nadają się do zrobienia łatek. Budowanie można powtórzyć, gdy skończy.} FilesChanged {{files, plural, one {Plik {file} zmienił się} few {# pliki zmieniły się} many {# plików zmieniło się} other {# pliku zmieniło się}} od porównania, więc porównanie rusza ponownie.} Unreadable {Nie udało się odczytać pliku {file}, np. bo używa go inny program. Po jego zamknięciu można zbudować paczkę ponownie.} TooManyEntries {Paczka ma więcej plików, niż aplikacja instaluje z jednej paczki.} TooLarge {Paczka jest większa, niż aplikacja instaluje z jednej paczki.} ManifestTooLarge {Opis paczki jest zbyt duży.} StepFailed {Nie udało się przygotować pliku {file}. {reason}} StepResultIsProgram {Plik {file} okazał się programem, a krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.} FramesLost {Film {file} pocięty na części gubi klatki. Krok może przetworzyć go w całości.} StepsUnavailable {Plik {file} nie jest gotowy, a w tym systemie brakuje piaskownicy, która by go przygotowała.} ModuleUnavailable {Nie udało się pobrać FFmpeg, więc nie można przetworzyć filmów.} NoSpaceForSteps {Na dysku z danymi aplikacji brakuje miejsca na przygotowywane pliki.} other {}}</value>
+    <value>{failure, select, OutputInGameFolder {Paczka nie może leżeć w folderze gry – potrzebne jest inne miejsce.} OutputInAuthorFolder {Paczka nie może leżeć w folderze z plikami – potrzebne jest inne miejsce.} FolderUnavailable {Folder {file} nie odpowiada. Budowanie można powtórzyć, gdy będzie dostępny.} OtherGame {Gra jest teraz w innym folderze niż przy porównaniu, więc porównanie rusza ponownie.} GameNotReady {Sklep pracuje teraz nad grą, więc jej pliki nie nadają się do zrobienia łatek. Budowanie można powtórzyć, gdy skończy.} FilesChanged {{files, plural, one {Plik {file} zmienił się} few {# pliki zmieniły się} many {# plików zmieniło się} other {# pliku zmieniło się}} od porównania, więc porównanie rusza ponownie.} Unreadable {Nie udało się odczytać pliku {file}, np. bo używa go inny program. Po jego zamknięciu można zbudować paczkę ponownie.} TooManyEntries {Paczka ma więcej plików, niż aplikacja instaluje z jednej paczki.} TooLarge {Paczka jest większa, niż aplikacja instaluje z jednej paczki.} ManifestTooLarge {Opis paczki jest zbyt duży.} StepFailed {Nie udało się przygotować pliku {file}. {reason}} StepResultIsProgram {Plik {file} okazał się programem, a krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.} FramesLost {Film {file} pocięty na części gubi klatki. Krok może przetworzyć go w całości.} SubtitlesUnreadable {Nie można odczytać części napisów filmu {file}, więc by się nie pokazała. Pomoże zapisanie pliku z napisami w UTF-8.} FontMissing {W folderze z czcionkami brakuje czcionki, której wymagają napisy filmu {file}, więc część z nich by się nie pokazała. Jej nazwa jest w dzienniku.} StepsUnavailable {Plik {file} nie jest gotowy, a w tym systemie brakuje piaskownicy, która by go przygotowała.} ModuleUnavailable {Nie udało się pobrać FFmpeg, więc nie można przetworzyć filmów.} NoSpaceForSteps {Na dysku z danymi aplikacji brakuje miejsca na przygotowywane pliki.} other {}}</value>
   </data>
   <data name="Creator_StepLogTells" xml:space="preserve">
     <value>Powód jest w dzienniku.</value>

@@ -181,7 +181,7 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
             : Items.Count == 0 ? StepOf(match, FontsFolder).Items
             : [.. before.Items.Select(item => ItemOf(FileOf(item, Film), FileOf(item, Subtitles) is { Length: > 0 } file ? file : FileFor(match, FileOf(item, Film)), FontsFolder))];
         Change(step => step with { Preset = preset, Options = default, Items = items });
-        // Files or arguments the author chose do not come back with the preset.
+        // Files, a font or arguments the author chose do not come back with the preset.
         Page.Review.ShowWayBack(Icons.Pencil, Text.Format(Strings.Creator_PresetUsed, ("preset", PresetName(preset))),
             () => Change(step => step with { Preset = before.Preset, Options = before.Options, Items = before.Items }));
     }
@@ -304,7 +304,7 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
         ? Text.Format(Strings.Creator_FilmLarger, ("times", Formats.Number(Math.Round(times, 1))), ("crf", Step.Items[index].Runs.Any(run => run.Arguments.Contains("-crf")) ? "true" : "false")) : "";
 
     // What stands in the way of a film, in the order the author can solve it. Findings that only say that the step is not set yet are
-    // told by the film's state, and the one about fonts once for every film.
+    // told by the film's state, and those about fonts once for every film.
     protected override string ProblemOf(int index)
     {
         if (!HasPreset)
@@ -313,11 +313,14 @@ public sealed partial class FilmStepViewModel : CustomStepViewModel
         }
 
         var item = Step.Items[index];
+        var file = FileOf(item, Subtitles);
         var film = FilmOf(index);
         var reading = film is null ? null : Page.Creator.Films?.FilmOf(film);
-        return FileOf(item, Subtitles).Length == 0 ? Problem("NoSubtitles")
+        return file.Length == 0 ? Problem("NoSubtitles")
             : ClosedOf(index) is { } closed ? Text.Format(Strings.Creator_ModuleProblem, ("problem", "Unreadable"), ("file", closed), ("detail", ""))
             : !IsReplaced(index, item) && OperationsOf(index).FirstOrDefault(operation => operation.Findings.Any(finding => finding.Kind == FindingKind.StepInputChanged)) is { } other ? $"{Problem("OtherVersion", ("store", other.Store))}. {WayOut("OtherVersion")}"
+            : CheckOf(index) is { IsReadable: false } ? Problem("Encoding", ("file", file))
+            : CheckOf(index) is { IsSubtitles: false } ? Problem("NotSubtitles", ("file", file))
             : reading is { Unreadable: { } format } ? $"{Problem("CannotRead", ("codec", format))}. {WayOut("CannotRead")}"
             : reading is { Facts: null } ? Problem("Damaged")
             : reading is { Facts: { } facts } && !FilmArguments.CanWrite(facts) ? Problem("CannotWrite", ("codec", facts.CodecName))

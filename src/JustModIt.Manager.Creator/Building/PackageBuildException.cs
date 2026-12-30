@@ -43,6 +43,12 @@ public enum BuildFailure
     /// <summary>A film cut into pieces has fewer frames than its original.</summary>
     FramesLost,
 
+    /// <summary>The folder with fonts lacks one that a film's subtitles need, without which FFmpeg leaves them out and ends well.</summary>
+    FontMissing,
+
+    /// <summary>A film's subtitles are not in the encoding FFmpeg takes them for, which leaves a part of them out.</summary>
+    SubtitlesUnreadable,
+
     /// <summary>A custom step's files are still to be made, and this computer lacks the sandbox for that.</summary>
     StepsUnavailable,
 

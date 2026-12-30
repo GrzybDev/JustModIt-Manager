@@ -34,8 +34,55 @@
     <!-- Without its font a subtitle is left out and nothing fails, so this stands above everything else. -->
     <ui:Callout x:Name="NoFonts" Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.Baseline}" Message="{x:Static creator:FilmStepViewModel.NoFontsText}"
                 IsVisible="{Binding LacksFonts}" IsEnabled="{Binding CanEdit}" theme:Motion.Enter="True">
-      <Button Classes="outline small" HorizontalAlignment="Left" Content="{x:Static loc:Strings.Creator_ChooseFonts}" Command="{Binding ChooseFontsCommand}" />
+      <StackPanel Spacing="8">
+        <WrapPanel ItemSpacing="10" LineSpacing="8">
+          <Button Classes="outline small" Content="{x:Static loc:Strings.Creator_ChooseFonts}" Command="{Binding ChooseFontsCommand}" />
+          <Button x:Name="UseInter" Classes="outline small" Content="{x:Static loc:Strings.Creator_UseInter}" Command="{Binding UseInterCommand}"
+                  AutomationProperties.HelpText="{x:Static creator:FilmStepViewModel.UseInterHint}" />
+        </WrapPanel>
+        <TextBlock Classes="caption" Text="{x:Static creator:FilmStepViewModel.UseInterHint}" />
+      </StackPanel>
     </ui:Callout>
+    <ItemsControl ItemsSource="{Binding FontProblems}" IsVisible="{Binding !!FontProblems.Count}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.Baseline}" Message="{Binding}" theme:Motion.Enter="True" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Subtitles without a look of their own take one here. -->
+    <Border x:Name="Look" Classes="creatorCard" Padding="20,14" IsVisible="{Binding AsksForLook}" IsEnabled="{Binding CanEdit}" theme:Motion.Enter="True">
+      <WrapPanel ItemSpacing="28" LineSpacing="10">
+        <WrapPanel ItemSpacing="12" LineSpacing="8" IsVisible="{Binding HasFontChoice}">
+          <TextBlock Classes="rowText" VerticalAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmFont}" />
+          <ItemsControl ItemsSource="{Binding FontChoices}" ItemsPanel="{StaticResource WrapItems8}" AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmFont}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="creator:FilmChoice">
+                <RadioButton Theme="{StaticResource ChoicePill}" GroupName="filmFont" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" CommandParameter="{Binding Key}"
+                             Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).UseFontCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+        <WrapPanel ItemSpacing="12" LineSpacing="8">
+          <TextBlock Classes="rowText" VerticalAlignment="Center" Text="{x:Static loc:Strings.Creator_FilmSize}" />
+          <ItemsControl ItemsSource="{Binding SizeChoices}" ItemsPanel="{StaticResource WrapItems8}" AutomationProperties.Name="{x:Static loc:Strings.Creator_FilmSize}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="creator:FilmChoice">
+                <RadioButton Theme="{StaticResource ChoicePill}" GroupName="filmSize" Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=OneWay}" CommandParameter="{Binding Key}"
+                             Command="{Binding $parent[UserControl].((creator:FilmStepViewModel)DataContext).UseSizeCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </WrapPanel>
+      </WrapPanel>
+    </Border>
 
     <Border x:Name="NoFilms" Classes="creatorCard" Padding="24,28" IsVisible="{Binding IsEmptyPreset}" theme:Motion.Enter="True">
       <StackPanel Spacing="6">
