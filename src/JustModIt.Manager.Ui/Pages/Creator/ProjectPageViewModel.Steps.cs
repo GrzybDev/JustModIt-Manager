@@ -40,10 +40,10 @@ public sealed partial class ProjectPageViewModel
     internal void OpenStep(int step, int item = 0)
     {
         CloseStep();
-        if (Session?.Part.Steps.ElementAtOrDefault(step) is CustomStep)
+        if (Session?.Part.Steps.ElementAtOrDefault(step) is CustomStep custom)
         {
             (Tab, ShowsOperations) = (ProjectTab.Release, true);
-            StepPage = new ModuleStepViewModel(this, step, item);
+            StepPage = custom.RunsOwnModule ? new ModuleStepViewModel(this, step, item) : new FilmStepViewModel(this, step, item);
             // A step added a moment ago is shown with the plan that holds it.
             if (!Session.IsPlanning)
             {

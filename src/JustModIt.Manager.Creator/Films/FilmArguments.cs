@@ -14,6 +14,9 @@ public static class FilmArguments
     /// <summary>What stands in front of every list, which a page does not show.</summary>
     public static readonly ValueList<string> Common = ["-hide_banner", "-nostats", "-loglevel", "warning", "-y"];
 
+    /// <summary>The run an author who writes the arguments starts from.</summary>
+    public static readonly ValueList<StepRun> Plain = [Run(["-i", "{in:video}", "{out:video}"])];
+
     /// <summary>Whether a film's picture can be written in the codec it has, or in the one that took its place.</summary>
     /// <param name="film">The film.</param>
     public static bool CanWrite(FilmFacts film) => PictureEncoder(film) is not null;

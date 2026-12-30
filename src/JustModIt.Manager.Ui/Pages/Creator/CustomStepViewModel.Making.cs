@@ -30,6 +30,9 @@ public abstract partial class CustomStepViewModel
     /// <summary>The words of the button that makes the chosen result.</summary>
     public abstract string MakeText { get; }
 
+    /// <summary>When making it here is of use; null for nothing to tell.</summary>
+    public virtual string? MakeHint => null;
+
     public bool CanEdit => !IsMaking && Page.Creator.HasSandbox;
 
     /// <summary>The chosen result has all it takes, and its files are not made yet.</summary>
@@ -65,7 +68,7 @@ public abstract partial class CustomStepViewModel
 
     /// <summary>What a made result is, in a few words.</summary>
     /// <param name="made">Its row in the project's record.</param>
-    protected static string SizeOf(StepRecord made) => Formats.FileSize(made.Outputs.Values.Sum(output => output.Size));
+    protected virtual string SizeOf(StepRecord made) => Formats.FileSize(made.Outputs.Values.Sum(output => output.Size));
 
     /// <summary>What making a result showed, beside the way to make it.</summary>
     /// <param name="made">Its row in the project's record.</param>

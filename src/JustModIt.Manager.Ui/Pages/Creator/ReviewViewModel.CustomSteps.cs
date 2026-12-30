@@ -5,6 +5,7 @@ using JustModIt.Manager.Core.IO;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Planning;
 using JustModIt.Manager.Localization;
 using JustModIt.Manager.Ui.Controls;
@@ -17,6 +18,7 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 // The custom steps of an advanced part: adding one, what the pages change in them and their rows among the other steps.
 public sealed partial class ReviewViewModel
 {
+    private const string Films = "films";
     private const string OwnModule = "module";
     private const int FindingsShown = 3;
 
@@ -33,9 +35,14 @@ public sealed partial class ReviewViewModel
         _page.ClearProblem();
         var answer = await _page.Services.Dialogs.ShowAsync(new ChoiceDialogViewModel(Strings.Creator_CustomTitle, Strings.Creator_CustomText,
         [
+            new DialogChoice(Films, Icons.Film, Strings.Creator_CustomFfmpeg, Strings.Creator_CustomFilms),
             new DialogChoice(OwnModule, Icons.Package, Strings.Creator_CustomModule, Strings.Creator_CustomModuleText),
         ])).ConfigureAwait(true);
-        if (answer.Key == OwnModule && await PickModuleAsync().ConfigureAwait(true) is { } module)
+        if (answer.Key == Films)
+        {
+            AddCustom(new CustomStep { Items = [new StepItem { Runs = [FilmArguments.Run(["-i", "{in:video}", "{out:video}"])] }] });
+        }
+        else if (answer.Key == OwnModule && await PickModuleAsync().ConfigureAwait(true) is { } module)
         {
             AddCustom(new CustomStep { Items = [new StepItem { Runs = [new StepRun(module, [])] }] });
         }
@@ -135,19 +142,21 @@ public sealed partial class ReviewViewModel
         _page.StepPage?.Show();
     }
 
-    /// <summary>How a list names one of a step's results.</summary>
-    /// <param name="index">Its place in the step.</param>
-    internal static string NameOf(int index) => Text.Format(Strings.Creator_SetName, ("number", index + 1));
+    /// <summary>How a list names one of a step's results: a film by its path, a set of files by its number.</summary>
+    /// <param name="step">The step.</param>
+    /// <param name="index">The result's place in it.</param>
+    internal static string NameOf(CustomStep step, int index) => step.RunsOwnModule ? Text.Format(Strings.Creator_SetName, ("number", index + 1))
+        : step.Items[index].Files.GetValueOrDefault(FilmStepViewModel.Film, "");
 
-    // The author's module that the step runs.
-    private static string ModuleOf(CustomStep step) => step.Items.SelectMany(item => item.Runs).Select(run => run.Module).FirstOrDefault("");
+    private static string NameOf(CustomStep step) =>
+        step.Title.Length > 0 ? step.Title : step.RunsOwnModule ? Strings.Creator_CustomModule : Strings.Creator_CustomFfmpeg;
 
-    private static string NameOf(CustomStep step) => step.Title.Length > 0 ? step.Title : Strings.Creator_CustomModule;
+    private static string ModuleOf(CustomStep step) => step.RunsOwnModule ? CreatorWording.GameIndexName(step.Items[0].Runs[0].Module) : Strings.Creator_CustomFfmpeg;
 
     private static string DetailOf(CustomStep step) => GameWording.Join(
     [
-        CreatorWording.GameIndexName(ModuleOf(step)),
-        Text.Format(Strings.Creator_ResultCount, ("count", step.Items.Sum(item => item.Files.Keys.Count(variable => variable.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal))))),
+        ModuleOf(step),
+        !step.RunsOwnModule ? Text.Format(Strings.Creator_FilmCount, ("count", step.Items.Count(item => item.Files.Count > 0))) : Text.Format(Strings.Creator_ResultCount, ("count", step.Items.Sum(item => item.Files.Keys.Count(variable => variable.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal))))),
     ]);
 
     // A finding names the result it is about, unless the step has one or shares what is wrong, such as an argument.
@@ -157,7 +166,7 @@ public sealed partial class ReviewViewModel
         [
             .. findings.Select(finding => (Line: Line(finding, isStep: true), Finding: finding))
                 .Select(found => step.Items.Count < 2 || found.Finding.Kind is FindingKind.StepUnknownVariable or FindingKind.StepArgumentsTooLong ? found.Line
-                    : found.Line with { Text = Text.Format(Strings.Creator_ItemFinding, ("item", NameOf(plan.Operations[found.Finding.OperationIndex!.Value].Item!.Index)), ("finding", found.Line.Text)) })
+                    : found.Line with { Text = Text.Format(Strings.Creator_ItemFinding, ("item", NameOf(step, plan.Operations[found.Finding.OperationIndex!.Value].Item!.Index)), ("finding", found.Line.Text)) })
                 .Distinct(),
         ];
         return lines.Count <= FindingsShown ? lines

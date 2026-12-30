@@ -6,7 +6,10 @@
              x:DataType="creator:CustomStepViewModel">
   <Border Classes="creatorCard" Padding="20,16">
     <StackPanel Spacing="10">
-      <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Arguments}" />
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h4" Text="{x:Static loc:Strings.Creator_Arguments}" />
+        <TextBlock Classes="caption" Text="{Binding ArgumentsHint}" IsVisible="{Binding ArgumentsHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
       <TextBox x:Name="Box" Classes="arguments" Text="{Binding Arguments}" Classes.faulty="{Binding HasArgumentsProblem}"
                AutomationProperties.Name="{x:Static loc:Strings.Creator_Arguments}" />
       <ItemsControl ItemsSource="{Binding ArgumentsProblems}" ItemTemplate="{StaticResource FindingTemplate}" Margin="0,-6,0,0" IsVisible="{Binding HasArgumentsProblem}" />

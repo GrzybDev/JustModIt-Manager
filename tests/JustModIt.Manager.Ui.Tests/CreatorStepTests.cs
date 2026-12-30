@@ -1,20 +1,30 @@
 using System.Collections.Immutable;
 using System.IO.Compression;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Platform;
+using JustModIt.Manager.Core;
 using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Games;
+using JustModIt.Manager.Core.Jobs;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Core.Tests.TestSupport;
 using JustModIt.Manager.Creator;
+using JustModIt.Manager.Creator.Films;
 using JustModIt.Manager.Creator.Projects;
+using JustModIt.Manager.Creator.Steps;
+using JustModIt.Manager.Host;
 using JustModIt.Manager.Localization;
+using JustModIt.Manager.Platform.Windows;
 using JustModIt.Manager.Protocol.Messages;
+using JustModIt.Manager.Ui.Controls;
 using JustModIt.Manager.Ui.Pages.Creator;
 using JustModIt.Manager.Ui.Tests.TestSupport;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace JustModIt.Manager.Ui.Tests;
 
@@ -52,7 +62,6 @@ public sealed class CreatorStepTests : IDisposable
         await ui.RenderAsync("k1-entry-focused");
         ui.Click(entry);
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
-        ui.Render("k1-chooser");
         ui.Pickers.File = Author(Module);
         await ui.AnswerAsync(Strings.Creator_CustomModule);
         await UiHarness.WaitUntilAsync(() => page.StepPage?.Row is not null);
@@ -94,8 +103,7 @@ public sealed class CreatorStepTests : IDisposable
         await UiHarness.WaitUntilAsync(() => step.CanMake && !page.HasBlockedText);
         ui.Shell.Toasts.Items.ToList().ForEach(ui.Shell.Toasts.Dismiss);
         var hold = Hold();
-        ui.Click(ui.Find<Button>("Make"));
-        await UiHarness.WaitUntilAsync(() => step.IsMaking);
+        await StartMakingAsync(ui);
         page.CanBuild.Should().BeFalse("the file is being made here");
         await UiHarness.WaitUntilAsync(() => _runner.Report is not null);
         // The first of two runs is nearly done after a minute, so the second one takes as long.
@@ -199,8 +207,7 @@ public sealed class CreatorStepTests : IDisposable
             "Plik ui_atlas.dat okazał się programem, a krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.",
             "Dwa uruchomienia dały różne pliki, więc żaden gracz nie dostałby pliku autora. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.");
         Hold();
-        ui.Click(ui.Find<Button>("Make"));
-        await UiHarness.WaitUntilAsync(() => step.IsMaking);
+        await StartMakingAsync(ui);
         ui.Click(ui.Find<Button>("StopMaking"));
         await UiHarness.WaitUntilAsync(() => !step.IsMaking);
         (step.Outcome.Label, step.MakingProblem, step.CanMake).Should().Be(("przerwano", "", true));
@@ -210,11 +217,177 @@ public sealed class CreatorStepTests : IDisposable
             _runner.OnJob = (_, _) => Task.FromResult(problem);
             _runner.OnRun = (_, _) => output ?? $"baked {_runner.Seen.Count}";
             var earlier = step.Log;
-            ui.Click(ui.Find<Button>("Make"));
+            await StartMakingAsync(ui);
             await UiHarness.WaitUntilAsync(() => !step.IsMaking && step.Log != earlier);
             step.Log.Should().Match<StepLogView>(log => log.IsShown && log.Text == "the module's log");
             await ui.RenderAsync(render, 1350);
             return step.MakingProblem;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task An_author_adds_films_pastes_a_command_and_makes_one_while_ffmpeg_comes_first()
+    {
+        var download = new TaskCompletionSource();
+        JobFailureReason? failure = JobFailureReason.Offline;
+        using var ui = await _work.OpenAsync(steps: _runner);
+        ui.Agent.Held = request => request is PrepareModule ? download.Task : Task.CompletedTask;
+        ui.Agent.Answer = request => request switch
+        {
+            GetDetectedGames => new DetectedGames(_work.Detected),
+            PrepareModule { Id: "ffmpeg" } => failure is { } reason ? new ModulePrepared(Failure: reason) : new ModulePrepared(Author(Module)),
+            _ => null,
+        };
+        _work.Game("Movies/intro.mp4", "the intro");
+        _work.Game("Movies/credits.mp4", "the credits, longer");
+        _work.Author("subs/burned.srt", "napisy");
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+
+        ui.Click(ui.Find<Button>("AddCustom"));
+        await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
+        await ui.RenderBothAsync("k1-chooser");
+        await ui.AnswerAsync(Strings.Creator_CustomFfmpeg);
+        await UiHarness.WaitUntilAsync(() => page.StepPage?.Row is not null);
+        var step = (FilmStepViewModel)page.StepPage!;
+        step.IsFetching.Should().BeFalse("a module that is here answers at once");
+        await UiHarness.WaitUntilAsync(() =>
+        {
+            ui.Clock.Advance(TimeSpan.FromSeconds(1));
+            return step.IsFetching;
+        });
+        await ui.RenderBothAsync("k2-fetching");
+        download.SetResult();
+        await UiHarness.WaitUntilAsync(() => step.FetchProblem.Length > 0);
+        step.FetchProblem.Should().Be("Nie udało się pobrać modułu FFmpeg (3,5\u00a0MB). Brak połączenia z serwerem.");
+        await ui.RenderBothAsync("k2-fetch-failed");
+        failure = null;
+        ui.Click(ui.Button(Strings.Library_Retry));
+        await UiHarness.WaitUntilAsync(() => !step.HasOwnPart);
+
+        ui.Pickers.Files = [Game("Movies/intro.mp4"), Game("Movies/credits.mp4"), Path.Combine(_work.Root, "elsewhere.mp4")];
+        ui.Click(ui.Find<Button>("AddItem"));
+        await UiHarness.WaitUntilAsync(() => step.Items.Count == 2 && step.Files.Count == 2);
+        step.Items.Select(row => (row.Name, row.Detail)).Should().Equal(("Movies/intro.mp4", "zastępuje plik gry"), ("Movies/credits.mp4", "zastępuje plik gry"));
+        step.Files.Should().OnlyContain(file => !file.CanRemove, "a film is made of a film");
+        ui.Pickers.File = Author("subs/burned.srt");
+        ui.Click(ui.Button(Kind("pkg")));
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 3);
+        step.Arguments = "ffmpeg.exe -i {in:video} -vf subtitles={pkg:font}\n -c:a copy {out:video}";
+        await UiHarness.WaitUntilAsync(() => step.HasArgumentsProblem);
+        ui.Unnamed().Should().BeEmpty();
+        await ui.RenderAsync("k2-own-arguments", 1500);
+        step.Arguments = "ffmpeg -i {in:video} {pkg:burned} {out:video}";
+        await UiHarness.WaitUntilAsync(() => step.CanMake);
+        var run = FilmArguments.Run(["-i", "{in:video}", "{pkg:burned}", "{out:video}"]);
+        ((CustomStep)page.Session!.Part.Steps[1]).Items.Should().OnlyContain(item => item.Runs.Single() == run);
+        ui.Click(ui.Find<ListBox>("ItemList"));
+        await UiHarness.WaitUntilAsync(() => step.Items[1].HasProblem);
+        ui.Press(Key.Down);
+        ui.Click(ui.Button(step.Files[1].ChangeName));
+        await UiHarness.WaitUntilAsync(() => step.CanMake);
+
+        var hold = Hold();
+        ui.Find<TextBox>("Box").Focus();
+        ui.Press(Key.Enter, RawInputModifiers.Control);
+        await UiHarness.WaitUntilAsync(() => step.IsMaking);
+        await ui.RenderBothAsync("k2-making", () => ui.Find<Border>("StepItems").BringIntoView());
+        hold.SetResult();
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking);
+        await UiHarness.WaitUntilAsync(() => step.Items[1].State.Tone == Tone.Success);
+        await ui.RenderAsync("k2-made", 1500);
+        await ui.RenderBothAsync("k2-made-window");
+        _runner.OnJob = (_, _) => Task.FromResult<StepProblem?>(StepProblem.ModuleFailed);
+        ui.Click(ui.Find<ListBox>("ItemList"));
+        ui.Press(Key.Up);
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => step.MakingProblem.Length > 0);
+        step.MakingProblem.Should().Be("FFmpeg przerwał pracę");
+        await ui.RenderAsync("k2-failed", 1500);
+
+        // The store updates the film while it is being made, so the page looks at the game's files anew.
+        var compared = page.Session.Comparison;
+        _runner.OnJob = (_, _) =>
+        {
+            _work.Game("Movies/intro.mp4", "the intro, remastered");
+            return Task.FromResult<StepProblem?>(null);
+        };
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking && page.Session.Comparison != compared && step.CanMake);
+        ui.Press(Key.Escape);
+        await UiHarness.WaitUntilAsync(() => page.StepPage is null);
+        page.Review.Steps[1].Detail.Should().Be("FFmpeg · 2 filmy");
+    }
+
+    [AvaloniaFact]
+    public async Task A_pasted_ffmpeg_command_makes_a_film_in_the_sandbox_and_the_build_packs_it()
+    {
+        var module = Environment.GetEnvironmentVariable("MANAGER_FFMPEG_MODULE") ?? "";
+        Assert.SkipWhen(module.Length == 0, "MANAGER_FFMPEG_MODULE does not name the FFmpeg module.");
+        var app = new AppIdentity("ExampleApp", "ExampleVendor", "example-app", "org.example.ExampleApp", isDevelopmentBuild: true, "UiTests");
+        var runner = AgentPlatform.StepRunner(app, NullLoggerFactory.Instance)!;
+        Assert.SkipUnless(runner.IsAvailable, "This system lacks the sandbox.");
+        var films = new FilmRuns(runner, (_, _) => Task.FromResult(module), Path.Combine(_work.Root, "films"));
+        _work.Game("Movies/intro.mp4", "");
+        await File.WriteAllBytesAsync(Game("Movies/intro.mp4"), (await AskAsync(new FilmRun([],
+        [
+            .. FilmArguments.Common, "-filter_complex", "testsrc2=size=320x180:rate=25:duration=4[picture];sine=duration=4[sound]", "-map", "[picture]", "-map", "[sound]",
+            "-c:v", "libx264", "-preset", "veryfast", "-c:a", "aac", "-f", "mp4", FilmRun.OutputPath,
+        ]))).Output, TestContext.Current.CancellationToken);
+        _work.Author("subs/intro_pl.srt", "1\n00:00:00,500 --> 00:00:03,500\nZażółć gęślą jaźń\n");
+        _work.Author("fonts/Inter-Regular.ttf", "");
+        await using (var font = AssetLoader.Open(new Uri("avares://Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf")))
+        await using (var file = File.Create(Author("fonts/Inter-Regular.ttf")))
+        {
+            await font.CopyToAsync(file, TestContext.Current.CancellationToken);
+        }
+
+        using var ui = await _work.OpenAsync(steps: runner);
+        ui.Agent.Answer = request => request switch
+        {
+            GetDetectedGames => new DetectedGames(_work.Detected),
+            PrepareModule => new ModulePrepared(module),
+            _ => null,
+        };
+        var page = await StepsAsync(ui, new DeleteFileStep(Atlas));
+        ui.Click(ui.Find<Button>("AddCustom"));
+        await ui.AnswerAsync(Strings.Creator_CustomFfmpeg);
+        await UiHarness.WaitUntilAsync(() => page.StepPage?.Row is not null);
+        var step = page.StepPage!;
+        ui.Pickers.Files = [Game("Movies/intro.mp4")];
+        ui.Click(ui.Find<Button>("AddItem"));
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 2);
+        (ui.Pickers.File, ui.Pickers.Folder) = (Author("subs/intro_pl.srt"), Author("fonts"));
+        ui.Click(ui.Button(Kind("pkg")));
+        ui.Click(ui.Button(Kind("folder")));
+        await UiHarness.WaitUntilAsync(() => step.Files.Count == 4);
+        step.Arguments = "ffmpeg -i {in:video} -vf \"subtitles={pkg:intro-pl}:fontsdir={pkg:fonts}:force_style='FontName=Inter'\" -c:v libx264 -preset veryfast -c:a copy {out:video}";
+        await StartMakingAsync(ui);
+        await UiHarness.WaitUntilAsync(() => !step.IsMaking, () => step.MakingText, TimeSpan.FromMinutes(5));
+        step.MakingProblem.Should().BeEmpty(step.Log?.Text);
+        await ui.RenderAsync("k2-real-film", 1500);
+
+        await page.ReleaseAsAsync("1.0");
+        await UiHarness.WaitUntilAsync(() => page.CanBuild);
+        page.BeforeItems.Should().NotContain(item => item.IsWork, "the film made on the page is the build's as well");
+        ui.Click(ui.Find<Button>("BuildButton"));
+        await UiHarness.WaitUntilAsync(() => page.Build.IsBuilt, () => page.Build.ProblemText);
+        await using var package = await ZipFile.OpenReadAsync(page.Build.First!.Path, TestContext.Current.CancellationToken);
+        package.Entries.Select(entry => entry.FullName).Should().BeEquivalentTo("files/steps/fonts/Inter-Regular.ttf", "files/steps/subs/intro_pl.srt", "manifest.json");
+        using var manifest = await JsonDocument.ParseAsync(await package.GetEntry("manifest.json")!.OpenAsync(TestContext.Current.CancellationToken), default, TestContext.Current.CancellationToken);
+        var sha256 = page.Record!.Steps!.Single().Outputs.Single().Value.Sha256;
+        manifest.RootElement.ToString().Should().Contain(sha256);
+        var made = Directory.EnumerateFiles(page.Creator.Services.Context.CustomStepsDirectory, sha256, SearchOption.AllDirectories).Single();
+        FilmFacts.Read(await AskAsync(FilmFacts.RunFor(made)))!.Frames.Times.Should().HaveCount(100, "four seconds at 25 frames each");
+        if (OperatingSystem.IsWindows())
+        {
+            AppContainerSandbox.DeleteProfile(app.InstanceName);
+        }
+
+        async Task<FilmRunResult> AskAsync(FilmRun run)
+        {
+            var answer = (await films.RunAsync([run], TestContext.Current.CancellationToken))[0];
+            answer.Problem.Should().BeNull(answer.Log);
+            return answer;
         }
     }
 
@@ -369,6 +542,17 @@ public sealed class CreatorStepTests : IDisposable
             return null;
         };
         return hold;
+    }
+
+    // Presses the page's button once the plan of the last change is there, which may move the button.
+    private static async Task StartMakingAsync(UiHarness ui)
+    {
+        var step = ui.Page().StepPage!;
+        var isStarted = false;
+        step.PropertyChanged += (_, _) => isStarted |= step.IsMaking;
+        await UiHarness.WaitUntilAsync(() => !ui.Page().Session!.IsPlanning && step.CanMake);
+        ui.Click(ui.Find<Button>("Make"));
+        await UiHarness.WaitUntilAsync(() => isStarted);
     }
 
     // The page of a custom step, opened by its row's pencil.

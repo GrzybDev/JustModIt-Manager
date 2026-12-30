@@ -78,10 +78,14 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
 
         var file = await _page.Services.Pickers.PickFileAsync(Strings.Creator_PickGameFileTitle, startIn: comparison.GameDirectory)
             .ConfigureAwait(true);
-        return file is not null && PathComparison.IsWithin(comparison.GameDirectory, file)
-            ? comparison.Game.Spell(comparison.Game.Layout.ToPackage(PackagePath.FromFullPath(comparison.GameDirectory, file)))
-            : null;
+        return file is null ? null : GamePathOf(file);
     }
+
+    /// <summary>The path of a file within the game, in the project's layout.</summary>
+    /// <param name="path">Its full path.</param>
+    /// <returns>Null when it lies elsewhere.</returns>
+    internal string? GamePathOf(string path) => _session.Comparison is { } comparison && PathComparison.IsWithin(comparison.GameDirectory, path)
+        ? comparison.Game.Spell(comparison.Game.Layout.ToPackage(PackagePath.FromFullPath(comparison.GameDirectory, path))) : null;
 
     /// <summary>The path of a file or folder within the author's folder.</summary>
     /// <param name="path">Its full path.</param>

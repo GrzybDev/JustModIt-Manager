@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using JustModIt.Manager.Core.Collections;
+using JustModIt.Manager.Core.CustomSteps;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Planning;
@@ -41,6 +43,9 @@ public abstract partial class CustomStepViewModel
 
     public bool HasArgumentsProblem => ArgumentsProblems.Count > 0;
 
+    /// <summary>What the author should know about the arguments; empty for nothing.</summary>
+    public virtual string ArgumentsHint => "";
+
     /// <summary>The runs that arguments typed by the author stand for.</summary>
     /// <param name="item">A result as it is now.</param>
     /// <param name="arguments">The arguments.</param>
@@ -49,6 +54,10 @@ public abstract partial class CustomStepViewModel
     /// <summary>The arguments of a result as the author writes them.</summary>
     /// <param name="item">The result.</param>
     protected abstract IReadOnlyList<string> ArgumentsOf(StepItem item);
+
+    /// <summary>Whether the step can do without a file.</summary>
+    /// <param name="variable">The variable that names it.</param>
+    protected virtual bool CanRemove(string variable) => true;
 
     [RelayCommand]
     private async Task AddFileAsync(string kind)
@@ -88,9 +97,11 @@ public abstract partial class CustomStepViewModel
 
     partial void OnArgumentsChanged(string value)
     {
-        var arguments = CommandLine.Parse(value);
+        var arguments = Parse(value);
         Change(step => step with { Items = [.. step.Items.Select(item => ArgumentsOf(item).SequenceEqual(arguments) ? item : item with { Runs = [RunOf(item, arguments)] })] });
     }
+
+    private ValueList<string> Parse(string text) => CommandLine.Parse(text, IsOwn ? "" : ModuleCatalogue.Ffmpeg);
 
     // Every result takes the same variables, as they share the arguments. A folder of the author's is most likely shared too.
     private void Add(string prefix, string name, string path)
@@ -106,7 +117,28 @@ public abstract partial class CustomStepViewModel
         Change(step => step with { Items = [.. step.Items.Select((item, index) => item with { Files = item.Files.SetItem(variable, index == _chosen || isShared ? path : "") })] });
     }
 
-    private void Use(StepFileRow row, string path) => ChangeItem(_chosen, item => item with { Files = item.Files.SetItem(row.Variable, path) });
+    /// <summary>
+    /// Another result with the same arguments and variables. The author's folders and what every result shares stay, and the other
+    /// files are the result's own.
+    /// </summary>
+    protected StepItem NewItem()
+    {
+        var items = Step.Items;
+        return items[0] with
+        {
+            Files = items[0].Files.Aggregate(items[0].Files, (files, file) => files.SetItem(file.Key, IsShared(file.Key, file.Value) ? file.Value : "")),
+        };
+
+        bool IsShared(string variable, string path) => variable.StartsWith(StepItem.PayloadPrefix, StringComparison.Ordinal)
+            && (IsFolder(path) || (items.Count > 1 && items.All(item => item.Files.GetValueOrDefault(variable) == path)));
+    }
+
+    // A result that takes the place of a game file goes with it when the step reads another file.
+    private void Use(StepFileRow row, string path) => ChangeItem(_chosen, item => item with
+    {
+        Files = item.Files.Where(file => row.HasPath && row.Variable.StartsWith(StepItem.InputPrefix, StringComparison.Ordinal) && file.Key.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal) && file.Value == item.Files[row.Variable])
+            .Aggregate(item.Files.SetItem(row.Variable, path), (files, file) => files.SetItem(file.Key, path)),
+    });
 
     private async Task<string?> PickAsync(string kind)
     {
@@ -133,9 +165,7 @@ public abstract partial class CustomStepViewModel
         return path;
     }
 
-    /// <summary>Tells a folder of the author's from a file.</summary>
-    /// <param name="path">The path in the author's folder.</param>
-    protected bool IsFolder(string path) => Session.Comparison is { } comparison && comparison.FindAuthorFile(path) is null;
+    private bool IsFolder(string path) => Session.Comparison is { } comparison && comparison.FindAuthorFile(path) is null;
 
     // A name the arguments can use, from the file's own.
     private static string NameOf(string path)
@@ -155,7 +185,7 @@ public abstract partial class CustomStepViewModel
             var known = (_filesOf == _chosen ? Files : []).ToDictionary(row => row.Variable);
             _filesOf = _chosen;
             Files.Clear();
-            variables.ForEach(variable => Files.Add(known.GetValueOrDefault(variable) ?? new StepFileRow(variable)));
+            variables.ForEach(variable => Files.Add(known.GetValueOrDefault(variable) ?? new StepFileRow(variable, CanRemove(variable))));
         }
 
         var ofFiles = findings.ToLookup(finding => finding.Kind is not (FindingKind.StepUnknownVariable or FindingKind.StepArgumentsTooLong));
@@ -164,7 +194,7 @@ public abstract partial class CustomStepViewModel
             Fill(row, item.Files[row.Variable], ofFiles[true]);
         }
 
-        if (!CommandLine.Parse(Arguments).SequenceEqual(ArgumentsOf(item)))
+        if (!Parse(Arguments).SequenceEqual(ArgumentsOf(item)))
         {
             Arguments = CommandLine.Format(ArgumentsOf(item));
         }

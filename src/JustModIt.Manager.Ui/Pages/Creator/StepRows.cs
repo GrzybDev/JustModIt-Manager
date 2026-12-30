@@ -51,9 +51,12 @@ public sealed record StepFileKind(string Key, string Text);
 
 /// <summary>A file or folder that the modules of a custom step see, by the variable that names it in the arguments.</summary>
 /// <param name="variable">The variable, without braces.</param>
-public sealed partial class StepFileRow(string variable) : ObservableObject
+/// <param name="canRemove">The step can do without the file.</param>
+public sealed partial class StepFileRow(string variable, bool canRemove) : ObservableObject
 {
     public string Variable { get; } = variable;
+
+    public bool CanRemove { get; } = canRemove;
 
     public string Name => $"{{{Variable}}}";
 

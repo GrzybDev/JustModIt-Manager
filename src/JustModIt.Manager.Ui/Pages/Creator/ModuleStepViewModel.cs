@@ -40,18 +40,10 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
         base.Show();
     }
 
-    // The new set takes the same variables. The author's folders and what every set shares stay, and the other files are the set's own.
     protected override Task AddItemAsync()
     {
-        var items = Step.Items;
-        AddItems([items[0] with
-        {
-            Files = items[0].Files.Aggregate(items[0].Files, (files, file) => files.SetItem(file.Key, IsShared(file.Key, file.Value) ? file.Value : "")),
-        }]);
+        AddItems([NewItem()]);
         return Task.CompletedTask;
-
-        bool IsShared(string variable, string path) => variable.StartsWith(StepItem.PayloadPrefix, StringComparison.Ordinal)
-            && (IsFolder(path) || (items.Count > 1 && items.All(item => item.Files.GetValueOrDefault(variable) == path)));
     }
 
     protected override string ModuleText => Text.Format(Strings.Creator_ModuleTitle, ("file", CreatorWording.GameIndexName(Module)),
@@ -59,7 +51,7 @@ public sealed partial class ModuleStepViewModel : CustomStepViewModel
 
     protected override void Describe(StepItemRow row, StepItem item)
     {
-        (row.Icon, row.Name) = (Icons.Folder, ReviewViewModel.NameOf(row.Index));
+        (row.Icon, row.Name) = (Icons.Folder, ReviewViewModel.NameOf(Step, row.Index));
         // A set is told by its game file, since the author's files may be the same in every one.
         row.Detail = GameWording.Join([item.Files.Where(file => file.Value.Length > 0 && !file.Key.StartsWith(StepItem.PayloadPrefix, StringComparison.Ordinal))
             .OrderBy(file => file.Key, StringComparer.Ordinal).Select(file => file.Value).FirstOrDefault() ?? "", Text.Format(Strings.Creator_FileCount, ("count", item.Files.Count))]);

@@ -151,6 +151,7 @@ internal static class CreatorWording
     /// <param name="file">The file it is about, as the author knows it.</param>
     public static string StepFailure(PackageBuildException failed, string file) => failed.Failure != BuildFailure.StepFailed
         ? Text.Format(Strings.Creator_BuildFailed, ("failure", failed.Failure.ToString()), ("files", failed.Paths.Count), ("file", file))
+        : failed is { Problem: StepProblem.ModuleFailed, Operation.Item.Modules.Count: 0 } ? Text.Format(Strings.Creator_FilmState, ("state", "Failed"))
         : Text.Format(Strings.Creator_TrialProblem, ("problem", failed.Problem switch
             {
                 null => "NotWritten",

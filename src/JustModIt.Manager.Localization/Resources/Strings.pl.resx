@@ -3798,6 +3798,42 @@
   <data name="Creator_CustomText" xml:space="preserve">
     <value>Plik powstaje na komputerze gracza z jego kopii gry, a paczka zawiera tylko pracę autora. Krok widzi wyłącznie wybrane dla niego pliki, bez sieci i innych programów, a wynik musi się zgadzać co do bajtu z wynikiem kreatora. Wynik nie może być programem, a błąd zostawia grę bez zmian.</value>
   </data>
+  <data name="Creator_CustomFfmpeg" xml:space="preserve">
+    <value>FFmpeg</value>
+  </data>
+  <data name="Creator_CustomFilms" xml:space="preserve">
+    <value>Napisy w filmie, inna ścieżka dźwięku albo własne argumenty</value>
+  </data>
+  <data name="Creator_ModuleFetching" xml:space="preserve">
+    <value>Pobieranie modułu FFmpeg ({size})</value>
+  </data>
+  <data name="Creator_ModuleFetchFailed" xml:space="preserve">
+    <value>Nie udało się pobrać modułu FFmpeg ({size}). {reason, select, Offline {Brak połączenia z serwerem.} DownloadCorrupt {Pobrany plik był uszkodzony.} NotEnoughSpace {Na dysku z danymi aplikacji brakuje miejsca.} other {Serwer nie odpowiedział poprawnie.}}</value>
+  </data>
+  <data name="Creator_FilmCount" xml:space="preserve">
+    <value>{count, plural, one {# film} few {# filmy} many {# filmów} other {# filmu}}</value>
+  </data>
+  <data name="Creator_StepCarries" xml:space="preserve">
+    <value>W paczce: {size}</value>
+  </data>
+  <data name="Creator_Films" xml:space="preserve">
+    <value>Filmy</value>
+  </data>
+  <data name="Creator_AddFilm" xml:space="preserve">
+    <value>Dodaj film…</value>
+  </data>
+  <data name="Creator_FilmReplaces" xml:space="preserve">
+    <value>{same, select, true {zastępuje plik gry} other {nowy plik {path}}}</value>
+  </data>
+  <data name="Creator_MakeFilm" xml:space="preserve">
+    <value>Przetwórz film</value>
+  </data>
+  <data name="Creator_MakeFilmHint" xml:space="preserve">
+    <value>Nie jest to konieczne: budowanie przetworzy każdy film, który nie jest gotowy.</value>
+  </data>
+  <data name="Creator_ArgumentsOwn" xml:space="preserve">
+    <value>Jedna lista dla wszystkich filmów, a każdy powstaje w całości. Jeśli argumenty zmieniają obraz, u gracza potrwa to znacznie dłużej niż przy gotowych ustawieniach.</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Własny moduł</value>
   </data>

@@ -24,6 +24,12 @@ public interface IFilePickers
     /// <returns>The file's full path; null when the player cancelled or picked a place without one.</returns>
     Task<string?> PickFileAsync(string title, FileKind? kind = null, string? startIn = null);
 
+    /// <summary>Lets the player pick any number of files to open.</summary>
+    /// <param name="title">What the picker asks for.</param>
+    /// <param name="startIn">The folder the picker opens in; null for the system's choice.</param>
+    /// <returns>The files' full paths; empty when the player cancelled.</returns>
+    Task<IReadOnlyList<string>> PickFilesAsync(string title, string? startIn = null);
+
     /// <summary>Lets the player choose where to save a file of one type.</summary>
     /// <param name="title">What the picker asks for.</param>
     /// <param name="suggestedName">The file's name to start with, with its extension.</param>
@@ -52,11 +58,16 @@ internal sealed class StorageProviderPickers(Func<TopLevel?> window) : IFilePick
         return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
     }
 
-    public async Task<string?> PickFileAsync(string title, FileKind? kind = null, string? startIn = null)
+    public async Task<string?> PickFileAsync(string title, FileKind? kind = null, string? startIn = null) =>
+        await OpenAsync(title, kind, startIn, many: false).ConfigureAwait(true) is [var file, ..] ? file : null;
+
+    public Task<IReadOnlyList<string>> PickFilesAsync(string title, string? startIn = null) => OpenAsync(title, null, startIn, many: true);
+
+    private async Task<IReadOnlyList<string>> OpenAsync(string title, FileKind? kind, string? startIn, bool many)
     {
         if (window() is not { StorageProvider: { CanOpen: true } storage })
         {
-            return null;
+            return [];
         }
 
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -64,8 +75,9 @@ internal sealed class StorageProviderPickers(Func<TopLevel?> window) : IFilePick
             Title = title,
             SuggestedStartLocation = await StartAsync(storage, startIn).ConfigureAwait(true),
             FileTypeFilter = kind is null ? null : [TypeOf(kind)],
+            AllowMultiple = many,
         }).ConfigureAwait(true);
-        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        return [.. files.Select(file => file.TryGetLocalPath()).OfType<string>()];
     }
 
     public async Task<string?> PickSaveFileAsync(string title, string suggestedName, FileKind kind, string? startIn = null)

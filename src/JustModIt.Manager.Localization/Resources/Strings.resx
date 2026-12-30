@@ -3815,6 +3815,42 @@
   <data name="Creator_CustomText" xml:space="preserve">
     <value>The file is made on the player's computer from the player's copy of the game, and the package holds only the author's work. The step sees only the files chosen for it, without the network or other programs, and its result has to match the creator's to the byte. A result cannot be a program, and a failure leaves the game unchanged.</value>
   </data>
+  <data name="Creator_CustomFfmpeg" xml:space="preserve">
+    <value>FFmpeg</value>
+  </data>
+  <data name="Creator_CustomFilms" xml:space="preserve">
+    <value>Subtitles in the film, another audio track or own arguments</value>
+  </data>
+  <data name="Creator_ModuleFetching" xml:space="preserve">
+    <value>Downloading FFmpeg ({size})</value>
+  </data>
+  <data name="Creator_ModuleFetchFailed" xml:space="preserve">
+    <value>FFmpeg ({size}) could not be downloaded. {reason, select, Offline {There is no connection to the server.} DownloadCorrupt {The downloaded file was damaged.} NotEnoughSpace {The disk with the app's data is full.} other {The server did not answer properly.}}</value>
+  </data>
+  <data name="Creator_FilmCount" xml:space="preserve">
+    <value>{count, plural, one {# film} other {# films}}</value>
+  </data>
+  <data name="Creator_StepCarries" xml:space="preserve">
+    <value>In the package: {size}</value>
+  </data>
+  <data name="Creator_Films" xml:space="preserve">
+    <value>Films</value>
+  </data>
+  <data name="Creator_AddFilm" xml:space="preserve">
+    <value>Add a film…</value>
+  </data>
+  <data name="Creator_FilmReplaces" xml:space="preserve">
+    <value>{same, select, true {replaces the game's file} other {new file {path}}}</value>
+  </data>
+  <data name="Creator_MakeFilm" xml:space="preserve">
+    <value>Make the film</value>
+  </data>
+  <data name="Creator_MakeFilmHint" xml:space="preserve">
+    <value>Not needed: building makes every film that is not ready.</value>
+  </data>
+  <data name="Creator_ArgumentsOwn" xml:space="preserve">
+    <value>One list for every film, each made in one piece. If the arguments change the picture, it takes players much longer than the ready settings.</value>
+  </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Own module</value>
   </data>

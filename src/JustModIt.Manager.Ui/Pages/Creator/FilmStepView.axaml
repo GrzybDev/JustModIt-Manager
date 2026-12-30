@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:creator="using:JustModIt.Manager.Ui.Pages.Creator"
+             xmlns:ui="using:JustModIt.Manager.Ui.Controls"
+             xmlns:theme="using:JustModIt.Manager.Ui.Theme"
+             xmlns:loc="using:JustModIt.Manager.Localization"
+             x:Class="JustModIt.Manager.Ui.Pages.Creator.FilmStepView"
+             x:DataType="creator:FilmStepViewModel">
+  <Panel>
+    <Border Classes="creatorCard" Padding="20,16" IsVisible="{Binding IsFetching}" theme:Motion.Enter="True">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+        <ui:Icon Data="{x:Static theme:Icons.Download}" Width="18" Height="18" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Spacing="8">
+          <TextBlock Classes="rowText" Foreground="{StaticResource TextEmphasisBrush}" Text="{x:Static creator:FilmStepViewModel.FetchingText}" />
+          <ProgressBar Classes="thin" IsIndeterminate="{Binding IsFetching}" AutomationProperties.Name="{x:Static creator:FilmStepViewModel.FetchingText}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ui:Callout Classes="danger" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.CircleX}" Message="{Binding FetchProblem}"
+                IsVisible="{Binding FetchProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" theme:Motion.Enter="True">
+      <Button x:Name="FetchAgain" Classes="outline small" HorizontalAlignment="Left" Content="{x:Static loc:Strings.Library_Retry}" Command="{Binding FetchCommand}" />
+    </ui:Callout>
+  </Panel>
+</UserControl>

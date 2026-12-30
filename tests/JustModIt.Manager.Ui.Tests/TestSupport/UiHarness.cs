@@ -159,17 +159,18 @@ public sealed class UiHarness : IDisposable
         }
     }
 
-    /// <summary>Waits until a condition holds, keeping the dispatcher going, and fails after <see cref="TimeLimit"/>.</summary>
+    /// <summary>Waits until a condition holds, keeping the dispatcher going, and fails after a time.</summary>
     /// <param name="condition">What the window, or the work the test started off the UI thread, has to get to.</param>
     /// <param name="state">What the window shows instead, for the timeout's message.</param>
-    public static async Task WaitUntilAsync(Func<bool> condition, Func<string>? state = null)
+    /// <param name="limit">How long it waits; null for <see cref="TimeLimit"/>.</param>
+    public static async Task WaitUntilAsync(Func<bool> condition, Func<string>? state = null, TimeSpan? limit = null)
     {
         // Most waits are for work off the UI thread (plans, comparisons, builds, the disk), which a busy machine stretches to
         // seconds, while a passing wait ends as soon as its condition holds.
         var clock = Stopwatch.StartNew();
         while (!condition())
         {
-            if (clock.Elapsed > TimeLimit)
+            if (clock.Elapsed > (limit ?? TimeLimit))
             {
                 var shown = state is null ? "" : $": {state()}";
                 throw new TimeoutException($"The window did not get there in time{shown}.");
@@ -416,6 +417,9 @@ public sealed class FakePickers : IFilePickers
     /// <summary>The file the player opens; null cancels.</summary>
     public string? File { get; set; }
 
+    /// <summary>The files the player opens at once; none cancels.</summary>
+    public string[] Files { get; set; } = [];
+
     /// <summary>The file the player saves to; null cancels.</summary>
     public string? SaveFile { get; set; }
 
@@ -432,6 +436,12 @@ public sealed class FakePickers : IFilePickers
     {
         Asked.Add(title);
         return Task.FromResult(File);
+    }
+
+    public Task<IReadOnlyList<string>> PickFilesAsync(string title, string? startIn = null)
+    {
+        Asked.Add(title);
+        return Task.FromResult<IReadOnlyList<string>>(Files);
     }
 
     public Task<string?> PickSaveFileAsync(string title, string suggestedName, FileKind kind, string? startIn = null)

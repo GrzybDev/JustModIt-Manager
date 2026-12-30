@@ -27,7 +27,9 @@
     <Using Include="JustModIt.Manager.Tests" />
   </ItemGroup>
 
+  <!-- The host composes the sandbox in which the opt-in tests make files with the real FFmpeg. -->
   <ItemGroup>
+    <ProjectReference Include="..\..\src\JustModIt.Manager.Host\JustModIt.Manager.Host.csproj" />
     <ProjectReference Include="..\..\src\JustModIt.Manager.Ui\JustModIt.Manager.Ui.csproj" />
   </ItemGroup>
 

@@ -72,6 +72,15 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
     [ObservableProperty]
     public partial StepItemRow? Chosen { get; set; }
 
+    /// <summary>The page has a part of its own to show between the step's head and its results.</summary>
+    public virtual bool HasOwnPart => true;
+
+    /// <summary>The step has a result whose files can be chosen and made.</summary>
+    public virtual bool HasFiles => true;
+
+    /// <summary>What heads the list of results; empty for none.</summary>
+    public virtual string ItemsTitle => "";
+
     /// <summary>The page lists the step's results; one set of files needs no list.</summary>
     public abstract bool ShowsItems { get; }
 
@@ -123,11 +132,14 @@ public abstract partial class CustomStepViewModel : ObservableObject, IDisposabl
         ShowItems(step, findings);
         _chosen = Math.Clamp(_chosen, 0, Math.Max(Items.Count - 1, 0));
         Chosen = Items.ElementAtOrDefault(_chosen);
-        About = GameWording.Join([ModuleText, TimeOf(step)]);
+        // Only a film's step carries little enough beside its module to be worth telling.
+        var carried = IsOwn ? 0 : _operations.SelectMany(each => each).SelectMany(operation => operation.Item!.Payloads).DistinctBy(file => file.Path).Sum(file => file.File?.Stamp.Size ?? 0);
+        About = GameWording.Join([ModuleText, TimeOf(step), carried > 0 ? Text.Format(Strings.Creator_StepCarries, ("size", Formats.FileSize(carried))) : ""]);
         ShowFiles(step.Items[_chosen], [.. findings[_chosen]]);
         ShowMaking();
         OnPropertyChanged(nameof(ShowsItems));
         OnPropertyChanged(nameof(OffersSecond));
+        OnPropertyChanged(nameof(HasFiles));
     }
 
     /// <summary>Follows the step to its new place among the steps; a step that went closes the page, which keeps the place it was at.</summary>
