@@ -298,7 +298,7 @@ Kārlis Gaņģis, licensed under the BSD 3-Clause licence (see "BSD 3-Clause Lic
 
 ### xdelta3
 
-- Version: 3.2.2 (git submodule `native/xdelta`, tag v3.2.2, commit 5f8f5a553181c139d91b0289c009e5c276c5318c,
+- Version: 3.3.0 (git submodule `native/xdelta`, tag v3.3.0, commit ea1ecfb50afc333a5f446ee7cf1cf697fd03ff2a,
   unmodified)
 - Website: https://github.com/jmacd/xdelta
 - Licence: Apache-2.0 (see "Apache License 2.0")
@@ -308,7 +308,7 @@ Kārlis Gaņģis, licensed under the BSD 3-Clause licence (see "BSD 3-Clause Lic
 
 ### liblzma (XZ Utils)
 
-- Version: 5.8.4 (git submodule `native/xz`, commit d3e650e63c110e830fd5391e7f8b45df0b91d3da, unmodified)
+- Version: 5.8.5 (git submodule `native/xz`, commit 4ff438ec456af147cd881dc2e168c7d555ef5b51, unmodified)
 - Website: https://tukaani.org/xz/ (https://github.com/tukaani-project/xz)
 - Licence: 0BSD (see "BSD Zero Clause License")
 - Copyright: Copyright (C) The XZ Utils authors and contributors
@@ -333,7 +333,7 @@ LibYuv Project Authors, licensed under the BSD 3-Clause licence (see "BSD 3-Clau
 
 ### dav1d
 
-- Version: 1.5.5 (git submodule `native/dav1d`, tag 1.5.5, commit 6c7bee685677fd997a431302be4fea8ea4017606, unmodified)
+- Version: 1.6.0 (git submodule `native/dav1d`, tag 1.6.0, commit fea5342874fecce9020b0580073962b1e4999b15, unmodified)
 - Website: https://code.videolan.org/videolan/dav1d
 - Licence: BSD-2-Clause (see "BSD 2-Clause License")
 - Copyright: Copyright © 2018-2025, VideoLAN and dav1d authors
@@ -965,7 +965,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-dav1d 1.5.5 and, in the FFmpeg module, 1.6.0 (`COPYING`). The code of cloudlibc in the module's wasi-libc is under the
+dav1d 1.6.0, also in the FFmpeg module (`COPYING`). The code of cloudlibc in the module's wasi-libc is under the
 same conditions and disclaimer, which there speaks of the author instead of the copyright holders: Copyright (c)
 2015-2017 Nuxi (https://nuxi.nl/) and contributors.
 
