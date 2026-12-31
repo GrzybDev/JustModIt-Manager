@@ -524,7 +524,9 @@ public sealed partial class CreatorStepTests : IDisposable
             await ui.AnswerAsync(Strings.Creator_ToAdvancedConfirm);
         }
 
-        await UiHarness.WaitUntilAsync(() => page.Review.IsAdvanced && page.Review.Steps.Count > 0);
+        // The steps are planned before their list is laid out.
+        await UiHarness.WaitUntilAsync(() => page.Review.IsAdvanced && page.Review.Steps.Count > 0
+            && ui.Find<Button>().Any(button => button is { Name: "AddCustom", IsEffectivelyVisible: true }));
         return page;
     }
 }
