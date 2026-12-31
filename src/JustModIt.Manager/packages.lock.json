@@ -175,10 +175,10 @@
           "JustModIt.Manager.Protocol": "[0.1.0, )",
           "Microsoft.Extensions.DependencyInjection": "[10.0.16, )",
           "Microsoft.Extensions.Logging": "[10.0.16, )",
-          "Serilog": "[4.4.0, )",
+          "Serilog": "[4.4.2, )",
           "Serilog.Extensions.Logging": "[10.0.0, )",
-          "Serilog.Sinks.Async": "[2.1.0, )",
-          "Serilog.Sinks.File": "[7.0.0, )",
+          "Serilog.Sinks.Async": "[2.2.0, )",
+          "Serilog.Sinks.File": "[8.0.0, )",
           "Velopack": "[1.2.161, )"
         }
       },
@@ -207,7 +207,7 @@
       "justmodit.manager.localization": {
         "type": "Project",
         "dependencies": {
-          "MessageFormat": "[8.0.0, )"
+          "MessageFormat": "[8.0.1, )"
         }
       },
       "justmodit.manager.platform.linux": {
@@ -242,11 +242,11 @@
           "JustModIt.Manager.Creator": "[0.1.0, )",
           "JustModIt.Manager.Localization": "[0.1.0, )",
           "JustModIt.Manager.Protocol": "[0.1.0, )",
-          "Markdig": "[1.6.0, )",
+          "Markdig": "[1.8.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.16, )",
-          "Serilog": "[4.4.0, )",
-          "Serilog.Sinks.Async": "[2.1.0, )",
-          "Serilog.Sinks.File": "[7.0.0, )"
+          "Serilog": "[4.4.2, )",
+          "Serilog.Sinks.Async": "[2.2.0, )",
+          "Serilog.Sinks.File": "[8.0.0, )"
         }
       },
       "Avalonia": {
@@ -312,15 +312,15 @@
       },
       "Markdig": {
         "type": "CentralTransitive",
-        "requested": "[1.6.0, )",
-        "resolved": "1.6.0",
-        "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
+        "requested": "[1.8.0, )",
+        "resolved": "1.8.0",
+        "contentHash": "FSbvOVANd1gIM1kPUaMnAQra4kxmvy/OVj3tS7ZpijDH5rk8Hs253y7aMpmQwGy8myOXM/a6VMcACu45hzP/OQ=="
       },
       "MessageFormat": {
         "type": "CentralTransitive",
-        "requested": "[8.0.0, )",
-        "resolved": "8.0.0",
-        "contentHash": "+nmYgGQVhGXmvQd+AMYILZGTxOP4J9tOR3KbjoxMDDICRrSzHYB9v1aRRVnXkD1ZeBapscFWIf5B/ck3p9R1mg=="
+        "requested": "[8.0.1, )",
+        "resolved": "8.0.1",
+        "contentHash": "EUOS4aygMzagE5QE3NeEavtobCseSgiSFUEBL4GO3WM/CdqEcLYVFLhqkMKnQCarcjCse+hoi36jyr9Y36RCTw=="
       },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "CentralTransitive",
@@ -353,9 +353,9 @@
       },
       "Serilog": {
         "type": "CentralTransitive",
-        "requested": "[4.4.0, )",
-        "resolved": "4.4.0",
-        "contentHash": "ZC6Le3rr4TVJJjS4KsQAesxeF1EhW9qcZmmG7eP5Y2G3+gTGkJEUXkq4+tZNPtyp05I0wWOxnIjwtxFweJsObw=="
+        "requested": "[4.4.2, )",
+        "resolved": "4.4.2",
+        "contentHash": "EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng=="
       },
       "Serilog.Extensions.Logging": {
         "type": "CentralTransitive",
@@ -369,20 +369,20 @@
       },
       "Serilog.Sinks.Async": {
         "type": "CentralTransitive",
-        "requested": "[2.1.0, )",
-        "resolved": "2.1.0",
-        "contentHash": "SnmRknWsSMgyo9wDXeZZCqSp48kkQYy44taSM6vcpxfiRICzSf09oLKEmVr0RCwQnfd8mJQ2WNN6nvhqf0RowQ==",
+        "requested": "[2.2.0, )",
+        "resolved": "2.2.0",
+        "contentHash": "UrpqD3EA/+o958hGde85V5Nxc9O6d7RGwIPkq8Cemd2RNN9I4kB8ZJ9JnyjfLhwenPeA3I4fpCnZIOpaMkSakA==",
         "dependencies": {
-          "Serilog": "4.1.0"
+          "Serilog": "4.4.2"
         }
       },
       "Serilog.Sinks.File": {
         "type": "CentralTransitive",
-        "requested": "[7.0.0, )",
-        "resolved": "7.0.0",
-        "contentHash": "fKL7mXv7qaiNBUC71ssvn/dU0k9t0o45+qm2XgKAlSt19xF+ijjxyA3R6HmCgfKEKwfcfkwWjayuQtRueZFkYw==",
+        "requested": "[8.0.0, )",
+        "resolved": "8.0.0",
+        "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
         "dependencies": {
-          "Serilog": "4.2.0"
+          "Serilog": "4.4.2"
         }
       },
       "Tmds.DBus.Protocol": {

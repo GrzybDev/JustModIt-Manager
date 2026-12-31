@@ -46,7 +46,7 @@ THIRD-PARTY-NOTICES.TXT".
 - Website: https://github.com/microsoft/CsWin32
 - Licence: MIT (see "MIT License")
 - Copyright: Copyright (c) Microsoft Corporation
-- NuGet package: Microsoft.Windows.CsWin32 0.3.371
+- NuGet package: Microsoft.Windows.CsWin32 0.3.382
 - Systems: Windows
 - Use: generates the app's bindings to Windows from the Win32 metadata (https://github.com/microsoft/win32metadata,
   MIT, Copyright (c) Microsoft Corporation) while the app is built; the generated code, with CsWin32's own helper
@@ -57,15 +57,15 @@ THIRD-PARTY-NOTICES.TXT".
 - Website: https://serilog.net (https://github.com/serilog)
 - Licence: Apache-2.0 (see "Apache License 2.0")
 - Copyright: Copyright © Serilog Contributors
-- NuGet packages: Serilog 4.4.0, Serilog.Extensions.Logging 10.0.0, Serilog.Sinks.Async 2.1.0, Serilog.Sinks.File 7.0.0
+- NuGet packages: Serilog 4.4.2, Serilog.Extensions.Logging 10.0.0, Serilog.Sinks.Async 2.2.0, Serilog.Sinks.File 8.0.0
 - Use: writing the app's log files, compiled into the app's executable.
 
 ### MessageFormat
 
 - Website: https://github.com/jeffijoe/messageformat.net
-- Licence: MIT (see "MIT License"), as the project's LICENSE file states; the package itself names no licence.
+- Licence: MIT (see "MIT License")
 - Copyright: Copyright (c) 2014 Jeff Hansen
-- NuGet package: MessageFormat 8.0.0
+- NuGet package: MessageFormat 8.0.1
 - Use: plural forms and other variable parts of the app's texts, compiled into the app's executable.
 
 ### Velopack
@@ -287,7 +287,7 @@ licences; it is reproduced in "CommunityToolkit.Mvvm – ThirdPartyNotices.txt".
 - Website: https://github.com/xoofx/markdig
 - Licence: BSD-2-Clause (see "BSD 2-Clause License")
 - Copyright: Copyright (c) 2016-2026, Alexandre Mutel
-- NuGet package: Markdig 1.6.0
+- NuGet package: Markdig 1.8.0
 - Use: reading project descriptions written in Markdown, compiled into the app's executable.
 
 Markdig contains code of CommonMark.NET (https://github.com/Knagis/CommonMark.NET): the file
@@ -820,7 +820,7 @@ Software.
 
 ### BSD 2-Clause License
 
-Markdig 1.6.0 (`license.txt`):
+Markdig 1.8.0 (`license.txt`):
 
 ```text
 Copyright (c) 2016-2026, Alexandre Mutel
