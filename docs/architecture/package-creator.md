@@ -49,8 +49,8 @@ as versions, and the site's project for the game names the add-ons and suggests 
    replaces a file the store's list confirms names that file's content (`originals`), so it never lands over another
    version of the file.
 
-When the site keeps a part's versions as one package, the built packages show about how much it will store
-(`SiteStorage`). A test install of the result runs in the agent like any install, so it can be undone the same way; it
-installs the base first, then the add-ons the author leaves on.
+When the site keeps a part's versions as one package, the built packages say to send every file at once. A test install
+of the result runs in the agent like any install, so it can be undone the same way; it installs the base first, then the
+add-ons the author leaves on.
 
 Code: `src/JustModIt.Manager.Creator/`, `Ui/Pages/Creator/`.

@@ -205,35 +205,14 @@ public sealed partial class BuildViewModel
         ResultFolder = Path.GetDirectoryName(package.Path) ?? "";
         _builtAt = built.Max(row => row.Package.BuiltAt);
         BuiltAtText = Text.Format(Strings.Creator_BuiltAt, ("date", Formats.DateAndTime(_builtAt, _page.Services.Clock.LocalTimeZone)));
-        (SiteWarnings, LargePatches, SiteStoresText) = (siteWarnings, largePatches, "");
+        (SiteWarnings, LargePatches, SiteStoresText) = (siteWarnings, largePatches, MergesVersions(Packages) ? Strings.Creator_SiteStores : "");
         State = PackageState.Built;
         _test.Built();
-        _ = EstimateAsync(Packages);
     }
 
-    // Only a site that keeps a part's versions as one package stores less than is uploaded, and only its configuration says so (D21).
-    private async Task EstimateAsync(IReadOnlyList<BuiltRow> rows)
-    {
-        List<(string Part, string Path)> packages = [.. rows.Where(row => !row.IsMissing).Select(row => (row.Part, row.Path))];
-        if (!_page.Creator.Agent.State.Catalogue.ReleaseFiles.VersionsMerged || !packages.GroupBy(package => package.Part).Any(part => part.Count() > 1))
-        {
-            return;
-        }
-
-        try
-        {
-            var (stored, total) = await _page.Creator.Access.ReadAsync(packages[0].Path, _ => Task.FromResult(SiteStorage.Estimate(packages)), CancellationToken.None)
-                .ConfigureAwait(true);
-            if (Packages == rows)
-            {
-                SiteStoresText = Text.Format(Strings.Creator_SiteStores, ("merged", Formats.FileSize(stored)), ("total", Formats.FileSize(total)));
-            }
-        }
-        // An estimate fails nothing: a drive that does not answer, or a package changed since its build, only leaves it unsaid.
-        catch (Exception exception) when (exception is TimeoutException or IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-        }
-    }
+    // Only a site that keeps a part's versions as one package pins and merges them, and only its configuration says so (D21).
+    private bool MergesVersions(IReadOnlyList<BuiltRow> rows) => _page.Creator.Agent.State.Catalogue.ReleaseFiles.VersionsMerged
+        && rows.Where(row => !row.IsMissing).GroupBy(row => row.Part).Any(part => part.Count() > 1);
 
     private static string Details(string part, IReadOnlyList<GameKey> versions) =>
         GameWording.Join([part.Length > 0 ? part : Strings.Creator_PartBase, Stores(versions)]);

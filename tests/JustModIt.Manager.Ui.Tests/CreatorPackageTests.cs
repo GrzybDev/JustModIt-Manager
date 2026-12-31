@@ -882,11 +882,7 @@ public sealed class CreatorPackageTests : IDisposable
         });
         await BuildAsync(ui);
         await BuiltAsync(page);
-        await UiHarness.WaitUntilAsync(() => page.Build.SiteStoresText.Length > 0);
-
-        var (stored, total) = SiteStorage.Estimate([("", Output("Lantern Isle (Steam) v1.0.examplemod")), ("", Output("Lantern Isle (GOG) v1.0.examplemod"))]);
-        stored.Should().BeLessThan(total, "both versions' packages carry the same new file");
-        page.Build.SiteStoresText.Should().Be(Text.Format(Strings.Creator_SiteStores, ("merged", Formats.FileSize(stored)), ("total", Formats.FileSize(total))));
+        page.Build.SiteStoresText.Should().Be(Strings.Creator_SiteStores);
         await ui.RenderBothAsync("creator-built-site-stores", () => ui.Find<TextBlock>().First(text => text.Text == page.Build.SiteStoresText).BringIntoView());
     }
 
