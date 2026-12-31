@@ -13,7 +13,7 @@
       <ItemsControl x:Name="StepRows" Classes="rows" ItemsSource="{Binding Steps}" ItemsPanel="{StaticResource VirtualItems}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="creator:StepRow">
-            <Border Classes="stepRow" Classes.problem="{Binding HasProblem}" Padding="10,10,16,10">
+            <Border Classes="stepRow" Classes.problem="{Binding HasProblem}" Classes.added="{Binding IsAdded}" Padding="7,10,16,10">
               <StackPanel Spacing="10">
                 <!-- One line: the step's paths, under them a copy's size or a patch's originals, and the versions it runs on. -->
                 <Grid ColumnDefinitions="20,28,134,*,Auto,Auto" ColumnSpacing="12">

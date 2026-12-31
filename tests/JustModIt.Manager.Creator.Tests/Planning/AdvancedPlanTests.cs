@@ -233,8 +233,114 @@ public sealed class AdvancedPlanTests : IDisposable
             (FindingKind.ChangedStoreFile, "bin/engine.dll", 2));
     }
 
+    [Fact]
+    public async Task A_file_no_step_takes_is_told_until_the_author_puts_it_in_or_leaves_it_out()
+    {
+        _workspace.Shipped("Data/Strings.pak", "original strings");
+        _workspace.Shipped("Data/fonts/main.ttf", "font");
+        _workspace.Game("mods/voices.pak", "a mod's voices");
+        _workspace.Author("Data/Strings.pak", "customized strings");
+        _workspace.Author("Data/fonts/main.ttf", "font");
+        _workspace.Author("mods/voices.pak", "a mod's voices");
+        _workspace.Author("films/insert.webm", "a scene");
+        _workspace.Author("films/font.ttf", "another font");
+        _workspace.Author("saves/slot.sav", "a save of the author's");
+        var film = StepWorkshop.Item([new StepRun("ffmpeg", ["{in:video}", "{pkg:films}", "{out:video}"])],
+            ("in:video", "Data/fonts/main.ttf"), ("pkg:films", "films"), ("out:video", "Data/intro.webm"));
+        var part = new ProjectPart
+        {
+            Mode = CreatorMode.Advanced,
+            Steps = [new CopyFileStep("strings.pak", "docs/strings.pak"), new CustomStep { Items = [film] }],
+            RuntimeFiles = [new RuntimeFileChoice("saves/slot.sav", RuntimeFileKind.CreatesFile)],
+        };
+
+        var told = await _workspace.ReviewAsync(Workspace.Project(part));
+        var steps = ProjectPart.StepsFor(new HashSet<string> { "Data/Strings.pak", "mods/voices.pak" }, [(Workspace.Steam, told)]);
+        var answered = (part with { Steps = [.. part.Steps, .. steps] }).LeaveOut(["readme.txt"], isLeftOut: true);
+        var after = await _workspace.ReviewAsync(Workspace.Project(answered));
+        var again = await _workspace.ReviewAsync(Workspace.Project(answered.LeaveOut(["README.TXT"], isLeftOut: false)));
+        var simple = await _workspace.ReviewAsync(Workspace.Project(answered with { Mode = CreatorMode.Simple, Steps = default }));
+
+        Outside(told).Should().Equal([("Data/Strings.pak", 18, false), ("mods/voices.pak", 14, false), ("readme.txt", 5, false)],
+            "a step takes the others, one of them with a whole folder, the software writes the save, and the game has the font already");
+        steps.Should().Equal(new PatchFileStep("Data/Strings.pak", "Data/Strings.pak"), new CopyFileStep("mods/voices.pak", "mods/voices.pak"));
+        Outside(after).Should().Equal(("readme.txt", 5, true));
+        Outside(again).Should().Equal(("readme.txt", 5, false));
+        simple.Entries.Single(entry => entry.File.Path == "readme.txt").Choice.Should().Be(FileChoice.Skip);
+        told.Plan.Findings.Should().NotContain(finding => finding.Kind == FindingKind.OutsideSteps && finding.BlocksBuild);
+    }
+
+    [Fact]
+    public async Task A_file_put_in_runs_on_the_versions_that_need_it_the_way_each_does()
+    {
+        using var other = new Workspace();
+        other.Game("data/list.idx", "the list another store ships");
+        foreach (var workspace in new[] { _workspace, other })
+        {
+            workspace.Author("Data/list.idx", "a list");
+            workspace.Author("Data/new.pak", "new");
+            workspace.Author("bin/engine.dll", "engine");
+        }
+
+        var part = new ProjectPart { Mode = CreatorMode.Advanced, Steps = [new CopyFileStep("strings.pak", "strings.pak"), new CopyFileStep("readme.txt", "readme.txt")] };
+        var project = Workspace.Project(part);
+        List<(GameKey, CreatorReview)> reviews =
+        [
+            (Workspace.Steam, await _workspace.ReviewAsync(project)),
+            (Workspace.Gog, CreatorPlanner.Plan(await other.CompareAsync(), project, part, new ProjectVersion(new ProjectGame(Workspace.Gog, "Lantern Isle")), Workspace.Options)),
+        ];
+
+        var steps = ProjectPart.StepsFor(new HashSet<string>(PackagePath.Comparer) { "Data/list.idx", "Data/new.pak", "bin/engine.dll" }, reviews);
+        var onSteam = Workspace.Project(part with { Steps = [.. part.Steps, .. steps.Where(step => !step.Only.Contains(Workspace.Gog))] });
+        var gog = CreatorPlanner.Plan(await other.CompareAsync(), onSteam, onSteam.Parts[0], new ProjectVersion(new ProjectGame(Workspace.Gog, "Lantern Isle")), Workspace.Options);
+
+        steps.Should().BeEquivalentTo<ProjectStep>(
+        [
+            new CopyFileStep("Data/list.idx", "Data/list.idx") { Only = [Workspace.Steam] },
+            new PatchFileStep("Data/list.idx", "data/list.idx") { Only = [Workspace.Gog] },
+            new CopyFileStep("Data/new.pak", "Data/new.pak"),
+            new CopyFileStep("bin/engine.dll", "bin/engine.dll") { Only = [Workspace.Gog] },
+        ], options => options.ComparingByValue<ProjectStep>());
+        Outside(await _workspace.ReviewAsync(onSteam)).Should().BeEmpty();
+        Outside(gog).Select(file => file.Item1).Should().Equal(["bin/engine.dll", "data/list.idx"], "a step of another version puts nothing in here");
+    }
+
+    [Fact]
+    public async Task A_game_s_file_under_a_new_name_is_renamed_only_when_another_takes_its_place_with_it()
+    {
+        var original = Workspace.Bytes(2048, seed: 1);
+        _workspace.Game("bin/engine.dll", original);
+        _workspace.Author("bin/engine_o.dll", original);
+        _workspace.Author("bin/engine.dll", Workspace.Bytes(2100, seed: 2));
+        var part = new ProjectPart { Mode = CreatorMode.Advanced, Steps = [new CopyFileStep("readme.txt", "readme.txt"), new CopyFileStep("strings.pak", "strings.pak")] };
+        List<(GameKey, CreatorReview)> reviews = [(Workspace.Steam, await _workspace.ReviewAsync(Workspace.Project(part)))];
+
+        var alone = ProjectPart.StepsFor(new HashSet<string> { "bin/engine_o.dll" }, reviews);
+        var together = ProjectPart.StepsFor(new HashSet<string> { "bin/engine.dll", "bin/engine_o.dll" }, reviews);
+        var plan = await PlanAsync([.. alone]);
+
+        alone.Should().Equal(new CopyFileStep("bin/engine_o.dll", "bin/engine_o.dll"));
+        plan.Findings.Should().Contain(finding => finding.Kind == FindingKind.CopyOfGameFile && finding.BlocksBuild, "the game would otherwise lose its own file");
+        together.Should().Equal(new RenameFileStep("bin/engine.dll", "bin/engine_o.dll"), new CopyFileStep("bin/engine.dll", "bin/engine.dll"));
+    }
+
+    [Fact]
+    public async Task A_file_left_out_in_simple_mode_stays_left_out_as_steps()
+    {
+        var project = Workspace.Project();
+        var review = await _workspace.ReviewAsync(project);
+        var part = project.Parts[0].WithChoice(review.Entries.Single(entry => entry.File.Path == "readme.txt"), FileChoice.Skip);
+
+        var advanced = part.ToAdvanced([(Workspace.Steam, (await _workspace.ReviewAsync(Workspace.Project(part))).Plan)]);
+
+        Outside(await _workspace.ReviewAsync(Workspace.Project(advanced))).Should().Equal(("readme.txt", 5, true));
+    }
+
+    private static IEnumerable<(string?, long?, bool)> Outside(CreatorReview review) => review.Plan.Findings
+        .Where(finding => finding.Kind == FindingKind.OutsideSteps).Select(finding => (finding.Path, finding.Size, finding.IsAcknowledged));
+
     private Task<PackagePlan> PlanAsync(params ProjectStep[] steps) => PlanAsync(_workspace, steps);
 
     private static async Task<PackagePlan> PlanAsync(Workspace workspace, params ProjectStep[] steps) =>
-        (await workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan;
+        Workspace.OfSteps((await workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan);
 }

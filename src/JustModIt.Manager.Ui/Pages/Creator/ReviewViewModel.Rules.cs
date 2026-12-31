@@ -29,7 +29,10 @@ public sealed partial class ReviewViewModel
     /// </summary>
     public ObservableCollection<RuleRow> OpenRules { get; } = [];
 
-    /// <summary>The other rules, which the author accepted or answered.</summary>
+    /// <summary>The author's files that no step takes, until the author puts them in or leaves them out.</summary>
+    public ObservableCollection<RuleRow> OutsideRules { get; } = [];
+
+    /// <summary>The other rules, which the author accepted or answered, and the files the author leaves out.</summary>
     public ObservableCollection<RuleRow> AcceptedRules { get; } = [];
 
     [ObservableProperty]
@@ -63,11 +66,17 @@ public sealed partial class ReviewViewModel
 
     // A file left out goes in the way the comparison proposes, e.g. as a patch, and one whose patch would not work goes in whole.
     [RelayCommand]
-    private void IncludeRule(RuleRow rule)
+    private async Task IncludeRuleAsync(RuleRow rule)
     {
-        var paths = rule.Findings.Where(finding => !finding.IsProgram).Select(finding => finding.Path).ToHashSet(PackagePath.Comparer);
+        var paths = rule.Findings.Where(finding => !finding.IsProgram).Select(finding => finding.Path!).ToHashSet(PackagePath.Comparer);
+        if (IsAdvanced)
+        {
+            await PutInAsync(paths).ConfigureAwait(true);
+            return;
+        }
+
         ChooseAll(_session.Review?.Entries.Where(entry => paths.Contains(entry.File.Path)) ?? [],
-            entry => entry.DefaultChoice == FileChoice.Skip ? entry.Choices[1] : FileChoice.Copy);
+            entry => entry.DefaultChoice == FileChoice.Skip ? entry.Including : FileChoice.Copy);
     }
 
     private void ChooseAll(IEnumerable<ReviewEntry> entries, Func<ReviewEntry, FileChoice> choose)
@@ -83,12 +92,21 @@ public sealed partial class ReviewViewModel
     private void UndoAccept(string key) => _session.Change(project => project.Unacknowledge(key));
 
     [RelayCommand]
-    private void AcceptRule(RuleRow rule) =>
-        _session.Change(project => KeysOf(rule).Aggregate(project, (changed, key) => changed.Acknowledge(key)));
+    private void AcceptRule(RuleRow rule) => Answer(rule, isAccepted: true);
 
     [RelayCommand]
-    private void UndoRule(RuleRow rule) =>
-        _session.Change(project => KeysOf(rule).Aggregate(project, (changed, key) => changed.Unacknowledge(key)));
+    private void UndoRule(RuleRow rule) => Answer(rule, isAccepted: false);
+
+    private void Answer(RuleRow rule, bool isAccepted)
+    {
+        if (rule.IsOutside)
+        {
+            _session.ChangePart(part => part.LeaveOut(PathsOf(rule), isAccepted));
+            return;
+        }
+
+        _session.Change(project => KeysOf(rule).Aggregate(project, (changed, key) => isAccepted ? changed.Acknowledge(key) : changed.Unacknowledge(key)));
+    }
 
     private static List<string> KeysOf(RuleRow rule) => [.. rule.Findings.Select(finding => finding.AcknowledgementKey).OfType<string>()];
 
@@ -199,7 +217,8 @@ public sealed partial class ReviewViewModel
     private IEnumerable<IGrouping<string, PlanFinding>> RuleGroups(PackagePlan plan)
     {
         var rules = plan.Findings.Where(finding => IsHosting(finding.Kind)).ToList();
-        var asking = rules.Where(finding => finding.BlocksBuild).Select(finding => finding.Kind).ToHashSet();
+        var asking = rules.Where(finding => finding.BlocksBuild || finding is { Kind: FindingKind.OutsideSteps, IsAcknowledged: false })
+            .Select(finding => finding.Kind).ToHashSet();
         string? SharedKey(PlanFinding finding) => SharedRowOf(finding) is not { } row || _separate.Contains(row) ? null
             : $"{finding.Kind}:{row}{(finding.IsAcknowledged && asking.Contains(finding.Kind) ? ":accepted" : "")}";
         var shared = rules.GroupBy(SharedKey).Where(row => row.Key is not null && row.DistinctBy(finding => finding.Path, PackagePath.Comparer).Skip(1).Any())
@@ -214,7 +233,7 @@ public sealed partial class ReviewViewModel
         FindingKind.AddedLibrary when finding.AcknowledgementKey is null => CreatorWording.FolderOf(finding.Path!),
         FindingKind.CopyOfGameFile or FindingKind.WholeGameFile or FindingKind.WholeGameArchive
             or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion
-            or FindingKind.ChangedStoreFile => finding.Kind.ToString(),
+            or FindingKind.OutsideSteps or FindingKind.ChangedStoreFile => finding.Kind.ToString(),
         _ => null,
     };
 
@@ -222,7 +241,8 @@ public sealed partial class ReviewViewModel
     {
         List<RuleRow> rows = [.. RuleGroups(plan).Select(found => RuleOf(found.Key, [.. found], plan))];
         ReviewRows.Remember(_ruleRows, rows);
-        Controls.CardGrid.Sync(OpenRules, [.. rows.Where(row => !row.IsAccepted || row.IsLibrary)]);
+        Controls.CardGrid.Sync(OutsideRules, [.. rows.Where(row => row.OffersSkip)]);
+        Controls.CardGrid.Sync(OpenRules, [.. rows.Where(row => !row.OffersSkip && (!row.IsAccepted || row.IsLibrary))]);
         Controls.CardGrid.Sync(AcceptedRules, [.. rows.Where(row => row.IsAccepted && !row.IsLibrary)]);
         foreach (var row in rows)
         {
@@ -252,6 +272,7 @@ public sealed partial class ReviewViewModel
             FindingKind.ThirdPartyTool => RuleKind.Tool,
             FindingKind.AddedLibrary => RuleKind.Library,
             FindingKind.StepModule => RuleKind.Module,
+            FindingKind.OutsideSteps => RuleKind.Outside,
             var found when IsInformation(found) => RuleKind.Information,
             _ when finding.Severity == FindingSeverity.Error => RuleKind.Error,
             _ => RuleKind.Accept,
@@ -272,23 +293,25 @@ public sealed partial class ReviewViewModel
             : [.. carried.Paths.Where(path => !CreatorWording.IsInFolderOf(tool, carried, path))
                 .Select(path => new ToolFile(path, Text.Format(Strings.Creator_FileOfTool, ("file", path), ("tool", tool.Name))))];
         ShowMembers(row, [.. findings.DistinctBy(found => found.Path, PackagePath.Comparer)]);
-        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", finding.Kind.ToString()), ("count", Math.Max(row.Members.Count, 1)), ("storeId", CheckStore),
+        row.Text = Text.Format(Strings.Creator_RuleText, ("kind", CreatorWording.KindOf(finding)), ("count", Math.Max(row.Members.Count, 1)), ("storeId", CheckStore),
             ("step", findings.All(IsCustom) ? "true" : "false"));
+        var isOutside = kind == RuleKind.Outside && !finding.IsAcknowledged;
         row.Tone = kind == RuleKind.Error ? Tone.Danger
-            : kind == RuleKind.Information ? Tone.Info
+            : kind == RuleKind.Information || isOutside ? Tone.Info
             : blocks ? Tone.Warning
             : kind == RuleKind.Library && notice is null ? Tone.Neutral
             : Tone.Success;
         row.Icon = kind == RuleKind.Error ? Icons.CircleX
             : kind == RuleKind.Information ? Icons.Info
+            : kind == RuleKind.Outside ? Icons.File
             : blocks || kind == RuleKind.Library ? Icons.FileCode
             : Icons.CircleCheck;
         var isChanged = finding.Kind == FindingKind.ChangedStoreFile;
         row.CanExclude = !isChanged && kind is RuleKind.Error or RuleKind.Information && findings.All(CanExclude);
-        row.CanInclude = IsLeftOut(finding.Kind) || (isChanged && !IsAdvanced && findings.Any(found => !found.IsProgram));
+        row.CanInclude = (IsLeftOut(finding.Kind) && !finding.IsAcknowledged) || (isChanged && !IsAdvanced && findings.Any(found => !found.IsProgram));
         row.OffersStoreCheck = isChanged && CanCheckFiles;
         row.Step = kind == RuleKind.Error && IsCustom(finding) ? finding.StepIndex : null;
-        row.IsAccepted = !blocks && kind != RuleKind.Information;
+        row.IsAccepted = !blocks && !isOutside && kind != RuleKind.Information;
         row.IsThirdParty = notice is { IsOwn: false };
         row.HasNotice = notice is not null;
         row.ToolId = finding.ToolId ?? "";
@@ -315,7 +338,7 @@ public sealed partial class ReviewViewModel
         }
         else if (row.IsGroup)
         {
-            row.Title = Text.Format(Strings.Creator_RuleGroupTitle, ("kind", files[0].Kind.ToString()), ("count", paths.Count), ("store", _page.GameStoreName));
+            row.Title = Text.Format(Strings.Creator_RuleGroupTitle, ("kind", CreatorWording.KindOf(files[0])), ("count", paths.Count), ("store", _page.GameStoreName));
         }
     }
 

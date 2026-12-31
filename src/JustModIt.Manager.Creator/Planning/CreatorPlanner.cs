@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using JustModIt.Manager.Core.Collections;
 using JustModIt.Manager.Core.IO;
+using JustModIt.Manager.Core.Games;
 using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Creator.Comparison;
 using JustModIt.Manager.Creator.Rules;
@@ -18,10 +19,15 @@ public sealed record ReviewEntry(ComparedFile File, FileChoice Choice, ValueList
     public FileChoice DefaultChoice => Choices[0];
 
     public bool IsChangedByAuthor => Choice != DefaultChoice;
+
+    /// <summary>The choice that puts the file into the package: the detected one, else the first of the others.</summary>
+    public FileChoice Including => DefaultChoice == FileChoice.Skip ? Choices[1] : DefaultChoice;
 }
 
 /// <summary>What the author reviews before a build.</summary>
-/// <param name="Entries">Simple mode: the compared files with their choices, by path; empty in advanced mode.</param>
+/// <param name="Entries">
+/// The compared files with their choices, by path; in advanced mode only the author's files that no step takes.
+/// </param>
 /// <param name="Plan">The checked plan, in both modes.</param>
 public sealed record CreatorReview(ValueList<ReviewEntry> Entries, PackagePlan Plan);
 
@@ -67,6 +73,16 @@ public static class CreatorPlanner
         findings.AddRange(HostingRules.Check(comparison, resolved, options.Rules, project.ToolChoices));
         findings.AddRange(HostingRules.CheckRuntime(comparison, runtime, resolved, options.Rules));
         findings.AddRange(NotFromStore(comparison, entries, resolved));
+        if (part.Mode == CreatorMode.Advanced)
+        {
+            entries = OutsideSteps(comparison, part, version);
+            findings.AddRange(entries.Select(entry => new PlanFinding(FindingKind.OutsideSteps, entry.File.Path)
+            {
+                Size = entry.File.Author?.Size,
+                IsAcknowledged = part.IsLeftOut(entry.File.Path),
+            }));
+        }
+
         var tools = findings.Where(finding => finding.Kind == FindingKind.ThirdPartyTool).Select(finding => finding.ToolId!).ToList();
         var libraries = findings.Where(finding => finding.Kind == FindingKind.AddedLibrary)
             .Select(finding => (Path: finding.Path!, Notice: project.LibraryNoticeOf(finding.Path!)))
@@ -124,7 +140,7 @@ public static class CreatorPlanner
     {
         List<RuntimeDeclaration> declarations =
         [
-            .. part.RuntimeFiles.Where(file => file.Only.Count == 0 || file.Only.Contains(version.Game.Key))
+            .. part.RuntimeFiles.Where(file => IsOn(file.Only, version))
                 .Select(file => new RuntimeDeclaration(comparison.Game.Spell(file.Path),
                     comparison.Game.TryGetUnlisted(file.Path, out _) ? RuntimeFileKind.CreatesFile : file.Kind, FromChoice: false)),
         ];
@@ -239,6 +255,29 @@ public static class CreatorPlanner
                 Size = file.Author?.Size,
             };
         }
+    }
+
+    // What simple mode would put into the package, or ask about, that no step does. The paths that steps write and the files the software
+    // changes count as taken, since the author's file there is accounted for.
+    private static List<ReviewEntry> OutsideSteps(FolderComparison comparison, ProjectPart part, ProjectVersion version)
+    {
+        var taken = part.Steps.Where(step => IsOn(step.Only, version)).SelectMany(PathsOf)
+            .Concat(part.RuntimeFiles.Where(file => IsOn(file.Only, version)).Select(file => file.Path)).ToHashSet(PackagePath.Comparer);
+        return [.. Simple(comparison, part with { ExtraSteps = part.Steps }, version).Entries.Where(entry => entry.File.AuthorPath is { } source
+            && entry.Choices.Any(choice => choice != FileChoice.Skip) && !IsTaken(source) && !IsTaken(entry.File.Path))];
+
+        // A custom step may take a whole folder.
+        bool IsTaken(string path) => taken.Contains(path) || (path.LastIndexOf(PackagePath.Separator) is > 0 and var end && IsTaken(path[..end]));
+
+        static IEnumerable<string> PathsOf(ProjectStep step) => step switch
+        {
+            CopyFileStep copy => [copy.Source, copy.Path],
+            PatchFileStep patch => [patch.Source, patch.Path],
+            RenameFileStep rename => [rename.To],
+            CustomStep custom => custom.Sources.Concat(custom.Items.SelectMany(item => item.Files)
+                .Where(file => file.Key.StartsWith(StepItem.OutputPrefix, StringComparison.Ordinal)).Select(file => file.Value)),
+            _ => [],
+        };
     }
 
     private static ThirdPartyTool RuleOf(PlannedTool tool, HostingRuleSet rules) => rules.ThirdPartyTools.First(rule => rule.Id == tool.Id);
@@ -390,8 +429,10 @@ public static class CreatorPlanner
     private static IEnumerable<PlannedOperation> Operations(ValueList<ProjectStep> steps, ProjectVersion version, OperationReason reason,
         GameIndex game) =>
         steps.Select((step, index) => (Step: step, Index: index))
-            .Where(item => item.Step.Only.Count == 0 || item.Step.Only.Contains(version.Game.Key))
+            .Where(item => IsOn(item.Step.Only, version))
             .SelectMany(item => item.Step is CustomStep custom ? ToOperations(custom, reason, item.Index, game) : [ToOperation(item.Step, reason, item.Index, game)]);
+
+    private static bool IsOn(ValueList<GameKey> only, ProjectVersion version) => only.Count == 0 || only.Contains(version.Game.Key);
 
     // A step without items is an operation as well, so the plan can say that it makes no file.
     private static IEnumerable<PlannedOperation> ToOperations(CustomStep step, OperationReason reason, int index, GameIndex game) =>

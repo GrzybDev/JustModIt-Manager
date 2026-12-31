@@ -60,6 +60,10 @@ public sealed partial class StepRow(string key) : ObservableObject, IReviewRow
         }
     }
 
+    /// <summary>The step came last, from files put into the package, and nothing was arranged since.</summary>
+    [ObservableProperty]
+    public partial bool IsAdded { get; set; }
+
     /// <summary>Whether a custom step's files are made; empty for the other steps and while a problem says more.</summary>
     [ObservableProperty]
     public partial string MadeText { get; set; } = "";

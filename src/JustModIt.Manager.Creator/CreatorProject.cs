@@ -142,7 +142,10 @@ public sealed record ProjectPart
     /// <summary>The author's folders of the versions that have one of their own.</summary>
     public ValueDictionary<GameKey, string> VersionFolders { get; init; }
 
-    /// <summary>Simple mode: the author's choices that differ from the detected ones, by project path.</summary>
+    /// <summary>
+    /// The author's choices that differ from the detected ones, by project path; in advanced mode only the files left out though no
+    /// step takes them.
+    /// </summary>
     public ValueDictionary<string, FileChoice> Choices { get; init; }
 
     /// <summary>Simple mode: steps the author added, which run before the detected ones.</summary>
@@ -173,6 +176,39 @@ public sealed record ProjectPart
             Choices = choice == entry.DefaultChoice ? choices.Remove(entry.File.Path) : choices.SetItem(entry.File.Path, choice),
         };
     }
+
+    /// <summary>Whether the author leaves a file out of the package.</summary>
+    /// <param name="path">The file's project path.</param>
+    public bool IsLeftOut(string path) => Choices.TryGetValue(path, out var choice) && choice == FileChoice.Skip;
+
+    /// <summary>A copy of an advanced part that leaves files out though no step takes them, or asks about them again.</summary>
+    /// <param name="paths">The files' project paths.</param>
+    /// <param name="isLeftOut">Whether to leave them out.</param>
+    public ProjectPart LeaveOut(IEnumerable<string> paths, bool isLeftOut)
+    {
+        var choices = Choices.ToImmutableDictionary(PackagePath.Comparer);
+        return this with
+        {
+            Choices = new(isLeftOut ? choices.SetItems(paths.Select(path => KeyValuePair.Create(path, FileChoice.Skip))) : choices.RemoveRange(paths)),
+        };
+    }
+
+    /// <summary>
+    /// The steps that put files which no step of an advanced part takes into the package, the way each version's comparison proposes: a
+    /// step that not every version compared so far takes is limited to those that do. A game file is renamed only when one of the files
+    /// takes its place, or the game would lose it; a copy of it goes in as a copy, which the hosting rules then refuse.
+    /// </summary>
+    /// <param name="paths">The files' project paths.</param>
+    /// <param name="reviews">The part's review on each version compared so far.</param>
+    public static IReadOnlyList<ProjectStep> StepsFor(IReadOnlySet<string> paths, IReadOnlyList<(GameKey Version, CreatorReview Review)> reviews) =>
+    [
+        .. reviews.SelectMany(each => each.Review.Entries.Where(entry => paths.Contains(entry.File.Path)).Select(entry => (Step: ToStep(entry, paths), entry.File.Path, each.Version)))
+            // Each version's game spells a path its own way, and a version's own folder may lie in its layout.
+            .GroupBy(each => string.Join('\n', each.Step.GetType().Name, each.Path, (each.Step as RenameFileStep)?.From), PackagePath.Comparer)
+            .Select(step => step.Count() == reviews.Count ? step.First().Step : step.First().Step with { Only = [.. step.Select(each => each.Version)] })
+            // A file renamed away makes room for the one that takes its place.
+            .OrderBy(step => step is not RenameFileStep),
+    ];
 
     /// <summary>A copy of the part with a step added after its extra steps.</summary>
     /// <param name="step">The step to add.</param>
@@ -247,7 +283,7 @@ public sealed record ProjectPart
         {
             Mode = CreatorMode.Advanced,
             Steps = [.. steps.Select(step => step.Versions.Count == plans.Count ? step.Step : step.Step with { Only = [.. step.Versions] })],
-            Choices = default,
+            Choices = new(Choices.Where(choice => choice.Value == FileChoice.Skip).ToImmutableDictionary(PackagePath.Comparer)),
             ExtraSteps = default,
             RuntimeFiles =
             [
@@ -260,6 +296,13 @@ public sealed record ProjectPart
             ],
         };
     }
+
+    private static ProjectStep ToStep(ReviewEntry entry, IReadOnlySet<string> paths) => entry.Including switch
+    {
+        FileChoice.Rename when paths.Contains(entry.File.RenameFrom!) => new RenameFileStep(entry.File.RenameFrom!, entry.File.Path),
+        FileChoice.Patch => new PatchFileStep(entry.File.AuthorPath!, entry.File.Path),
+        _ => new CopyFileStep(entry.File.AuthorPath!, entry.File.Path),
+    };
 
     private static ProjectStep ToStep(PlannedOperation operation) => operation.Kind switch
     {

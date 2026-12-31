@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JustModIt.Manager.Core.IO;
+using JustModIt.Manager.Core.Packages;
 using JustModIt.Manager.Core.Platform;
 using JustModIt.Manager.Creator;
 using JustModIt.Manager.Creator.Building;
@@ -17,18 +18,18 @@ namespace JustModIt.Manager.Ui.Pages.Creator;
 /// <param name="IsPending">Under way, such as a comparison, which holds the build back without having failed.</param>
 public sealed record BeforeItem(string Text, bool IsMet, bool IsReminder = false, bool IsPending = false)
 {
-    /// <summary>The build does it itself, so it holds nothing back; its words say all.</summary>
-    public bool IsWork { get; init; }
+    /// <summary>It holds nothing back, such as what the build does itself; its words say all.</summary>
+    public bool IsNote { get; init; }
 
     /// <summary>Gets the item done, e.g. by choosing a folder; null for an item it cannot do here.</summary>
     public IRelayCommand? Command { get; init; }
 
-    public bool IsMissing => !IsMet && !IsReminder && !IsPending && !IsWork;
+    public bool IsMissing => !IsMet && !IsReminder && !IsPending && !IsNote;
 
-    public bool IsTold => IsPending || IsWork;
+    public bool IsTold => IsPending || IsNote;
 
     /// <summary>The item with how it stands, which only its icon shows, as a screen reader says it.</summary>
-    public string Spoken => IsWork && !IsPending ? Text : JustModIt.Manager.Localization.Text.Format(Strings.Creator_BeforeItemState, ("item", Text),
+    public string Spoken => IsNote && !IsPending ? Text : JustModIt.Manager.Localization.Text.Format(Strings.Creator_BeforeItemState, ("item", Text),
         ("state", IsMet ? "Met" : IsMissing ? "Missing" : IsPending ? "Pending" : "Reminder"));
 }
 
@@ -191,6 +192,13 @@ public sealed partial class ProjectPageViewModel
         if (plans.All(each => each.CanBuild) && FilesToMake() is { } files)
         {
             items.Add(files);
+        }
+
+        // The versions of a part share its files.
+        if (Cells.GroupBy(cell => cell.Key.Part).Sum(part => part.Select(cell => cell.Review?.Plan).OfType<PackagePlan>().SelectMany(ReviewViewModel.Outside)
+            .Distinct(PackagePath.Comparer).Count()) is > 0 and var outside)
+        {
+            items.Add(new(Text.Format(Strings.Creator_OutsideCount, ("count", outside)), false) { IsNote = true });
         }
 
         if (!HasOutput)

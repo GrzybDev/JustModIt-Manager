@@ -140,14 +140,16 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
 
         ShowRules(plan);
         ShowRuntime(review);
-        var excluded = review.Entries.Count(entry => entry.IsChangedByAuthor && entry.Choice == FileChoice.Skip);
+        // An advanced part's entries are the files outside its steps, which have rows of their own.
+        var entries = IsAdvanced ? [] : review.Entries;
+        var excluded = entries.Count(entry => entry.IsChangedByAuthor && entry.Choice == FileChoice.Skip);
         Counts = CreatorWording.Counts(plan.Operations, IsAdvanced, excluded);
         Problems = [.. plan.Findings.Where(finding => finding.OperationIndex is null && finding.RuntimeIndex is null && !IsHosting(finding.Kind)
             && !IsMetadata(finding.Kind) && finding.Kind != FindingKind.RuntimeWithoutCode).Select(finding => Line(finding))];
         NoStoreList = comparison.Game.StoreFiles is null && plan.Operations.Any(operation => operation.Kind == OperationKind.Patch)
             ? Text.Format(Strings.Creator_NoStoreList, ("store", _page.GameStoreName), ("storeId", CheckStore))
             : "";
-        List<string> identical = [.. review.Entries.Where(entry => entry is { File.Difference: FileDifference.Identical, Choice: FileChoice.Skip }).Select(entry => entry.File.Path)];
+        List<string> identical = [.. entries.Where(entry => entry is { File.Difference: FileDifference.Identical, Choice: FileChoice.Skip }).Select(entry => entry.File.Path)];
         if (!identical.SequenceEqual(IdenticalFiles, StringComparer.Ordinal))
         {
             IdenticalFiles = identical;
@@ -177,7 +179,12 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
 
     /// <summary>Whether a finding tells of a file the package leaves out until the author puts it in.</summary>
     /// <param name="kind">The finding's kind.</param>
-    private static bool IsLeftOut(FindingKind kind) => kind is FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion;
+    private static bool IsLeftOut(FindingKind kind) => kind is FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion or FindingKind.OutsideSteps;
+
+    /// <summary>The author's files, by their project paths, that no step of a plan takes and the author did not leave out.</summary>
+    /// <param name="plan">The plan, of any cell.</param>
+    internal static IEnumerable<string> Outside(PackagePlan plan) =>
+        plan.Findings.Where(finding => finding is { Kind: FindingKind.OutsideSteps, IsAcknowledged: false }).Select(finding => finding.Path!);
 
     /// <summary>Whether a finding is about the package's metadata, which its last step asks for.</summary>
     /// <param name="kind">The finding's kind.</param>

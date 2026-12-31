@@ -205,6 +205,14 @@ public sealed partial class CellViewModel
                     var row = new OperationRow(planned.Operation.Path);
                     ReviewViewModel.Fill(row, planned.Operation, planned.Index, null, [], 0);
                     return row;
+                }), .. review.Plan.Findings.Where(finding => finding.Kind == FindingKind.OutsideSteps && _changed.Contains(finding.Path!)).Select(finding => new OperationRow(finding.Path!)
+                {
+                    KindText = Strings.Creator_Outside,
+                    KindIcon = Icons.File,
+                    KindTone = finding.IsAcknowledged ? Tone.Neutral : Tone.Info,
+                    Folder = CreatorWording.FolderOf(finding.Path!),
+                    Name = CreatorWording.GameIndexName(finding.Path!),
+                    Size = finding.Size is { } size ? Formats.FileSize(size) : "",
                 })];
         ShowBrief();
     }
@@ -227,6 +235,8 @@ public sealed partial class CellViewModel
             : plan is null ? Line with { Detail = null }
             : _page.Review.Tally(plan) is { Open: > 0 } tally ? new LineContent(Icons.TriangleAlert, Tone.Warning, Text.Format(Strings.Creator_CellState,
                 ("state", "Decisions"), ("count", tally.Open)), tally.Accepted > 0 ? Text.Format(Strings.Creator_CellDetail, ("detail", "Accepted"), ("count", tally.Accepted)) : null)
+            : ReviewViewModel.Outside(plan).Count() is > 0 and var outside
+                ? new LineContent(Icons.File, Tone.Info, Text.Format(Strings.Creator_OutsideCount, ("count", outside)), _changedDetail.Length > 0 ? _changedDetail : null)
             : shared is (var all, 0) && all == plan.Operations.Count && all == first!.Review!.Plan.Operations.Count
                 ? new LineContent(Icons.CircleCheck, Tone.Success, Text.Format(Strings.Creator_CellState, ("state", "SameAs"), ("store", first.StoreName)),
                     Text.Format(Strings.Creator_CellDetail, ("detail", "SameAs")))

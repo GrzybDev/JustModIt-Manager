@@ -155,6 +155,10 @@ internal sealed class Workspace : IDisposable
     public async Task<CreatorReview> ReviewAsync(CreatorProject project, CreatorOptions? options = null) =>
         CreatorPlanner.Plan(await CompareAsync(), project, project.Parts[0], Version, options ?? Options);
 
+    /// <summary>The same plan without what it says of the author's files that no step takes, which a test of the steps leaves aside.</summary>
+    /// <param name="plan">The plan of an advanced part.</param>
+    public static PackagePlan OfSteps(PackagePlan plan) => plan with { Findings = [.. plan.Findings.Where(finding => finding.Kind != FindingKind.OutsideSteps)] };
+
     /// <summary>Marks a folder in the game as an app's, as that app's owner file would.</summary>
     /// <param name="path">The folder, relative to the game.</param>
     /// <param name="app">The app's instance name, as its owner file gives it.</param>

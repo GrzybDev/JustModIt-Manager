@@ -128,7 +128,7 @@ public sealed partial class ProjectPageViewModel
         List<StepCost> costs = [.. missing.Select(CostOf).OfType<StepCost>()];
         var time = StepTime.Estimate(StepCost.Total(costs), Environment.ProcessorCount);
         return new BeforeItem(Text.Format(Strings.Creator_BeforeResults, ("count", missing.Count), ("hasTime", costs.Count == missing.Count ? "true" : "false"),
-            ("time", GameWording.MakingTime(time))), false, IsPending: StepPage is { IsMaking: true }) { IsWork = true };
+            ("time", GameWording.MakingTime(time))), false, IsPending: StepPage is { IsMaking: true }) { IsNote = true };
     }
 
     /// <summary>

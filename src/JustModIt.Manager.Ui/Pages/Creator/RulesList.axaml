@@ -63,14 +63,16 @@
                     Content="{x:Static loc:Strings.Creator_ShowStep}" ui:ButtonAssist.Icon="{x:Static theme:Icons.WandSparkles}"
                     Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).ShowStepCommand}" CommandParameter="{Binding Step}" />
             <Panel IsVisible="{Binding IsAccept}">
-              <Button Classes="outline headerAction accept" IsVisible="{Binding !IsAccepted}"
+              <Button Classes="outline headerAction accept" IsVisible="{Binding OffersAccept}"
                       Content="{Binding AcceptText}" ui:ButtonAssist.Icon="{x:Static theme:Icons.Check}"
                       Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).AcceptRuleCommand}"
                       CommandParameter="{Binding}" />
+              <Button Classes="link accept" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding OffersSkip}" Content="{Binding AcceptText}"
+                      Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).AcceptRuleCommand}" CommandParameter="{Binding}" />
               <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsAccepted}">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                   <ui:Icon Data="{x:Static theme:Icons.Check}" Width="14" Height="14" Classes="successText" />
-                  <TextBlock Classes="rowText" Classes.successText="True" Text="{x:Static loc:Strings.Creator_Accepted}" />
+                  <TextBlock Classes="rowText" Classes.successText="True" Text="{Binding AcceptedText}" />
                 </StackPanel>
                 <Button Classes="outline small undoAccept" Content="{x:Static loc:Strings.Creator_UndoAccept}"
                         Command="{Binding $parent[UserControl].((creator:ReviewViewModel)DataContext).UndoRuleCommand}"
@@ -135,8 +137,12 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <!-- What waits for the author, and under it what the author accepted or answered. -->
+  <!-- The files no step takes, what waits for the author, and under them what the author accepted, answered or left out. -->
   <StackPanel Spacing="12">
+    <TextBlock Classes="rowTitle" FontSize="14" Text="{x:Static loc:Strings.Creator_Outside}" IsVisible="{Binding !!OutsideRules.Count}" />
+    <Border Classes="creatorCard" ClipToBounds="True" IsVisible="{Binding !!OutsideRules.Count}">
+      <ItemsControl x:Name="OutsideRows" Classes="rows" ItemsSource="{Binding OutsideRules}" ItemTemplate="{StaticResource RuleTemplate}" />
+    </Border>
     <ui:Callout Classes="success" MaxWidth="Infinity" HorizontalAlignment="Stretch" Icon="{x:Static theme:Icons.ShieldCheck}"
                 Title="{x:Static loc:Strings.Creator_RulesMetTitle}" Message="{x:Static loc:Strings.Creator_RulesClean}"
                 IsVisible="{Binding !OpenRules.Count}" />

@@ -188,9 +188,13 @@ internal static class CreatorWording
     private static string Count(IReadOnlyList<PlannedOperation> operations, OperationKind kind, string pattern) =>
         operations.Count(operation => operation.Kind == kind) is > 0 and var count ? Text.Format(pattern, ("count", count)) : "";
 
+    /// <summary>What the texts call a finding: its kind, but for a file the author leaves out, which has words of its own.</summary>
+    /// <param name="finding">The finding.</param>
+    public static string KindOf(PlanFinding finding) => finding is { Kind: FindingKind.OutsideSteps, IsAcknowledged: true } ? "LeftOutside" : finding.Kind.ToString();
+
     private static (string, object?)[] Arguments(PlanFinding finding, string tool) =>
     [
-        ("kind", finding.Kind.ToString()),
+        ("kind", KindOf(finding)),
         ("path", finding.Path ?? ""),
         ("related", finding.RelatedPath ?? ""),
         ("size", finding.Size is { } size ? Formats.FileSize(size) : ""),

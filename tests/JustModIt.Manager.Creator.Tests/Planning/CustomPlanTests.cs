@@ -133,7 +133,7 @@ public sealed class CustomPlanTests : IDisposable
             ],
         });
 
-        (await _workspace.ReviewAsync(project)).Plan.Findings.Where(finding => finding.Kind != FindingKind.StepModule).Select(finding => (finding.Kind, finding.Path, finding.BlocksBuild))
+        Workspace.OfSteps((await _workspace.ReviewAsync(project)).Plan).Findings.Where(finding => finding.Kind != FindingKind.StepModule).Select(finding => (finding.Kind, finding.Path, finding.BlocksBuild))
             .Should().BeEquivalentTo([(FindingKind.StepModuleTooLarge, "tools/debug.wasm", true), (FindingKind.TooManyFiles, "Movies/baker.mp4", true), (FindingKind.PackageTooLarge, (string?)null, true)]);
     }
 
@@ -146,7 +146,7 @@ public sealed class CustomPlanTests : IDisposable
         CustomStep step = new() { Items = [Film(Intro, "subs/intro_pl.srt"), Film("Movies/made.mp4", "subs/extra_pl.srt")] };
         var project = Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [step] }.WithRuntimeFile(new RuntimeFileChoice(Intro, RuntimeFileKind.ChangesGameFile)));
 
-        var plan = (await _workspace.ReviewAsync(project)).Plan;
+        var plan = Workspace.OfSteps((await _workspace.ReviewAsync(project)).Plan);
 
         plan.Findings.Where(finding => finding.Kind != FindingKind.RuntimeWithoutCode).Select(finding => (finding.Kind, finding.Path)).Should().BeEquivalentTo(
         [
@@ -184,8 +184,8 @@ public sealed class CustomPlanTests : IDisposable
         using var gog = new Workspace();
         gog.Game(Intro, "the intro as another store ships it, a little longer");
         CustomStep step = new() { Items = [Film(Intro, "subs/intro_pl.srt") with { MadeFrom = "the intro as the store ships it".Length }] };
-        async Task<PackagePlan> OnGogAsync(CustomStep on) => (await gog.VersionAsync(
-            Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [on] }), Workspace.Gog, authorDirectory: _workspace.AuthorDirectory)).Plan;
+        async Task<PackagePlan> OnGogAsync(CustomStep on) => Workspace.OfSteps((await gog.VersionAsync(
+            Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [on] }), Workspace.Gog, authorDirectory: _workspace.AuthorDirectory)).Plan);
 
         (await PlanAsync(step)).Findings.Should().BeEmpty();
         (await OnGogAsync(step)).Findings.Should().ContainSingle().Which.Should().Match<PlanFinding>(finding =>
@@ -202,8 +202,8 @@ public sealed class CustomPlanTests : IDisposable
             Steps = [new CustomStep { Items = [Item(new StepRun("tools/baker.wasm", ["{in:film}", "{out:film}"]), ("in:film", Intro), ("out:film", Intro))] }],
         });
 
-        var plan = (await _workspace.ReviewAsync(project)).Plan;
-        var named = (await _workspace.ReviewAsync(project.WithLibraryNotice(new LibraryNotice("tools/baker.wasm", "MIT", "https://code.example.com/baker", "Font Baker")))).Plan;
+        var plan = Workspace.OfSteps((await _workspace.ReviewAsync(project)).Plan);
+        var named = Workspace.OfSteps((await _workspace.ReviewAsync(project.WithLibraryNotice(new LibraryNotice("tools/baker.wasm", "MIT", "https://code.example.com/baker", "Font Baker")))).Plan);
 
         plan.Findings.Should().ContainSingle().Which.Should().Match<PlanFinding>(finding =>
             finding.Kind == FindingKind.StepModule && finding.Path == "tools/baker.wasm" && finding.BlocksBuild);
@@ -238,5 +238,5 @@ public sealed class CustomPlanTests : IDisposable
         StepWorkshop.Item([run, new StepRun(run.Module, [run.Segments is null ? "{tmp}" : "{pkg:parts}"])], files);
 
     private async Task<PackagePlan> PlanAsync(params ProjectStep[] steps) =>
-        (await _workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan;
+        Workspace.OfSteps((await _workspace.ReviewAsync(Workspace.Project(new ProjectPart { Mode = CreatorMode.Advanced, Steps = [.. steps] }))).Plan);
 }

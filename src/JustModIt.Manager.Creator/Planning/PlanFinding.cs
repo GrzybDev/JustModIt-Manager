@@ -184,6 +184,12 @@ public enum FindingKind
     /// </summary>
     LeftOutLikeOtherVersion,
 
+    /// <summary>
+    /// The package goes without a file of the author's, since no step of an advanced part takes it, e.g. one added after the steps
+    /// were; it holds nothing back, and <see cref="PlanFinding.IsAcknowledged"/> tells that the author leaves it out.
+    /// </summary>
+    OutsideSteps,
+
     /// <summary>A module of the author's is larger than a package may carry, e.g. a debug build of it.</summary>
     StepModuleTooLarge,
 
@@ -230,7 +236,8 @@ public sealed record PlanFinding(FindingKind Kind, string? Path = null)
         or FindingKind.WholeGameFile or FindingKind.WholeGameArchive or FindingKind.LargePatch or FindingKind.ThirdPartyTool
         or FindingKind.AddedLibrary or FindingKind.LargerThanSiteTakes or FindingKind.FormatNotOnSite or FindingKind.RuntimeWithoutCode
         or FindingKind.RuntimeCode or FindingKind.RuntimeSettings or FindingKind.ChangedAfterStoreInstall
-        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion or FindingKind.StepModule
+        or FindingKind.NotFromStore or FindingKind.LeftOutNotFromStore or FindingKind.LeftOutLikeOtherVersion or FindingKind.OutsideSteps
+        or FindingKind.StepModule
         ? FindingSeverity.Warning
         : FindingSeverity.Error;
 

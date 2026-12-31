@@ -58,7 +58,8 @@
             <DataTemplate x:DataType="creator:OperationRow">
               <Border BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                  <Border Classes="kind" VerticalAlignment="Center" Classes.danger="{Binding KindTone, Converter={x:Static creator:ReviewRows.IsDanger}}">
+                  <Border Classes="kind" VerticalAlignment="Center" Classes.danger="{Binding KindTone, Converter={x:Static creator:ReviewRows.IsDanger}}"
+                          Classes.info="{Binding KindTone, Converter={x:Static creator:ReviewRows.IsInfo}}">
                     <StackPanel>
                       <ui:Icon Data="{Binding KindIcon}" />
                       <TextBlock Text="{Binding KindText}" />

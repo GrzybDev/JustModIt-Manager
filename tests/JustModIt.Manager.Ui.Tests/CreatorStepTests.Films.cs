@@ -845,6 +845,8 @@ public sealed partial class CreatorStepTests
 
     private static async Task<FilmStepViewModel> AddFfmpegAsync(UiHarness ui)
     {
+        ui.Find<Button>("AddCustom").BringIntoView();
+        UiHarness.Settle();
         ui.Click(ui.Find<Button>("AddCustom"));
         await ui.AnswerAsync(Strings.Creator_CustomFfmpeg);
         await UiHarness.WaitUntilAsync(() => ui.Page().StepPage?.Row is not null);

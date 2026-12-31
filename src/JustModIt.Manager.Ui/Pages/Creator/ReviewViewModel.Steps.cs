@@ -19,6 +19,9 @@ public sealed partial class ReviewViewModel
 {
     private readonly Dictionary<string, StepRow> _stepRows = new(StringComparer.Ordinal);
     private readonly List<ToastViewModel> _waysBack = [];
+
+    // The steps that putting files in added last, marked in the list until the steps are arranged again.
+    private IReadOnlyList<ProjectStep> _added = [];
     private List<StepRow> _steps = [];
     private bool _showsAllSteps;
 
@@ -105,13 +108,53 @@ public sealed partial class ReviewViewModel
         ShowWayBack(Icons.Trash, Text.Format(Strings.Creator_StepRemoved, ("number", row.Number)), () => PutBack(part, [(index, step)]));
     }
 
-    /// <summary>Says in a toast what went from the steps, with the way to bring it back.</summary>
-    /// <param name="icon">The toast's icon.</param>
-    /// <param name="text">What went.</param>
-    /// <param name="putBack">Brings it back.</param>
-    internal void ShowWayBack(Geometry icon, string text, Action putBack)
+    // They stand at the end, after what the author arranged. The plans of an answer given a moment ago hold what it already put in.
+    private async Task PutInAsync(HashSet<string> paths)
     {
-        _waysBack.Add(new ToastViewModel(ToastTone.Info, icon, text, null) { ActionText = Strings.Creator_UndoAccept, Action = putBack });
+        var name = _session.Part.Name;
+        await _session.SettledAsync().ConfigureAwait(true);
+        var (part, first) = (_session.Part, _session.Part.Steps.Count + 1);
+        var added = ProjectPart.StepsFor(paths, [.. PartCells().Where(cell => _session.ReviewOf(cell) is not null)
+            .Select(cell => (cell.Version, _session.ReviewOf(cell)!))]);
+        if (added.Count == 0 || part.Name != name)
+        {
+            return;
+        }
+
+        _added = added;
+        _session.ChangePart(changed => changed with { Steps = [.. changed.Steps, .. added] });
+        ShowWayBack(Icons.CircleCheck, Text.Format(Strings.Creator_StepsAdded, ("count", paths.Count), ("file", CreatorWording.GameIndexName(paths.First())),
+            ("steps", added.Count), ("first", first), ("last", first + added.Count - 1)), () => TakeOut(name, added), ToastTone.Success);
+    }
+
+    // The author may have moved on to another part meanwhile, or arranged the steps.
+    private void TakeOut(string name, IReadOnlyList<ProjectStep> added)
+    {
+        if (_session.Project.Parts.FirstOrDefault(part => part.Name == name) is not { } target)
+        {
+            return;
+        }
+
+        List<int> kept = [.. target.Steps.Index().Where(step => !added.Contains(step.Item)).Select(step => step.Index)];
+        if (_session.Part == target)
+        {
+            Follow([.. kept]);
+        }
+
+        _session.Change(project => project with
+        {
+            Parts = new(project.Parts.Items.Replace(target, target with { Steps = [.. kept.Select(place => target.Steps[place])] })),
+        });
+    }
+
+    /// <summary>Says in a toast what went from the steps or came to them, with the way to take that back.</summary>
+    /// <param name="icon">The toast's icon.</param>
+    /// <param name="text">What changed.</param>
+    /// <param name="putBack">Takes it back.</param>
+    /// <param name="tone">The toast's tone.</param>
+    internal void ShowWayBack(Geometry icon, string text, Action putBack, ToastTone tone = ToastTone.Info)
+    {
+        _waysBack.Add(new ToastViewModel(tone, icon, text, null) { ActionText = Strings.Creator_UndoAccept, Action = putBack });
         _page.Services.Toasts.Show(_waysBack[^1]);
     }
 
@@ -203,6 +246,7 @@ public sealed partial class ReviewViewModel
     // comes back: the steps of the new list by their places in the old one, null for one that was not there.
     private void Follow(List<int?> places)
     {
+        _added = [];
         List<bool> open = [.. places.Select(place => place is { } old && _stepRows.GetValueOrDefault(StepKey(old))?.IsEditing == true)];
         for (var i = 0; i < open.Count; i++)
         {
@@ -227,6 +271,7 @@ public sealed partial class ReviewViewModel
         {
             Fill(_steps[i], i, part.Steps, plan, findings[i]);
             var row = _steps[i];
+            row.IsAdded = _added.Contains(part.Steps[i]);
             var originals = operations[i].Where(operation => operation is { Kind: OperationKind.Patch, Original: not null })
                 .Select(operation => operation.Original!.Stamp.Size).Distinct().Count();
             row.Detail = part.Steps[i] is CustomStep custom ? DetailOf(custom)

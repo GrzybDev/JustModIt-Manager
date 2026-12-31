@@ -86,6 +86,10 @@
     <Setter Property="Background" Value="#29F59E0B" />
     <Setter Property="TextElement.Foreground" Value="{StaticResource WarningTextBrush}" />
   </Style>
+  <Style Selector="Border.kind.info">
+    <Setter Property="Background" Value="{StaticResource InfoSoftBrush}" />
+    <Setter Property="TextElement.Foreground" Value="{StaticResource InfoTextBrush}" />
+  </Style>
   <Style Selector="Border.kind.neutral">
     <Setter Property="Background" Value="{StaticResource FillBrush}" />
     <Setter Property="TextElement.Foreground" Value="{StaticResource NeutralTextBrush}" />
@@ -107,6 +111,7 @@
   <!-- A step with a problem: a faint red row, its number in red and the path the problem is about framed in red. -->
   <Style Selector="Border.stepRow">
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="3,0,0,0" />
     <Setter Property="Transitions">
       <Transitions>
         <BrushTransition Property="Background" Duration="0:0:0.2" />
@@ -115,6 +120,11 @@
   </Style>
   <Style Selector="Border.stepRow.problem, Border.runtimeRow.problem, Border.stepFile.problem">
     <Setter Property="Background" Value="#0FEF4444" />
+  </Style>
+  <!-- A step that files put into the package just made. -->
+  <Style Selector="Border.stepRow.added">
+    <Setter Property="Background" Value="{StaticResource FillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
   </Style>
   <Style Selector="Border.number.problem">
     <Setter Property="BorderBrush" Value="#80F87171" />

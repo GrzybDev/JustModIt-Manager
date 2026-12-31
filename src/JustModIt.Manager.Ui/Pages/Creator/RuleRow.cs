@@ -30,6 +30,9 @@ public enum RuleKind
 
     /// <summary>Worth knowing: it holds nothing back, and the author may leave its files out or put them in.</summary>
     Information,
+
+    /// <summary>Files of the author's that no step takes, to put into the package or to leave out; it holds nothing back.</summary>
+    Outside,
 }
 
 /// <summary>A finding of the hosting rules in the rules' card.</summary>
@@ -39,13 +42,20 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     public string Key { get; } = key;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsTool), nameof(IsLibrary), nameof(IsLibraryGroup), nameof(NeedsNotice), nameof(IsNamed),
+    [NotifyPropertyChangedFor(nameof(IsError), nameof(IsAccept), nameof(IsOutside), nameof(OffersAccept), nameof(OffersSkip), nameof(AcceptText), nameof(AcceptedText), nameof(IsTool), nameof(IsLibrary), nameof(IsLibraryGroup), nameof(NeedsNotice), nameof(IsNamed),
         nameof(OffersNotice), nameof(CanRemoveNotice), nameof(HasActions), nameof(CanAnswerEach), nameof(IncludeText))]
     public partial RuleKind Kind { get; set; }
 
     public bool IsError => Kind == RuleKind.Error;
 
-    public bool IsAccept => Kind == RuleKind.Accept;
+    /// <summary>The author may accept the row as it is, and take that back.</summary>
+    public bool IsAccept => Kind is RuleKind.Accept or RuleKind.Outside;
+
+    public bool IsOutside => Kind == RuleKind.Outside;
+
+    public bool OffersAccept => IsAccept && !IsOutside && !IsAccepted;
+
+    public bool OffersSkip => IsOutside && !IsAccepted;
 
     public bool IsTool => Kind == RuleKind.Tool;
 
@@ -85,7 +95,15 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     [ObservableProperty]
     public partial FileListView? Files { get; set; }
 
-    public string AcceptText => IsGroup ? Strings.Creator_AcceptAll : Strings.Creator_Accept;
+    public string AcceptText => (IsOutside, IsGroup) switch
+    {
+        (true, true) => Strings.Creator_SkipAll,
+        (true, false) => Strings.Creator_Skip,
+        (false, true) => Strings.Creator_AcceptAll,
+        _ => Strings.Creator_Accept,
+    };
+
+    public string AcceptedText => IsOutside ? Strings.Creator_Skipped : Strings.Creator_Accepted;
 
     public string ExcludeText => IsGroup ? Strings.Creator_ExcludeAll : Strings.Creator_Exclude;
 
@@ -144,6 +162,7 @@ public sealed partial class RuleRow(string key) : ObservableObject, IReviewRow
     public bool CanAnswerEach => IsGroup && (CanExclude || CanInclude || IsAccept);
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OffersAccept), nameof(OffersSkip))]
     public partial bool IsAccepted { get; set; }
 
     /// <summary>The tool's id, for a tool's row.</summary>

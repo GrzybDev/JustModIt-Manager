@@ -192,7 +192,7 @@ public sealed partial class ProjectPage : UserControl
             if (next is null && parameter is RuleRow)
             {
                 next = InRow(row => row.Findings.Any(finding => about.Contains(finding.Path))) ?? InRow(row => _page?.Review.OpenRules.IndexOf(row) >= place)
-                    ?? buttons.FindLast(button => button.CommandParameter is RuleRow);
+                    ?? buttons.FindLast(button => button.CommandParameter is RuleRow) ?? buttons.Find(button => button.Name is "AllOperations" or "AddCustom");
             }
 
             next?.Focus(how);
