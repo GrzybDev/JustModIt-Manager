@@ -47,7 +47,9 @@ public sealed class AppContainerSandbox(string instanceName, string runner) : IR
             job = CreateJob(memoryLimit);
             input = new AnonymousPipeServerStream(PipeDirection.Out, HandleInheritability.Inheritable);
             output = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable);
-            var started = CreateSuspended(job, input.ClientSafePipeHandle, output.ClientSafePipeHandle,
+            // The shell of some Windows versions, which tests start in the runner's place, ends at once with nowhere to write errors.
+            using var errors = File.OpenHandle("NUL", FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Inheritable);
+            var started = CreateSuspended(job, input.ClientSafePipeHandle, output.ClientSafePipeHandle, errors,
                 isBackground ? PROCESS_CREATION_FLAGS.IDLE_PRIORITY_CLASS : PROCESS_CREATION_FLAGS.BELOW_NORMAL_PRIORITY_CLASS);
             using var process = new SafeProcessHandle(started.hProcess, ownsHandle: true);
             using var thread = new SafeFileHandle(started.hThread, ownsHandle: true);
@@ -143,10 +145,10 @@ public sealed class AppContainerSandbox(string instanceName, string runner) : IR
 
     // Only unsafe code can give Windows the attributes, which it reads through pointers until the process is there.
     private unsafe PROCESS_INFORMATION CreateSuspended(SafeFileHandle job, SafePipeHandle input, SafePipeHandle output,
-        PROCESS_CREATION_FLAGS priority)
+        SafeFileHandle errors, PROCESS_CREATION_FLAGS priority)
     {
         const int attributeCount = 4;
-        var inherited = stackalloc HANDLE[] { (HANDLE)input.DangerousGetHandle(), (HANDLE)output.DangerousGetHandle() };
+        var inherited = stackalloc HANDLE[] { (HANDLE)input.DangerousGetHandle(), (HANDLE)output.DangerousGetHandle(), (HANDLE)errors.DangerousGetHandle() };
         var jobHandle = (HANDLE)job.DangerousGetHandle();
         var capabilities = new SECURITY_CAPABILITIES { AppContainerSid = GetContainer() };
         uint noChildProcess = 1;
@@ -161,7 +163,7 @@ public sealed class AppContainerSandbox(string instanceName, string runner) : IR
             sizeof(uint), null, null));
         Check(PInvoke.UpdateProcThreadAttribute(attributes, 0, PInvoke.PROC_THREAD_ATTRIBUTE_JOB_LIST, &jobHandle, (nuint)sizeof(HANDLE), null, null));
         Check(PInvoke.UpdateProcThreadAttribute(attributes, 0, PInvoke.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherited,
-            (nuint)(2 * sizeof(HANDLE)), null, null));
+            (nuint)(3 * sizeof(HANDLE)), null, null));
         var startup = new STARTUPINFOEXW
         {
             lpAttributeList = attributes,
@@ -171,6 +173,7 @@ public sealed class AppContainerSandbox(string instanceName, string runner) : IR
                 dwFlags = STARTUPINFOW_FLAGS.STARTF_USESTDHANDLES,
                 hStdInput = inherited[0],
                 hStdOutput = inherited[1],
+                hStdError = inherited[2],
             },
         };
         // The runner needs nothing of the user's environment, but Windows starts no container without the first of these.

@@ -64,9 +64,10 @@ public sealed class AppContainerSandboxTests : IDisposable
             "set USERNAME",
         ];
 
-        // The shell repeats what it reads, so what each command did shows in lines of numbers alone.
+        // The shell repeats what it reads, so what each command did shows in lines of numbers alone. Not every Windows lets a container
+        // open NUL to hide the rest.
         await runner.Input.WriteAsync(Encoding.ASCII.GetBytes(string.Concat(commands.Select((command, index) =>
-            $"({command}) >nul 2>nul && echo {index}\r\n")) + "exit 7\r\n"), Token);
+            $"({command}) && echo(&& echo {index}\r\n")) + "exit 7\r\n"), Token);
         await runner.Input.FlushAsync(Token);
         var output = await new StreamReader(runner.Output).ReadToEndAsync(Token);
         await runner.Process.WaitForExitAsync(Token);
