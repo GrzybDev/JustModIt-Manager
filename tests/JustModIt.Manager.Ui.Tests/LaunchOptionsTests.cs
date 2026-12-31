@@ -32,7 +32,7 @@ public sealed class LaunchOptionsTests
 
         ui.Push(State(With(new LaunchOptionsView(LaunchOptionsState.WaitingForSteam, ["-fileopenlog"], []))) with { Version = 2 });
         (Line(page).Lead + Line(page).Options + Line(page).Tail).Should().Be(
-            "Parametr -fileopenlog zostanie ustawiony przy najbliższej okazji, najpóźniej przy następnym uruchomieniu Steama");
+            "Parametr -fileopenlog zostanie ustawiony najpóźniej przy następnym uruchomieniu Steama");
         await RenderAsync(ui, "launch-options-waiting");
 
         ui.Push(State(With(new LaunchOptionsView(LaunchOptionsState.RemovedByPlayer, ["-fileopenlog", "-windowed"], ["-fileopenlog"]))) with
@@ -46,7 +46,7 @@ public sealed class LaunchOptionsTests
         ui.Agent.Requests.OfType<ReapplyLaunchOptions>().Should().Equal(new ReapplyLaunchOptions(game.Installs[0].Id));
 
         ui.Push(State(With(new LaunchOptionsView(LaunchOptionsState.Refused, [], []))) with { Version = 4 });
-        Line(page).Lead.Should().Be("Parametry uruchamiania z tego spolszczenia mogą uruchamiać polecenia, więc menadżer ich nie ustawia");
+        Line(page).Lead.Should().Be("Menadżer nie ustawia parametrów uruchamiania tego spolszczenia, bo mogą uruchamiać polecenia");
         ui.Find<Button>("ReapplyLaunchOptions").IsEffectivelyVisible.Should().BeFalse();
         await RenderAsync(ui, "launch-options-refused");
 

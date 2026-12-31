@@ -186,9 +186,8 @@ public sealed class OverlayTests
 
         var toast = ui.Shell.Toasts.Items.Should().ContainSingle().Which;
         (toast.Title, toast.IsWarning).Should().Be(("Pliki zostały bez zmian", true));
-        toast.Message.Should().Be("Ember Hollow – gra dostała aktualizację, gdy spolszczenie było zainstalowane, więc pliki zmieniane przez jego "
-            + "oprogramowanie zostały bez zmian, a kopie ich oryginałów zachowano. Oryginalne pliki przywróci sprawdzenie spójności plików gry "
-            + "w Steam.");
+        toast.Message.Should().Be("Ember Hollow – gra dostała aktualizację, gdy spolszczenie było zainstalowane. Pliki zmieniane podczas gry "
+            + "zostały bez zmian. Sprawdź spójność plików gry w Steam.");
         ui.Render("toast-store-check");
         ui.Click(ui.Find<Button>().Last(button => button.IsEffectivelyVisible && Name(button) == Strings.Toast_ShowSettings));
         ui.Shell.Navigator.CurrentRoute.Should().Be(new SettingsRoute(), "the kept copies are listed there");

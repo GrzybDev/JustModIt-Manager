@@ -78,8 +78,8 @@ public sealed class SettingsTests
         Shown(ui).Should().Contain("Co dzieje się po zamknięciu okna aplikacji. Całkiem zamknąć ją można też z menu jej ikony w zasobniku.")
             .And.NotContain(Strings.Settings_CloseInGameMode);
         ui.Push(State() with { Version = 2, Activity = new ActivityView { WindowReturn = WindowReturn.AppMenu } });
-        Shown(ui).Should().Contain("Co dzieje się po zamknięciu okna aplikacji. Ten pulpit nie ma zasobnika systemowego: okno otwiera się "
-            + "ponownie z listy aplikacji systemu, a całkiem zamknąć aplikację można z menu jej ikony na tej liście.",
+        Shown(ui).Should().Contain("Co dzieje się po zamknięciu okna aplikacji. Okno otwiera się ponownie z listy aplikacji systemu. "
+            + "Z menu ikony na tej liście można całkiem zamknąć aplikację.",
             "a desktop's tray may come or go while the page shows");
         ui.Render("settings-close-without-tray");
 
@@ -492,13 +492,13 @@ public sealed class SettingsTests
 
         var updated = rows["Ember Hollow"];
         updated.Detail.Should().Be("Ember Hollow PL · 1 plik · 96,0\u00A0KB");
-        updated.Lead.Should().Be("Gra dostała aktualizację, gdy spolszczenie „Ember Hollow PL” było zainstalowane, więc odinstalowanie zostawiło "
-            + "pliki zmieniane przez jego oprogramowanie bez zmian i zachowało kopie ich oryginałów.");
-        updated.Advice.Should().Be("Sprawdzenie spójności plików gry w Steam przywróci jej własne pliki; potem kopie można usunąć.");
+        updated.Lead.Should().Be("Gra dostała aktualizację, gdy spolszczenie „Ember Hollow PL” było zainstalowane. Pliki zmieniane "
+            + "podczas gry zostały bez zmian, a kopie oryginałów zachowano.");
+        updated.Advice.Should().Be("Sprawdź spójność plików gry w Steam, a potem usuń kopie.");
         (updated.IsAdvice, updated.AreFilesShown).Should().Be((false, false));
         var doubted = rows["Glass Orchard"];
         (doubted.IsAdvice, doubted.HasCheckFiles).Should().Be((true, false), "a doubted original only advises, and GOG has no link");
-        doubted.Advice.Should().Be("Sprawdzenie spójności plików gry w GOG przywróci jej własne pliki; potem kopie można usunąć.");
+        doubted.Advice.Should().Be("Sprawdź spójność plików gry w GOG, a potem usuń kopie.");
         rows["Tidewatch"].IsKept.Should().BeFalse();
 
         ui.Find<ItemsControl>("Leftovers").BringIntoView();

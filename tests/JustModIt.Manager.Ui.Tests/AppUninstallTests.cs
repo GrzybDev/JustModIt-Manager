@@ -62,7 +62,7 @@ public sealed class AppUninstallTests
         (ui.Shell.IsUninstalled, ui.Shell.IsConnecting).Should().Be((true, false), "the agent left as it should, so nothing waits for it");
         ui.Shell.Uninstall.Uninstalled!.Folders.Should().Equal(Path.Join("~", ".local", "share", "ExampleVendor", "ExampleApp"),
             Path.Join("~", ".cache", "ExampleVendor", "ExampleApp"), Path.Join("~", ".local", "state", "ExampleVendor", "ExampleApp"));
-        ui.Shell.Uninstall.Uninstalled.Installs.Should().Be("Spolszczenia w 3 grach też zostały. Po ponownej instalacji aplikacja zajmie się nimi jak dotąd.");
+        ui.Shell.Uninstall.Uninstalled.Installs.Should().Be("Spolszczenia w 3 grach i kopie oryginalnych plików też zostały.");
         await ui.RenderBothAsync("uninstalled");
 
         ui.Click(ui.Find<Button>("CloseUninstalled"));
@@ -87,7 +87,7 @@ public sealed class AppUninstallTests
         ui.Agent.UninstallProgress(new AppUninstallProgress(AppUninstallStep.Program,
             new AppUninstallFailure(AppUninstallProblem.AccessDenied, Path.GetDirectoryName(Offer.ProgramFile), Restored: true)));
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
-        dialog.Message.Should().Be("Nie udało się usunąć pliku programu, więc wszystko wróciło na miejsce. Aplikacja działa dalej.");
+        dialog.Message.Should().Be("Nie udało się usunąć pliku programu. Wszystko wróciło na miejsce. Aplikacja działa dalej.");
         Lines(ui).Should().Equal("Wyłączono uruchamianie razem z systemem", "Usunięto wpis w menu, ikony i obsługę linków",
             "Nie udało się usunąć programu", "Przywrócono wpis w menu, ikony, obsługę linków i uruchamianie razem z systemem");
         dialog.Steps[2].Reason.Should().Be($"Brak uprawnień do zapisu w folderze {Wrapped("~", "Applications")}.");
@@ -100,7 +100,7 @@ public sealed class AppUninstallTests
             Restored: true)));
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
         ui.Agent.Requests.OfType<UninstallApp>().Should().HaveCount(2);
-        dialog.Message.Should().Be("Nie udało się wyłączyć uruchamiania razem z systemem, więc nic nie zostało usunięte. Aplikacja działa dalej.");
+        dialog.Message.Should().Be("Nie udało się wyłączyć uruchamiania razem z systemem. Nic nie zostało usunięte. Aplikacja działa dalej.");
         Lines(ui).Should().Equal("Nie udało się wyłączyć uruchamiania razem z systemem", "Usuwanie wpisu w menu, ikon i obsługi linków",
             "Usuwanie programu");
         dialog.Steps[0].Reason.Should().Be("Menedżer usług systemu (systemd) nie odpowiedział w ciągu 15 sekund.");

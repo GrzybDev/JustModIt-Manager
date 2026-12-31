@@ -62,7 +62,7 @@ public sealed class CreatorReviewTests : IDisposable
         rows[0].FromName.Should().Be("lantern_loc.dll");
         rows[0].EditText.Should().Contain("lantern_loc.dll", "a rename says which game file it takes");
         rows[7].Reason.Should().Be(Text.Format(Strings.Creator_Why, ("reason", nameof(OperationReason.OriginalRenamedAway)),
-            ("name", "lantern_loc.dll"), ("from", ""), ("number", 1)));
+            ("from", ""), ("number", 1)));
         review.Operations.OfType<OperationGroup>().Should().ContainSingle().Which.Folder.Should().Be("data/pl");
         review.RulesMet.Should().BeTrue();
         await ui.RenderAsync("creator-review", 1700);
@@ -435,7 +435,7 @@ public sealed class CreatorReviewTests : IDisposable
         await UiHarness.WaitUntilAsync(() => page.Cell!.IsCompared && page.HasOffer);
         page.Description.Version = "1.0";
         await UiHarness.WaitUntilAsync(() => page.CanBuild, () => page.BlockedText);
-        page.Review.NoStoreList.Should().Be("Na tym komputerze nie ma listy plików tej gry ze sklepu Steam, więc Kreator nie sprawdzi, czy łatki powstają z oryginałów. "
+        page.Review.NoStoreList.Should().Be("Na tym komputerze nie ma listy plików tej gry ze sklepu Steam. Kreator nie sprawdzi, czy łatki powstają z oryginałów. "
             + "Sprawdzenie spójności plików powinno ją pobrać.");
         await ui.RenderBothAsync("creator-no-store-list", () => ui.Find<Callout>().Single(callout => callout is { Name: "NoStoreList", IsEffectivelyVisible: true }).BringIntoView());
         Tap(ui, ui.Button(page.Review.CheckFilesLabel));
@@ -600,7 +600,7 @@ public sealed class CreatorReviewTests : IDisposable
 
         await UiHarness.WaitUntilAsync(() => Row(review, "config.xml").OffersStoreCheck);
         Row(review, "config.xml").Findings.Should().ContainSingle(line => line.CanAcknowledge)
-            .Which.Text.Should().StartWith("„data/config.xml” zmienił się po instalacji lub aktualizacji gry przez sklep");
+            .Which.Text.Should().StartWith("„data/config.xml” zmienił się po instalacji gry.");
         ui.Page().HasBlockedText.Should().BeTrue();
         await ui.RenderBothAsync("creator-changed-after-store", () => ui.Button(review.CheckFilesLabel).BringIntoView());
 
@@ -1173,7 +1173,7 @@ public sealed class CreatorReviewTests : IDisposable
         ui.Page().Session!.ChangePart(part => part.WithRuntimeFile(new RuntimeFileChoice("data/movies.idx", RuntimeFileKind.ChangesGameFile)));
         await UiHarness.WaitUntilAsync(() => review.HasRuntimeProblems);
 
-        review.RuntimeRows.Single().Findings.Single().Text.Should().Contain("„data/movies.idx” różni się teraz od pliku ze sklepu");
+        review.RuntimeRows.Single().Findings.Single().Text.Should().Contain("„data/movies.idx” różni się od pliku ze sklepu");
         await ui.RenderBothAsync("creator-runtime-changed-store-file", () => ui.Button(review.CheckFilesLabel).BringIntoView());
         ui.Unnamed().Should().BeEmpty();
         _work.Game("data/movies.idx", Movies);

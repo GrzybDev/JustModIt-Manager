@@ -90,9 +90,6 @@ public sealed partial class SettingsPageViewModel : PageViewModel, IDisposable
     public string AutoUpdateAppDescription =>
         Text.Format(Strings.Settings_AutoUpdateAppDescription, ("product", _services.Context.ProductName));
 
-    public string UpdatePrereleasesDescription =>
-        Text.Format(Strings.Settings_UpdatePrereleasesDescription, ("product", _services.Context.ProductName));
-
     public string NotificationsDescription =>
         Strings.Settings_NotificationsDescription + (InGameMode ? " " + GameWording.NotificationsInGameMode : "");
 

@@ -166,8 +166,7 @@ public sealed class GameTests
         ui.Push(State(available) with { Version = 6 });
 
         page.Step!.Kind.Should().Be(StepKind.Removed);
-        page.Step.Text.Should().Be("Przywrócono oryginalne pliki gry. 2 pliki zmienione po instalacji przez aktualizację gry zostały w wersji "
-            + "z aktualizacji.");
+        page.Step.Text.Should().Be("Przywrócono oryginalne pliki gry. 2 pliki zmienione przez aktualizację gry zostały bez zmian.");
         (page.Step.Tone, page.Step.HasCheckFiles).Should().Be((Tone.Success, false), "the files are the store's own, so nothing is to do");
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
         ui.Render("removed-2-changed-after-install");
@@ -183,8 +182,8 @@ public sealed class GameTests
         {
             KeptFiles = [new KeptFilesView(KeptReason.ChangedSinceInstall, 1), new KeptFilesView(KeptReason.BackupMissing, 5)],
         });
-        page.Step!.Text.Should().Be("Przywrócono oryginalne pliki gry poza 5 plikami, które zostały w wersji spolszczenia, bo kopie ich "
-            + "oryginałów zniknęły albo są uszkodzone. Oryginalne pliki przywróci sprawdzenie spójności plików gry w Steam.",
+        page.Step!.Text.Should().Be("Przywrócono oryginalne pliki gry poza 5 plikami bez sprawnej kopii. Aby odzyskać oryginalne, "
+            + "sprawdź spójność plików gry w Steam.",
             "the agent may tell which files stayed after the state ended the job, and a lost copy says more than a changed file");
         page.Step.Tone.Should().Be(Tone.Warning);
 
@@ -208,9 +207,8 @@ public sealed class GameTests
         });
         ui.Push(State(available) with { Version = 6 });
 
-        page.Step!.Text.Should().Be("Przywrócono oryginalne pliki gry poza plikami, które oprogramowanie spolszczenia zmieniało podczas gry: "
-            + "w międzyczasie gra dostała aktualizację, więc zostały bez zmian, a kopie ich oryginałów zachowano. Oryginalne pliki przywróci "
-            + "sprawdzenie spójności plików gry w Steam.");
+        page.Step!.Text.Should().Be("Przywrócono oryginalne pliki gry poza tymi, które spolszczenie zmieniało podczas gry. "
+            + "Aby odzyskać oryginalne, sprawdź spójność plików gry w Steam.");
         page.Step.Tone.Should().Be(Tone.Warning);
         var check = ui.Find<Button>("CheckFilesButton");
         check.IsEffectivelyVisible.Should().BeTrue();
@@ -224,8 +222,8 @@ public sealed class GameTests
         ui.Push(State(Busy(installed, doubted)) with { Version = 7 });
         ui.Agent.End(new JobEnded(doubted, JobOutcome.Succeeded) { KeptFiles = [new KeptFilesView(KeptReason.OriginalUnknown, 2)] });
         ui.Push(State(available) with { Version = 8 });
-        page.Step!.Text.Should().Be("Przywrócono oryginalne pliki gry. Pliki zmieniane przez oprogramowanie spolszczenia mają postać sprzed "
-            + "instalacji tego wydania, ale już wtedy były zmienione; oryginalne pliki przywróci sprawdzenie spójności plików gry w Steam.");
+        page.Step!.Text.Should().Be("Przywrócono pliki sprzed instalacji spolszczenia, ale część była już wtedy zmieniona. "
+            + "Aby odzyskać oryginalne, sprawdź spójność plików gry w Steam.");
         (page.Step.Tone, page.Step.HasCheckFiles).Should().Be((Tone.Info, true), "nothing was held back, so it only advises");
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
         ui.Render("removed-4-original-unknown");
@@ -264,7 +262,7 @@ public sealed class GameTests
         ui.Agent.End(new JobEnded(job, JobOutcome.Succeeded) { KeptFiles = [new KeptFilesView(KeptReason.BackupDamaged, 1)] });
         ui.Push(State(installed with { Installs = [] }) with { Version = 6 });
 
-        page.Step!.Text.Should().EndWith("Oryginalne pliki przywróci sprawdzenie spójności plików gry w GOG.");
+        page.Step!.Text.Should().EndWith("Aby odzyskać oryginalne, sprawdź spójność plików gry w GOG.");
         page.Step.HasCheckFiles.Should().BeFalse("only Steam starts its check from a link");
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
         ui.Find<Button>().Where(button => button.Name is "CheckFilesButton" or "CheckFilesUnder").Should().OnlyContain(button => !button.IsEffectivelyVisible);
@@ -280,8 +278,7 @@ public sealed class GameTests
         await UiHarness.WaitUntilAsync(() => page.Details is not null);
 
         page.Step!.Title.Should().Be("Brakuje kopii oryginałów");
-        page.Step.Text.Should().Be("Usunięto kopię oryginałów 2 plików. Zanim spolszczenie da się zaktualizować, naprawić albo odinstalować, "
-            + "Steam musi przywrócić oryginalne pliki gry. Aplikacja sama zauważy, gdy sprawdzenie plików się skończy.");
+        page.Step.Text.Should().Be("Brakuje kopii oryginałów 2 plików. Sprawdź spójność plików gry w Steam, aby odzyskać oryginalne pliki.");
         var row = page.Installs.Single();
         (row.Detail, row.IsWarning, row.CanUninstall).Should().Be(("Brakuje kopii oryginałów 2 plików", true, false));
         row.Features!.CanChange.Should().BeFalse("a change of add-ons replaces the install, which needs its originals");
@@ -300,17 +297,15 @@ public sealed class GameTests
         ui.Shell.Navigator.Open([new LibraryRoute(), new GameRoute(new GameKey(StoreId.Gog, "1100000002"))]);
         UiHarness.Settle();
         page = Page(ui);
-        page.Step!.Text.Should().EndWith("grę trzeba zainstalować ponownie w GOG, żeby wróciły jej oryginalne pliki. Aplikacja sama zauważy, "
-            + "gdy pliki będą znów oryginalne.");
+        page.Step!.Text.Should().EndWith("Zainstaluj grę ponownie w GOG, aby odzyskać oryginalne pliki.");
         page.Step.HasCheckFiles.Should().BeFalse("only Steam starts its check from a link");
 
         ui.Push(State(installed) with { Version = 3 });
         ui.Shell.Navigator.Open([new LibraryRoute(), new GameRoute(installed.Key)]);
         UiHarness.Settle();
         page = Page(ui);
-        page.Step!.Text.Should().Be(@"Folder z kopią oryginałów (D:\Games\Ember Hollow\.example-app) jest niedostępny: dysk, na którym leży, "
-            + "jest odłączony albo nie odpowiada, albo folder zmienił nazwę lub miejsce. Do jego powrotu spolszczenia nie da się "
-            + "odinstalować ani zaktualizować.");
+        page.Step!.Text.Should().Be(@"Folder z kopią oryginałów (D:\Games\Ember Hollow\.example-app) jest niedostępny. Sprawdź, czy dysk jest podłączony, "
+            + "a folder nie zmienił nazwy. Bez niego spolszczenia nie można odinstalować ani zaktualizować.");
         (page.Installs.Single().Detail, page.Step.Files).Should().Be(("Kopia oryginałów jest niedostępna", null));
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(400));
         ui.Render("originals-unreachable");
@@ -387,8 +382,8 @@ public sealed class GameTests
         var page = Page(ui);
 
         page.Step!.Kind.Should().Be(StepKind.Failed);
-        page.Step.Text.Should().Be("Pliki zachowane po wcześniejszym odinstalowaniu wciąż mają zawartość zostawioną przez jego oprogramowanie, "
-            + "więc najpierw trzeba sprawdzić spójność plików gry w Steam.");
+        page.Step.Text.Should().Be("Część plików gry jest nadal zmieniona po wcześniejszym odinstalowaniu. "
+            + "Najpierw sprawdź spójność plików gry w Steam.");
         page.Step.Primary.Should().NotBeNull("the install can be tried again once the files were checked");
         var check = ui.Find<Button>("CheckFilesUnder");
         check.IsEffectivelyVisible.Should().BeTrue("the step's own button stands beside it");
@@ -458,8 +453,8 @@ public sealed class GameTests
 
         page.Step!.Tone.Should().Be(Tone.Warning);
         page.Step.Title.Should().Be("Paczka powstała dla innej kompilacji gry");
-        page.Step.Text.Should().Be("Pliki, które paczka zmienia, są takie jak w kompilacji, dla której ją przygotowano. Inne pliki gry "
-            + "mogły się zmienić, więc spolszczenie może nie działać w całości.");
+        page.Step.Text.Should().Be("Zmieniane pliki pasują do paczki, ale gra jest w innej wersji. "
+            + "Spolszczenie może nie działać w całości.");
         page.Step.Note.Should().Be("Paczkę przygotowano dla kompilacji 18763554, a gra ma kompilację 19024811.");
         page.Step.PrimaryCaption.Should().Be("Wersja 2 · bez ponownego pobierania");
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
@@ -479,7 +474,7 @@ public sealed class GameTests
         };
         ui.Push(State(flagged) with { Version = 7 });
         page.Step!.Title.Should().Be("Grupa nie potwierdziła działania z tą wersją gry");
-        page.Step.Text.Should().Be("Pliki, które paczka zmienia, pasują do gry. Grupa jeszcze nie sprawdziła spolszczenia z najnowszą "
+        page.Step.Text.Should().Be("Zmieniane pliki pasują do paczki. Grupa nie sprawdziła jeszcze spolszczenia z najnowszą "
             + "wersją gry ze sklepu Steam.");
         page.Step.Note.Should().BeEmpty();
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
@@ -489,8 +484,7 @@ public sealed class GameTests
     [AvaloniaFact]
     public async Task An_uninstall_whose_folder_was_gone_says_it_put_no_files_back_whether_its_end_or_the_state_comes_first()
     {
-        const string forgotten = "Folderu tej instalacji już nie ma, więc nie przywrócono żadnych plików – usunięto tylko zapis instalacji "
-            + "i jej kopie zapasowe.";
+        const string forgotten = "Folderu tej instalacji już nie ma. Usunięto jej zapis i kopie zapasowe.";
         var installed = Installed("Ember Hollow", "4100", offer: Ember);
         var available = Available("Ember Hollow", "4100", Ember);
         using var ui = Open(State(installed), installed);
@@ -542,7 +536,7 @@ public sealed class GameTests
 
         ui.Push(State(update).Offline());
         page.Step.Kind.Should().Be(StepKind.Offline);
-        page.Step.PrimaryCaption.Should().Be("Do wersji 2 · 3,6\u00A0MB · ruszy po połączeniu");
+        page.Step.PrimaryCaption.Should().Be("Do wersji 2 · 3,6\u00A0MB · wymaga połączenia");
 
         var repair = NeedsRepair("Ember Hollow", "4100");
         ui.Push(State(repair) with { Version = 20 });
@@ -564,7 +558,7 @@ public sealed class GameTests
 
     [AvaloniaTheory]
     [InlineData(JobStage.Checking, "Pliki gry zostały bez zmian.")]
-    [InlineData(JobStage.RestoringPrevious, "Przywrócono wersję 1, więc gra jest w takim stanie jak przed zadaniem.")]
+    [InlineData(JobStage.RestoringPrevious, "Przywrócono wersję 1.")]
     public void A_cancelled_update_says_that_the_old_version_came_back_only_once_it_was_removed(JobStage last, string text)
     {
         var update = UpdateAvailable("Ember Hollow", "4100");
@@ -598,9 +592,8 @@ public sealed class GameTests
 
         page.Step!.Kind.Should().Be(StepKind.Failed);
         (page.Step.HasPrimary, page.Step.PrimaryRequest).Should().Be((false, null), "trying again would be refused the same way");
-        page.Step.Text.Should().Be("Odinstalowanie zainstalowanej wersji spolszczenia zostawiłoby pliki zmienione przez jego oprogramowanie tak, "
-            + "jak są, a nowe paczki zapisują te same pliki, więc najpierw trzeba odinstalować spolszczenie, potem sprawdzić spójność plików "
-            + "gry w Steam i zainstalować je ponownie. Wersja 1 została bez zmian.");
+        page.Step.Text.Should().Be("Tej wersji nie można zastąpić bezpośrednio. Odinstaluj spolszczenie, sprawdź spójność plików "
+            + "gry w Steam i zainstaluj je ponownie. Wersja 1 została bez zmian.");
         page.Step.CheckFiles.Should().BeNull("checking the files first would only bring the refusal back");
     }
 
@@ -908,7 +901,7 @@ public sealed class GameTests
         {
             using var ui = Open(State(), Available("Ember Hollow", "4100"));
             Page(ui).MissingText.Should()
-                .Be("This game is not in “My games” now. It may have been uninstalled, or its store stopped reporting it.");
+                .Be("This game is not in “My games”. It may have been uninstalled.");
 
             ui.Agent.Answer = request => request is GetDetectedGames ? new DetectedGames([waiting]) : null;
             ui.Shell.Navigator.Navigate(new GameRoute(waiting.Key));

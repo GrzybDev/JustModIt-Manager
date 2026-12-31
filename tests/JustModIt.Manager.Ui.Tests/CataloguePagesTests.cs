@@ -168,7 +168,7 @@ public sealed class CataloguePagesTests
             Version = 2,
         });
         (comparison.Primary, comparison.Note).Should().Be(("Otwórz w „Moich grach”",
-            "Gra jest na tym komputerze. W „Moich grach” można wybrać jedno ze spolszczeń i je zainstalować."));
+            "Gra jest na tym komputerze. Spolszczenie wybiera się w „Moich grach”."));
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(500));
         ui.Render("catalogue-compare-mine", height: 1000);
         ui.Click(ui.Find<Button>("PrimaryButton"));

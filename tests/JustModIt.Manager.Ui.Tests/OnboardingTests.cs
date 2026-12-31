@@ -235,10 +235,10 @@ public sealed class OnboardingTests
         await Settle();
 
         var step = Setup(ui).CurrentStep.Should().BeOfType<BackgroundStep>().Subject;
-        step.Lead.Should().Be("Example App pracuje w tle i dba o spolszczenia także przy zamkniętym oknie, które otwiera się "
-            + "ponownie z listy aplikacji systemu.");
-        step.ExitHint.Should().Be("Ten pulpit nie ma zasobnika systemowego, więc aplikację można całkiem zamknąć z menu jej ikony na "
-            + "liście aplikacji systemu: prawy przycisk myszy → Zamknij.");
+        step.Lead.Should().Be("Example App dba o spolszczenia także po zamknięciu okna. Okno otwiera się ponownie z listy "
+            + "aplikacji systemu.");
+        step.ExitHint.Should().Be("Aplikację można całkiem zamknąć z menu jej ikony na liście aplikacji: prawy przycisk "
+            + "myszy → Zamknij.");
         ui.Render("onboarding-3-background-without-tray");
     }
 

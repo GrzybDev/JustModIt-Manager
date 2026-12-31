@@ -58,7 +58,7 @@
     <value>Kilka spolszczeń gry {game}</value>
   </data>
   <data name="NoticeChoiceNeeded" xml:space="preserve">
-    <value>Przygotowały je różne grupy, więc do zainstalowania trzeba wybrać jedno z nich.</value>
+    <value>Przygotowały je różne grupy. Wybierz jedno z nich.</value>
   </data>
   <data name="NoticeAvailableSummary" xml:space="preserve">
     <value>Spolszczenia do zainstalowania czekają na {count, plural, one {# grę} few {# gry} many {# gier} other {# gry}}.</value>
@@ -79,7 +79,7 @@
     <value>Spolszczenie gry {game} wymaga przywrócenia</value>
   </data>
   <data name="NoticeRepairNeeded" xml:space="preserve">
-    <value>Sklep zmienił pliki gry, więc spolszczenie trzeba zainstalować ponownie.</value>
+    <value>Sklep zmienił pliki gry. Zainstaluj spolszczenie ponownie.</value>
   </data>
   <data name="NoticeInstalledTitle" xml:space="preserve">
     <value>Zainstalowano spolszczenie gry {game}</value>
@@ -97,7 +97,7 @@
     <value>Przywrócono spolszczenie gry {game}</value>
   </data>
   <data name="NoticeRepaired" xml:space="preserve">
-    <value>Sklep zmienił pliki gry, więc spolszczenie zostało zainstalowane ponownie.</value>
+    <value>Sklep zmienił pliki gry. Spolszczenie zostało zainstalowane ponownie.</value>
   </data>
   <data name="NoticeFailedTitle" xml:space="preserve">
     <value>{job, select, Install {Nie udało się zainstalować spolszczenia gry {game}} Update {Nie udało się zaktualizować spolszczenia gry {game}} Repair {Nie udało się przywrócić spolszczenia gry {game}} Uninstall {Nie udało się odinstalować spolszczenia gry {game}} other {Coś poszło nie tak ze spolszczeniem gry {game}}}</value>
@@ -106,13 +106,13 @@
     <value>Aktualizacja spolszczenia gry {game} nie powiodła się</value>
   </data>
   <data name="NoticePreviousReleaseLost" xml:space="preserve">
-    <value>Poprzedniej wersji spolszczenia nie udało się przywrócić, więc gra ma teraz oryginalne pliki. Spolszczenie można zainstalować ponownie.</value>
+    <value>Nie udało się też przywrócić poprzedniej wersji. Gra ma oryginalne pliki, a spolszczenie można zainstalować ponownie.</value>
   </data>
   <data name="NoticeForgotten" xml:space="preserve">
-    <value>Folderu gry już nie ma, więc zainstalowane w nim spolszczenie usunięto z listy.</value>
+    <value>Folderu gry już nie ma. Spolszczenie usunięto z listy.</value>
   </data>
   <data name="NoticeForgottenKeepingBackups" xml:space="preserve">
-    <value>Folderu gry już nie ma, więc zainstalowane w nim spolszczenie usunięto z listy. Kopie oryginalnych plików zostały zachowane i można je usunąć w ustawieniach.</value>
+    <value>Folderu gry już nie ma. Spolszczenie usunięto z listy, a kopie oryginalnych plików można usunąć w ustawieniach.</value>
   </data>
   <data name="NoticeUpdateAvailableProjectTitle" xml:space="preserve">
     <value>Aktualizacja spolszczenia „{project}” ({game})</value>
@@ -133,7 +133,7 @@
     <value>Aktualizacja spolszczenia „{project}” ({game}) nie powiodła się</value>
   </data>
   <data name="NoticePreviousReleaseLostProject" xml:space="preserve">
-    <value>Poprzedniej wersji spolszczenia nie udało się przywrócić, więc zmienione przez nią pliki są znów oryginalne. Spolszczenie można zainstalować ponownie.</value>
+    <value>Nie udało się też przywrócić poprzedniej wersji. Zmienione przez nią pliki są znów oryginalne, a spolszczenie można zainstalować ponownie.</value>
   </data>
   <data name="NoticeForgottenProjectTitle" xml:space="preserve">
     <value>Spolszczenie „{project}” ({game}) nie jest już zainstalowane</value>
@@ -169,7 +169,7 @@
     <value>Naprawiono spolszczenie</value>
   </data>
   <data name="Toast_Repaired" xml:space="preserve">
-    <value>{game} – sklep zmienił pliki gry, więc spolszczenie zostało zainstalowane ponownie.</value>
+    <value>{game} – spolszczenie zostało zainstalowane ponownie po zmianie plików gry.</value>
   </data>
   <data name="Toast_Available" xml:space="preserve">
     <value>{game} – spolszczenie grupy {team} można zainstalować.</value>
@@ -184,10 +184,10 @@
     <value>Kilka spolszczeń do wyboru</value>
   </data>
   <data name="Toast_ChoiceNeeded" xml:space="preserve">
-    <value>{game} – przygotowały je różne grupy, więc do instalacji trzeba wybrać jedno.</value>
+    <value>{game} – są spolszczenia kilku grup. Wybierz jedno z nich.</value>
   </data>
   <data name="Toast_RepairNeeded" xml:space="preserve">
-    <value>{game} – sklep zmienił pliki gry, więc spolszczenie trzeba zainstalować ponownie.</value>
+    <value>{game} – sklep zmienił pliki gry. Zainstaluj spolszczenie ponownie.</value>
   </data>
   <data name="Toast_FailedTitle" xml:space="preserve">
     <value>{job, select, Install {Nie udało się zainstalować spolszczenia} Update {Nie udało się zaktualizować spolszczenia} Repair {Nie udało się naprawić spolszczenia} Uninstall {Nie udało się odinstalować spolszczenia} other {Coś poszło nie tak}}</value>
@@ -199,7 +199,7 @@
     <value>Menadżerze Spolszczeń</value>
   </data>
   <data name="Onboarding_WelcomeLead" xml:space="preserve">
-    <value>{product} wykrywa gry z bibliotek sklepów i dopasowuje do nich spolszczenia z Bazy Spolszczeń. Instaluje je jednym kliknięciem i dba o aktualizacje. Każdą zmianę da się cofnąć – oryginalne pliki gier są zawsze zachowywane.</value>
+    <value>{product} wykrywa gry na tym komputerze i dopasowuje do nich spolszczenia z Bazy Spolszczeń. Instaluje je jednym kliknięciem, dba o aktualizacje, a każdą zmianę można cofnąć.</value>
   </data>
   <data name="Onboarding_MatchTitle" xml:space="preserve">
     <value>Dobór spolszczeń</value>
@@ -217,7 +217,7 @@
     <value>Informacje o instalacjach, aktualizacjach i nowych spolszczeniach.</value>
   </data>
   <data name="Onboarding_BackgroundLead" xml:space="preserve">
-    <value>{return, select, Tray {{product} pracuje w tle, z ikoną w zasobniku systemowym, i dba o spolszczenia także przy zamkniętym oknie.} AppMenu {{product} pracuje w tle i dba o spolszczenia także przy zamkniętym oknie, które otwiera się ponownie z listy aplikacji systemu.} other {{product} pracuje w tle i dba o spolszczenia także przy zamkniętym oknie, które otwiera się ponownie ze skrótu w bibliotece Steama.}}</value>
+    <value>{product} dba o spolszczenia także po zamknięciu okna. {return, select, Tray {Okno otwiera się ponownie z ikony w zasobniku systemowym.} AppMenu {Okno otwiera się ponownie z listy aplikacji systemu.} other {Okno otwiera się ponownie ze skrótu w bibliotece Steama.}}</value>
   </data>
   <data name="Onboarding_CreatorTile" xml:space="preserve">
     <value>Tłumaczę gry</value>
@@ -232,7 +232,7 @@
     <value>Na razie brak spolszczeń pasujących do wykrytych gier.</value>
   </data>
   <data name="Onboarding_SiteUnavailable" xml:space="preserve">
-    <value>Nie udało się połączyć z Bazą Spolszczeń; pasujące spolszczenia pojawią się w „Moich grach” później.</value>
+    <value>Nie udało się połączyć z Bazą Spolszczeń. Pasujące spolszczenia pojawią się później w „Moich grach”.</value>
   </data>
   <data name="Library_Subtitle" xml:space="preserve">
     <value>Gry wykryte na tym komputerze i spolszczenia, które do nich pasują.</value>
@@ -253,10 +253,10 @@
     <value>Nie znaleziono jeszcze gier ze spolszczeniami</value>
   </data>
   <data name="Library_EmptyMessage" xml:space="preserve">
-    <value>Gra pojawi się tutaj, gdy zostanie wykryta na tym komputerze, a w Bazie Spolszczeń będzie do niej spolszczenie.</value>
+    <value>Tu pojawią się gry z tego komputera, do których jest spolszczenie.</value>
   </data>
   <data name="Library_FoundOfflineMessage" xml:space="preserve">
-    <value>To, które z nich mają spolszczenia, okaże się po powrocie połączenia.</value>
+    <value>Pasujące spolszczenia pojawią się, gdy wróci połączenie.</value>
   </data>
   <data name="Library_FilteredOut" xml:space="preserve">
     <value>{filter, select, Installed {{hasQuery, select, true {Wśród gier pasujących do „{query}” nie ma zainstalowanych spolszczeń.} other {Żadna gra nie ma jeszcze zainstalowanego spolszczenia.}}} Available {{hasQuery, select, true {Wśród gier pasujących do „{query}” nie ma spolszczeń do zainstalowania.} other {Wszystkie gry mają już zainstalowane spolszczenia.}}} Hidden {{hasQuery, select, true {Żadna ukryta gra nie pasuje do „{query}”.} other {Żadna gra nie jest ukryta.}}} other {{hasQuery, select, true {Żadna inna gra nie pasuje do „{query}”.} other {Nie ma innych gier.}}}}</value>
@@ -301,34 +301,31 @@
     <value>Odinstalować spolszczenie?</value>
   </data>
   <data name="GamePage_UninstallMessage" xml:space="preserve">
-    <value>Oryginalne pliki gry {game} zostaną przywrócone, a spolszczenie nie będzie już instalowane automatycznie. Można je zainstalować ponownie w każdej chwili.</value>
+    <value>Gra {game} odzyska oryginalne pliki, a spolszczenie nie będzie już instalowane automatycznie.</value>
   </data>
   <data name="GamePage_RemovedKept" xml:space="preserve">
-    <value>{reason, select, GameUpdated {Przywrócono oryginalne pliki gry poza plikami, które oprogramowanie spolszczenia zmieniało podczas gry: w międzyczasie gra dostała aktualizację, więc zostały bez zmian, a kopie ich oryginałów zachowano. Oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.} OriginalUnknown {Przywrócono oryginalne pliki gry. Pliki zmieniane przez oprogramowanie spolszczenia mają postać sprzed instalacji tego wydania, ale już wtedy były zmienione; oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.} Backup {Przywrócono oryginalne pliki gry poza {count, plural, one {# plikiem, który został w wersji spolszczenia, bo kopia jego oryginału zniknęła albo jest uszkodzona} few {# plikami, które zostały w wersji spolszczenia, bo kopie ich oryginałów zniknęły albo są uszkodzone} many {# plikami, które zostały w wersji spolszczenia, bo kopie ich oryginałów zniknęły albo są uszkodzone} other {# pliku, który został w wersji spolszczenia, bo kopia jego oryginału zniknęła albo jest uszkodzona}}. Oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.} other {Przywrócono oryginalne pliki gry. {count, plural, one {# plik zmieniony po instalacji przez aktualizację gry został w wersji z aktualizacji.} few {# pliki zmienione po instalacji przez aktualizację gry zostały w wersji z aktualizacji.} many {# plików zmienionych po instalacji przez aktualizację gry zostało w wersji z aktualizacji.} other {# pliku zmienionego po instalacji przez aktualizację gry zostało w wersji z aktualizacji.}}}}</value>
+    <value>{reason, select, GameUpdated {Przywrócono oryginalne pliki gry poza tymi, które spolszczenie zmieniało podczas gry. Aby odzyskać oryginalne, sprawdź spójność plików gry w {store}.} OriginalUnknown {Przywrócono pliki sprzed instalacji spolszczenia, ale część była już wtedy zmieniona. Aby odzyskać oryginalne, sprawdź spójność plików gry w {store}.} Backup {Przywrócono oryginalne pliki gry poza {count, plural, one {# plikiem bez sprawnej kopii} few {# plikami bez sprawnej kopii} many {# plikami bez sprawnej kopii} other {# pliku bez sprawnej kopii}}. Aby odzyskać oryginalne, sprawdź spójność plików gry w {store}.} other {Przywrócono oryginalne pliki gry. {count, plural, one {# plik zmieniony przez aktualizację gry został bez zmian.} few {# pliki zmienione przez aktualizację gry zostały bez zmian.} many {# plików zmienionych przez aktualizację gry zostało bez zmian.} other {# pliku zmienionego przez aktualizację gry zostało bez zmian.}}}}</value>
   </data>
   <data name="GamePage_UnconfirmedText" xml:space="preserve">
-    <value>{reason, select, OtherBuild {Pliki, które paczka zmienia, są takie jak w kompilacji, dla której ją przygotowano. Inne pliki gry mogły się zmienić, więc spolszczenie może nie działać w całości.} OtherStore {Pliki, które paczka zmienia, pasują do gry. Inne pliki tej wersji gry mogą się różnić, więc spolszczenie może nie działać w całości.} other {Pliki, które paczka zmienia, pasują do gry. Grupa jeszcze nie sprawdziła spolszczenia z najnowszą wersją gry ze sklepu {store}.}}</value>
+    <value>{reason, select, OtherBuild {Zmieniane pliki pasują do paczki, ale gra jest w innej wersji. Spolszczenie może nie działać w całości.} OtherStore {Zmieniane pliki pasują do paczki, ale gra pochodzi z innego sklepu. Spolszczenie może nie działać w całości.} other {Zmieniane pliki pasują do paczki. Grupa nie sprawdziła jeszcze spolszczenia z najnowszą wersją gry ze sklepu {store}.}}</value>
   </data>
   <data name="GamePage_FailureReason" xml:space="preserve">
-    <value>{reason, select, AlreadyRunning {Dla tej gry trwa już inne zadanie.} GameNotDetected {{store} nie zgłasza już tej gry.} GameNotReady {Gra nie była gotowa: {state}.} GameRunning {Gra była uruchomiona ({processes}).} GameFolderMissing {Brakuje folderu gry.} GameBusy {Inna instalacja zmieniała w tym czasie pliki gry.} FilesLocked {Pliki gry są używane przez: {processes}.} PermissionRequired {Brak uprawnień do zmiany plików gry ({file}).} NotEnoughSpace {Za mało miejsca na dysku{volume, select, none {} home { z folderem domowym} other { {drive}}}{known, select, true { (potrzeba {required}, wolne {available})} other {}}.} OtherGame {Paczka jest przeznaczona dla innej gry.} OtherVersionUnconfirmed {Paczka powstała dla innej wersji gry i czeka na potwierdzenie.} UnsupportedGameVersion {Pliki gry są w innej wersji niż ta, dla której przygotowano paczkę.} GameCaseTwins {W folderze gry są pliki lub foldery o nazwach różniących się tylko wielkością liter ({file}), więc nie wiadomo, który z nich odczytuje gra.} NewReleaseIncompatible {Nowa wersja pasuje do innej wersji gry, więc zainstalowana została bez zmian.} AlreadyApplied {Pliki gry mają już zawartość paczki.} ConflictingInstall {Inne zainstalowane spolszczenie zmienia te same pliki.} KeptFilesPending {Pliki zachowane po wcześniejszym odinstalowaniu wciąż mają zawartość zostawioną przez jego oprogramowanie, więc najpierw trzeba sprawdzić spójność plików gry w {store}.} KeptFilesBlockReplacement {Odinstalowanie zainstalowanej wersji spolszczenia zostawiłoby pliki zmienione przez jego oprogramowanie tak, jak są, a nowe paczki zapisują te same pliki, więc najpierw trzeba odinstalować spolszczenie, potem sprawdzić spójność plików gry w {store} i zainstalować je ponownie.} OtherProjectInstalled {Do tej gry zainstalowane jest już inne spolszczenie.} ManagedByOtherApp {Plikami gry zarządza inna aplikacja ({app}).} RecoveryPending {Wcześniejsza operacja na tej grze czeka na dokończenie.} InstallNotFound {Ta instalacja już nie istnieje.} UnreadableInstall {Nie udało się odczytać zapisu instalacji; mogła go utworzyć nowsza wersja aplikacji.} BackupFolderUnavailable {Folder z oryginalnymi plikami jest niedostępny ({location}).} OriginalsMissing {Brakuje kopii {files, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}, więc {storeId, select, gog {najpierw trzeba zainstalować grę ponownie w {store}} other {najpierw trzeba sprawdzić spójność plików gry w {store}}}.} ProjectNotFound {Spolszczenia nie ma już w Bazie Spolszczeń.} ProjectNotCompleted {Spolszczenie nie jest jeszcze ukończone.} ReleaseUnavailable {Tej wersji nie można już pobrać.} NoPackage {Ta wersja nie ma paczki dla tej gry.} Offline {Brak połączenia z internetem.} ServerError {Serwer nie odpowiedział poprawnie.} DownloadCorrupt {Pobrany plik był uszkodzony.} InvalidPackage {Paczka jest uszkodzona.} AppUpdateRequired {Paczka wymaga nowszej wersji aplikacji.} InstallFailed {Coś poszło nie tak, więc wszystkie zmiany zostały cofnięte.} RollbackIncomplete {Nie wszystkie zmiany udało się już cofnąć; aplikacja spróbuje ponownie przy następnym uruchomieniu.} AccessDenied {Nie udało się uzyskać dostępu do pliku.} DiskError {Zapis na dysku się nie powiódł.} other {Wystąpił nieoczekiwany błąd.}}</value>
+    <value>{reason, select, AlreadyRunning {Dla tej gry trwa już inne zadanie.} GameNotDetected {{store} nie zgłasza już tej gry.} GameNotReady {Gra nie była gotowa: {state}.} GameRunning {Gra była uruchomiona ({processes}).} GameFolderMissing {Brakuje folderu gry.} GameBusy {Inna instalacja zmieniała w tym czasie pliki gry.} FilesLocked {Pliki gry są używane przez: {processes}.} PermissionRequired {Brak uprawnień do zmiany plików gry ({file}).} NotEnoughSpace {Za mało miejsca na dysku{volume, select, none {} home { z folderem domowym} other { {drive}}}{known, select, true { (potrzeba {required}, wolne {available})} other {}}.} OtherGame {Paczka jest przeznaczona dla innej gry.} OtherVersionUnconfirmed {Paczka powstała dla innej wersji gry i czeka na potwierdzenie.} UnsupportedGameVersion {Pliki gry są w innej wersji niż ta, dla której przygotowano paczkę.} GameCaseTwins {W folderze gry są pliki lub foldery o nazwach różniących się tylko wielkością liter ({file}).} NewReleaseIncompatible {Nowa wersja spolszczenia pasuje do innej wersji gry.} AlreadyApplied {Pliki gry mają już zawartość paczki.} ConflictingInstall {Inne zainstalowane spolszczenie zmienia te same pliki.} KeptFilesPending {Część plików gry jest nadal zmieniona po wcześniejszym odinstalowaniu. Najpierw sprawdź spójność plików gry w {store}.} KeptFilesBlockReplacement {Tej wersji nie można zastąpić bezpośrednio. Odinstaluj spolszczenie, sprawdź spójność plików gry w {store} i zainstaluj je ponownie.} OtherProjectInstalled {Do tej gry zainstalowane jest już inne spolszczenie.} ManagedByOtherApp {Plikami gry zarządza inna aplikacja ({app}).} RecoveryPending {Wcześniejsza operacja na tej grze czeka na dokończenie.} InstallNotFound {Ta instalacja już nie istnieje.} UnreadableInstall {Nie udało się odczytać zapisu instalacji; mogła go utworzyć nowsza wersja aplikacji.} BackupFolderUnavailable {Folder z oryginalnymi plikami jest niedostępny ({location}).} OriginalsMissing {Brakuje kopii {files, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}. {storeId, select, gog {Najpierw zainstaluj grę ponownie w {store}.} other {Najpierw sprawdź spójność plików gry w {store}.}}} ProjectNotFound {Spolszczenia nie ma już w Bazie Spolszczeń.} ProjectNotCompleted {Spolszczenie nie jest jeszcze ukończone.} ReleaseUnavailable {Tej wersji nie można już pobrać.} NoPackage {Ta wersja nie ma paczki dla tej gry.} Offline {Brak połączenia z internetem.} ServerError {Serwer nie odpowiedział poprawnie.} DownloadCorrupt {Pobrany plik był uszkodzony.} InvalidPackage {Paczka jest uszkodzona.} AppUpdateRequired {Paczka wymaga nowszej wersji aplikacji.} InstallFailed {Coś poszło nie tak. Wszystkie zmiany zostały cofnięte.} RollbackIncomplete {Nie wszystkie zmiany udało się już cofnąć; aplikacja spróbuje ponownie przy następnym uruchomieniu.} AccessDenied {Nie udało się uzyskać dostępu do pliku.} DiskError {Zapis na dysku się nie powiódł.} other {Wystąpił nieoczekiwany błąd.}}</value>
   </data>
   <data name="GamePage_AutoHint" xml:space="preserve">
     <value>{source, select, own {Ustawione dla tej gry.} other {Tak jak w ustawieniach.}} {kind, select, install {{on, select, true {{choice, select, true {Spolszczenie zainstaluje się samo po wyborze grupy.} other {Spolszczenie zainstaluje się samo, gdy gra będzie wyłączona.}}} other {Instalacja tylko ręcznie.}}} other {{on, select, true {Nowe wersje zainstalują się same, gdy gra będzie wyłączona.} other {O nowej wersji pojawi się tylko powiadomienie.}}}}</value>
   </data>
   <data name="GamePage_BackupsText" xml:space="preserve">
-    <value>Folder z kopią oryginałów ({folder}) jest niedostępny: dysk, na którym leży, jest odłączony albo nie odpowiada, albo folder zmienił nazwę lub miejsce. Do jego powrotu spolszczenia nie da się odinstalować ani zaktualizować.</value>
-  </data>
-  <data name="GamePage_OriginalsMissingText" xml:space="preserve">
-    <value>Usunięto kopię {count, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}. Zanim spolszczenie da się zaktualizować, naprawić albo odinstalować, {storeId, select, gog {grę trzeba zainstalować ponownie w {store}, żeby wróciły jej oryginalne pliki. Aplikacja sama zauważy, gdy pliki będą znów oryginalne.} steam {{store} musi przywrócić oryginalne pliki gry. Aplikacja sama zauważy, gdy sprawdzenie plików się skończy.} other {{store} musi przywrócić oryginalne pliki gry, sprawdzając ich spójność. Aplikacja sama zauważy, gdy sprawdzenie się skończy.}}</value>
+    <value>Folder z kopią oryginałów ({folder}) jest niedostępny. Sprawdź, czy dysk jest podłączony, a folder nie zmienił nazwy. Bez niego spolszczenia nie można odinstalować ani zaktualizować.</value>
   </data>
   <data name="GamePage_CancelledText" xml:space="preserve">
-    <value>{kind, select, Install {Pliki gry zostały bez zmian.} Uninstall {Spolszczenie nadal jest zainstalowane.} other {Przywrócono wersję {version}, więc gra jest w takim stanie jak przed zadaniem.}}</value>
+    <value>{kind, select, Install {Pliki gry zostały bez zmian.} Uninstall {Spolszczenie nadal jest zainstalowane.} other {Przywrócono wersję {version}.}}</value>
   </data>
   <data name="GamePage_ChoiceName" xml:space="preserve">
     <value>{team}: {status}, wersja {version}. Wybierz to spolszczenie</value>
   </data>
   <data name="GamePage_ChooseText" xml:space="preserve">
-    <value>{count, plural, few {Do tej gry powstały # spolszczenia.} many {Do tej gry powstało # spolszczeń.} other {Do tej gry powstało # spolszczenia.}} Poniżej są obok siebie; kliknięcie wybiera to do instalacji. Wybór można zmienić, dopóki nic nie jest zainstalowane.</value>
+    <value>{count, plural, few {Do tej gry powstały # spolszczenia.} many {Do tej gry powstało # spolszczeń.} other {Do tej gry powstało # spolszczenia.}} Wybierz jedno z nich do instalacji.</value>
   </data>
   <data name="GamePage_ChooseTitle" xml:space="preserve">
     <value>Wybierz spolszczenie</value>
@@ -361,7 +358,7 @@
     <value>Pliki spolszczenia są na miejscu · {location, select, GameFolder {oryginały czekają w kopii w folderze gry} AppData {oryginały czekają w kopii w folderze aplikacji} other {oryginały czekają w kopii w wybranym folderze}}</value>
   </data>
   <data name="GamePage_GoneText" xml:space="preserve">
-    <value>Jeśli gra została odinstalowana, można usunąć też spolszczenie – zadziała to także bez internetu.</value>
+    <value>Jeśli gra została odinstalowana, można usunąć też spolszczenie.</value>
   </data>
   <data name="GamePage_InfoTitle" xml:space="preserve">
     <value>Informacje o spolszczeniu</value>
@@ -457,7 +454,7 @@
     <value>{reason, select, Offline {Brak połączenia z Bazą Spolszczeń.} Timeout {Brak połączenia z Bazą Spolszczeń.} Maintenance {Trwa przerwa techniczna Bazy Spolszczeń.} other {Baza Spolszczeń chwilowo nie odpowiada.}}</value>
   </data>
   <data name="Catalogue_UnavailableText" xml:space="preserve">
-    <value>Brak połączenia z Bazą Spolszczeń, a katalog nie został jeszcze zapisany na tym komputerze. Wczyta się, gdy połączenie wróci. Zainstalowane spolszczenia działają bez połączenia.</value>
+    <value>Brak połączenia z Bazą Spolszczeń. Katalog wczyta się, gdy połączenie wróci. Zainstalowane spolszczenia działają normalnie.</value>
   </data>
   <data name="Catalogue_Search" xml:space="preserve">
     <value>Szukaj spolszczenia: nazwa gry lub grupy</value>
@@ -473,9 +470,6 @@
   </data>
   <data name="Catalogue_Results" xml:space="preserve">
     <value>{count, plural, one {# spolszczenie} few {# spolszczenia} many {# spolszczeń} other {# spolszczenia}}</value>
-  </data>
-  <data name="Catalogue_NoResultsText" xml:space="preserve">
-    <value>Nikt jeszcze nie ogłosił spolszczenia tej gry albo jej nazwa jest zapisana inaczej.</value>
   </data>
   <data name="Catalogue_FilteredOutText" xml:space="preserve">
     <value>{hasQuery, select, true {Bez filtrów {count, plural, one {pasuje # spolszczenie} few {pasują # spolszczenia} many {pasuje # spolszczeń} other {pasuje # spolszczenia}}.} other {Inne filtry pokażą więcej spolszczeń.}}</value>
@@ -502,13 +496,13 @@
     <value>Gra jest na tym komputerze. Gdy grupa wyda spolszczenie, pojawi się w „Moich grach”.</value>
   </data>
   <data name="Catalogue_HereChoose" xml:space="preserve">
-    <value>Gra jest na tym komputerze. W „Moich grach” można wybrać jedno ze spolszczeń i je zainstalować.</value>
+    <value>Gra jest na tym komputerze. Spolszczenie wybiera się w „Moich grach”.</value>
   </data>
   <data name="Catalogue_PageOfflineTitle" xml:space="preserve">
     <value>Nie można wczytać strony spolszczenia</value>
   </data>
   <data name="Catalogue_PageOfflineText" xml:space="preserve">
-    <value>Brak połączenia z Bazą Spolszczeń, a tej strony nie ma jeszcze na tym komputerze. Widoczne jest to, co wiadomo z katalogu.</value>
+    <value>Brak połączenia z Bazą Spolszczeń. Widoczne są tylko dane z katalogu.</value>
   </data>
   <data name="Catalogue_TeamsLine" xml:space="preserve">
     <value>{count, plural, one {# spolszczenie} few {# spolszczenia} many {# spolszczeń} other {# spolszczenia}}: {teams}</value>
@@ -519,20 +513,17 @@
   <data name="Settings_Projects" xml:space="preserve">
     <value>Spolszczenia</value>
   </data>
-  <data name="Settings_StartWithSystemDescription" xml:space="preserve">
-    <value>Po zalogowaniu {product} uruchomi się po cichu w tle i od razu zadba o zainstalowane spolszczenia.</value>
-  </data>
   <data name="Settings_AutoInstall" xml:space="preserve">
     <value>Instaluj nowe spolszczenia automatycznie</value>
   </data>
   <data name="Settings_AutoInstallDescription" xml:space="preserve">
-    <value>Spolszczenie znalezione dla jednej z gier zostanie zainstalowane bez pytania. Po wyłączeniu pojawi się tylko powiadomienie, a instalacja poczeka na decyzję.</value>
+    <value>Znalezione spolszczenie zainstaluje się bez pytania. Po wyłączeniu pojawi się tylko powiadomienie.</value>
   </data>
   <data name="Settings_AutoUpdate" xml:space="preserve">
     <value>Aktualizuj spolszczenia automatycznie</value>
   </data>
   <data name="Settings_AutoUpdateDescription" xml:space="preserve">
-    <value>Gdy grupa wyda nową wersję zainstalowanego spolszczenia, zostanie ona zainstalowana w miejsce poprzedniej.</value>
+    <value>Nowe wersje zainstalowanych spolszczeń zainstalują się same.</value>
   </data>
   <data name="Settings_Reapply" xml:space="preserve">
     <value>Przywracaj spolszczenie po aktualizacji gry</value>
@@ -541,31 +532,28 @@
     <value>Jeśli aktualizacja gry nadpisze spolszczone pliki, spolszczenie zostanie zainstalowane ponownie.</value>
   </data>
   <data name="Settings_NotificationsDescription" xml:space="preserve">
-    <value>Powiadomienie pojawi się, gdy spolszczenie zostanie zainstalowane, zaktualizowane albo znalezione.</value>
+    <value>Powiadomienia o zainstalowanych, zaktualizowanych i znalezionych spolszczeniach.</value>
   </data>
   <data name="Settings_TeamsDescription" xml:space="preserve">
-    <value>Gdy kilka grup przygotowało spolszczenie tej samej gry, a żadne nie zostało wybrane, automatyczna instalacja bierze spolszczenie grupy najwyżej na tej liście.</value>
+    <value>Gdy grę spolszczyło kilka grup, a żadne spolszczenie nie zostało wybrane, automatycznie zainstaluje się spolszczenie grupy, która jest najwyżej na liście.</value>
   </data>
   <data name="Settings_TeamsEmpty" xml:space="preserve">
-    <value>Lista jest pusta, więc gra ze spolszczeniami kilku grup czeka na wybór.</value>
+    <value>Lista jest pusta. Gry ze spolszczeniami kilku grup czekają na wybór.</value>
   </data>
   <data name="Settings_BackupLocationDescription" xml:space="preserve">
-    <value>Zanim spolszczenie zmieni plik gry, jego oryginał zostaje odłożony. Dzięki temu każde spolszczenie da się odinstalować, także bez internetu.</value>
+    <value>Kopie oryginalnych plików gier pozwalają odinstalować spolszczenie w każdej chwili.</value>
   </data>
   <data name="Settings_BackupsUnavailable" xml:space="preserve">
     <value>Dopóki folder {folder} jest niedostępny, spolszczeń {count, plural, one {# gry} few {# gier} many {# gier} other {# gry}} ({games}) nie da się odinstalować ani zaktualizować.</value>
   </data>
   <data name="Settings_AddedFoldersDescription" xml:space="preserve">
-    <value>Gry ze sklepów są wykrywane bez pomocy. Tu są foldery wskazane w pomocy „{help}”; usunięcie z listy nie rusza zainstalowanych spolszczeń.</value>
+    <value>Foldery dodane ręcznie w „{help}”. Usunięcie z listy nie zmienia zainstalowanych spolszczeń.</value>
   </data>
   <data name="Settings_FolderGames" xml:space="preserve">
     <value>{games, plural, one {# gra} few {# gry} many {# gier} other {# gry}}, w tym ze spolszczeniem: {projects}</value>
   </data>
   <data name="Settings_CreatorModeDescription" xml:space="preserve">
     <value>Pokazuje {creator} – narzędzie do tworzenia paczek z własnymi tłumaczeniami gier.</value>
-  </data>
-  <data name="Settings_ClearCacheDescription" xml:space="preserve">
-    <value>Usunięte zostaną obrazy, zapisane strony spolszczeń oraz paczki i przygotowane pliki, których nie potrzebuje żadne zainstalowane spolszczenie. Kopie oryginalnych plików zostaną.</value>
   </data>
   <data name="Settings_UninstallAll" xml:space="preserve">
     <value>Odinstaluj wszystkie spolszczenia</value>
@@ -589,16 +577,13 @@
     <value>Usuwa program, jego wpis w menu, uruchamianie z systemem i obsługę linków. Dane aplikacji i zainstalowane spolszczenia zostają.</value>
   </data>
   <data name="Uninstall_Message" xml:space="preserve">
-    <value>{installs, select, true {Program zniknie z tego komputera. Dane aplikacji i spolszczenia w grach zostaną, więc ponownie zainstalowana aplikacja zajmie się nimi jak dotąd.} other {Program zniknie z tego komputera. Dane aplikacji zostaną, więc ponownie zainstalowana aplikacja zachowa ustawienia.}}</value>
+    <value>{installs, select, true {Program zniknie z tego komputera. Dane aplikacji i spolszczenia w grach zostaną.} other {Program zniknie z tego komputera. Dane aplikacji zostaną.}}</value>
   </data>
   <data name="Uninstall_KeptInstalls" xml:space="preserve">
     <value>Spolszczenia w {count, plural, one {# grze} few {# grach} many {# grach} other {# grach}} i kopie oryginalnych plików</value>
   </data>
-  <data name="Uninstall_Warning" xml:space="preserve">
-    <value>Bez aplikacji spolszczenia zostaną w grach, a kopie oryginalnych plików nie wrócą na miejsce same. Oryginalne pliki przywraca przed odinstalowaniem aplikacji „{uninstallAll}” w sekcji „{appData}”.</value>
-  </data>
   <data name="Uninstalled_InstallsKept" xml:space="preserve">
-    <value>Spolszczenia w {count, plural, one {# grze} few {# grach} many {# grach} other {# grach}} też zostały. Po ponownej instalacji aplikacja zajmie się nimi jak dotąd.</value>
+    <value>Spolszczenia w {count, plural, one {# grze} few {# grach} many {# grach} other {# grach}} i kopie oryginalnych plików też zostały.</value>
   </data>
   <data name="Settings_AboutText" xml:space="preserve">
     <value>Otwartoźródłowa aplikacja Bazy Spolszczeń. Wykrywa gry na tym komputerze i instaluje do nich fanowskie spolszczenia – stworzone przez graczy, dla graczy.</value>
@@ -633,16 +618,13 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
     <value>Upuść tu folder z plikami spolszczenia</value>
   </data>
   <data name="Creator_CleanGame" xml:space="preserve">
-    <value>Bez spolszczeń i modów, w takiej wersji, jaką mają gracze. Pliki tłumaczone wprost w folderze gry najlepiej najpierw skopiować w bezpieczne miejsce – sprawdzenie plików gry w sklepie je nadpisze.</value>
+    <value>Bez spolszczeń i modów, w tej samej wersji co u graczy. Pliki zmieniane wprost w folderze gry najpierw skopiuj w bezpieczne miejsce: sprawdzenie plików w sklepie je nadpisze.</value>
   </data>
   <data name="Creator_GameInstalled" xml:space="preserve">
     <value>{hasVersion, select, true {Zainstalowane spolszczenie {project} {version}} other {Zainstalowane spolszczenie {project}}}</value>
   </data>
   <data name="Creator_Nothing" xml:space="preserve">
-    <value>{hasList, select, true {Paczka byłaby pusta, bo w folderze są tylko niezmienione pliki gry.} other {Paczka byłaby pusta. Najczęściej znaczy to, że spolszczenie wgrano już ręcznie do folderu gry. Po skopiowaniu plików w bezpieczne miejsce i przywróceniu oryginału (sprawdzeniem plików gry w sklepie) można porównać pliki ponownie.}}</value>
-  </data>
-  <data name="Creator_ReviewLead" xml:space="preserve">
-    <value>{count, plural, one {Porównano # plik z grą {game}} few {Porównano # pliki z grą {game}} many {Porównano # plików z grą {game}} other {Porównano # pliku z grą {game}}} i ułożono z nich operacje w kolejności, w jakiej wykona je Menadżer Spolszczeń. Można zmienić rodzaj operacji, wykluczyć plik albo dodać operację.</value>
+    <value>{hasList, select, true {Paczka byłaby pusta. W folderze są tylko niezmienione pliki gry.} other {Paczka byłaby pusta. Jeśli spolszczenie jest już w folderze gry, skopiuj jego pliki w bezpieczne miejsce, przywróć oryginał w sklepie i porównaj ponownie.}}</value>
   </data>
   <data name="Creator_RulesTitle" xml:space="preserve">
     <value>Zasady Bazy Spolszczeń</value>
@@ -657,31 +639,22 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
     <value>{case, select, errors {poprawić {errors, plural, one {błąd} few {{errors} błędy} many {{errors} błędów} other {{errors} błędu}}} questions {odpowiedzieć na {questions, plural, one {pytanie} few {{questions} pytania} many {{questions} pytań} other {{questions} pytania}}} other {poprawić {errors, plural, one {błąd} few {{errors} błędy} many {{errors} błędów} other {{errors} błędu}} i odpowiedzieć na {questions, plural, one {pytanie} few {{questions} pytania} many {{questions} pytań} other {{questions} pytania}}}} w „Zasadach Bazy Spolszczeń”</value>
   </data>
   <data name="Creator_RuleText" xml:space="preserve">
-    <value>{kind, select, StoreLibrary {Paczka nie może zmieniać, podmieniać ani usuwać bibliotek sklepu ani zabezpieczeń – Baza Spolszczeń nie przyjmie takiej paczki. Plik, który nie jest częścią spolszczenia, wystarczy wykluczyć.} CircumventionFile {Baza Spolszczeń nie przyjmuje plików, które omijają zabezpieczenia gry, więc plik trzeba wykluczyć z paczki.} CopyOfGameFile {Paczka nie może zawierać plików gry, więc taką kopię trzeba z niej wykluczyć.} WholeGameExecutable {Program gry może się zmienić tylko łatką, którą Kreator zrobi z tego samego pliku.} WholeGameFile {Baza Spolszczeń przyjmuje cały plik tylko wtedy, gdy w całości jest pracą autora; w innym razie wystarczy łatka.} WholeGameArchive {Cały plik archiwum zawiera dużą część zasobów gry. Baza Spolszczeń przyjmie go tylko wtedy, gdy w całości jest pracą autora; zwykle wystarczy łatka.} ThirdPartyTool {Baza Spolszczeń przyjmuje narzędzia innych autorów z ich licencją i adresem kodu źródłowego.} AddedLibrary {Baza Spolszczeń przyjmuje własny kod autora oraz narzędzia innych autorów z licencją i kodem źródłowym.} RuntimeCode {Menadżer nie sprawdzałby zmian tego programu, więc nie zauważy aktualizacji gry, która go podmieni, a sprawdzenie paczki przez Bazę Spolszczeń nie obejmuje kodu zapisanego podczas gry. Przyjęcie oznacza, że tak ma być.} RuntimeSettings {Odinstalowanie przywróci ten plik w postaci sprzed instalacji, więc ustawienia zmienione przez gracza, gdy paczka była zainstalowana, przepadną. Przyjęcie oznacza, że plik zapisuje oprogramowanie z paczki.} RuntimeSave {Odinstalowanie przywróciłoby stary zapis i przepadłyby postępy gracza, więc zapisu stanu gry nie można dodać do listy.} NotFromStore {{count, plural, one {Gra tworzy taki plik po uruchomieniu albo dodał go mod, więc gracze mogą go nie mieć. Paczka zawiera go w całości.} other {Gra tworzy takie pliki po uruchomieniu albo dodał je mod, więc gracze mogą ich nie mieć. Paczka zawiera je w całości.}}} LeftOutNotFromStore {{count, plural, one {Paczka go nie zawiera, bo gra na tym komputerze ma taki sam. Gracze go nie mają, więc plik należący do spolszczenia trzeba dołączyć.} other {Paczka ich nie zawiera, bo gra na tym komputerze ma takie same. Gracze ich nie mają, więc pliki należące do spolszczenia trzeba dołączyć.}}} LeftOutLikeOtherVersion {{count, plural, one {Na tym komputerze nie ma listy plików tamtej wersji ze sklepu, więc może to być jej oryginalny plik. Paczka go nie zawiera, więc plik należący do spolszczenia trzeba dołączyć.} other {Na tym komputerze nie ma listy plików tamtej wersji ze sklepu, więc mogą to być jej oryginalne pliki. Paczka ich nie zawiera, więc pliki należące do spolszczenia trzeba dołączyć.}}} ChangedStoreFile {{step, select, true {Z takiego pliku krok niestandardowy nie utworzy u graczy swojego wyniku.} other {Łatka zrobiona z takiego pliku nie zadziała u graczy.}} {storeId, select, gog {Ponowna instalacja gry} other {Sprawdzenie spójności plików w sklepie}} przywróci {count, plural, one {oryginał} other {oryginały}}, a Kreator porówna pliki ponownie.} StepResultIsProgram {Krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.} StepModule {Baza Spolszczeń przyjmuje moduł z licencją i adresem kodu źródłowego.} other {}}</value>
+    <value>{kind, select, StoreLibrary {Baza Spolszczeń nie przyjmuje paczek, które zmieniają biblioteki sklepu albo zabezpieczenia. Wyklucz ten plik.} CircumventionFile {Baza Spolszczeń nie przyjmuje plików omijających zabezpieczenia gry. Wyklucz ten plik.} CopyOfGameFile {Paczka nie może zawierać plików gry. Wyklucz {count, plural, one {tę kopię} other {te kopie}}.} WholeGameExecutable {Program gry może się zmienić tylko łatką, którą Kreator zrobi z tego samego pliku.} WholeGameFile {Baza Spolszczeń przyjmuje cały plik tylko wtedy, gdy w całości jest pracą autora. W innym razie wybierz łatkę.} WholeGameArchive {Baza Spolszczeń przyjmie całe archiwum tylko wtedy, gdy w całości jest pracą autora. Zwykle wystarczy łatka.} ThirdPartyTool {Baza Spolszczeń przyjmuje narzędzia innych autorów z ich licencją i adresem kodu źródłowego.} AddedLibrary {Baza Spolszczeń przyjmuje własny kod autora oraz narzędzia innych autorów z licencją i kodem źródłowym.} RuntimeCode {Zmian w tym kodzie nie sprawdza ani Menadżer, ani Baza Spolszczeń. Przyjmij, jeśli program ma się zmieniać podczas gry.} RuntimeSettings {Odinstalowanie przywróci plik sprzed instalacji, więc gracz straci późniejsze ustawienia. Przyjmij, jeśli plik zapisuje oprogramowanie z paczki.} RuntimeSave {Zapisu gry nie można dodać do listy: po odinstalowaniu gracz straciłby postępy.} NotFromStore {{count, plural, one {Ten plik utworzyła gra albo mod i gracze mogą go nie mieć. Paczka zawiera go w całości.} other {Te pliki utworzyła gra albo mod i gracze mogą ich nie mieć. Paczka zawiera je w całości.}}} LeftOutNotFromStore {{count, plural, one {Ten plik jest w grze na tym komputerze, ale gracze go nie mają. Jeśli należy do spolszczenia, dołącz go.} other {Te pliki są w grze na tym komputerze, ale gracze ich nie mają. Jeśli należą do spolszczenia, dołącz je.}}} LeftOutLikeOtherVersion {{count, plural, one {To może być oryginalny plik innej wersji gry. Jeśli należy do spolszczenia, dołącz go.} other {To mogą być oryginalne pliki innej wersji gry. Jeśli należą do spolszczenia, dołącz je.}}} ChangedStoreFile {{step, select, true {Z takiego pliku krok niestandardowy nie utworzy u graczy swojego wyniku.} other {Łatka zrobiona z takiego pliku nie zadziała u graczy.}} {storeId, select, gog {Ponowna instalacja gry} other {Sprawdzenie spójności plików w sklepie}} przywróci {count, plural, one {oryginał} other {oryginały}}, a Kreator porówna pliki ponownie.} StepResultIsProgram {Krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów.} StepModule {Baza Spolszczeń przyjmuje moduł z licencją i adresem kodu źródłowego.} other {}}</value>
   </data>
   <data name="Creator_ModuleNotice" xml:space="preserve">
     <value>Baza Spolszczeń przyjmuje moduł z licencją i adresem kodu źródłowego.</value>
   </data>
-  <data name="Creator_NoStoreList" xml:space="preserve">
-    <value>Na tym komputerze nie ma listy plików tej gry ze sklepu {store}, więc Kreator nie sprawdzi, czy łatki powstają z oryginałów.{storeId, select, steam { Sprawdzenie spójności plików powinno ją pobrać.} other {}}</value>
-  </data>
   <data name="Creator_LargePatchesText" xml:space="preserve">
     <value>{count, plural, one {Taka łatka zawiera większość pliku, np. filmu albo spakowanego archiwum. Baza Spolszczeń przyjmie ją tylko wtedy, gdy plik jest pracą autora.} other {Takie łatki zawierają większość pliku, np. filmu albo spakowanego archiwum. Baza Spolszczeń przyjmie je tylko wtedy, gdy pliki są pracą autora.}}</value>
-  </data>
-  <data name="Creator_EditText" xml:space="preserve">
-    <value>{difference, select, Changed {Łatka zawiera tylko to, czym plik różni się od oryginału, więc paczka nie zawiera pliku gry. Zadziała u graczy z taką samą wersją pliku – Menadżer sprawdzi to przed instalacją.} New {Gra nie ma tego pliku, więc trafi do niej w całości.} Unlisted {Sklep nie dostarcza tego pliku, więc trafi do paczki w całości.} other {Plik ma tę samą treść co plik gry {from}, więc wystarczy zmienić nazwę pliku gry zamiast pakować jego kopię.}}</value>
-  </data>
-  <data name="Creator_WholeFileNote" xml:space="preserve">
-    <value>Cały plik pasuje tylko wtedy, gdy w całości jest pracą autora – Baza Spolszczeń poprosi wtedy o potwierdzenie, bo nie przyjmuje plików gry.</value>
   </data>
   <data name="Creator_ManifestTitle" xml:space="preserve">
     <value>Paczka Menadżera ({extension})</value>
   </data>
   <data name="Creator_ManifestOutcome" xml:space="preserve">
-    <value>Takie zmiany wykona tylko Menadżer Spolszczeń: gracze zainstalują paczkę jednym kliknięciem w aplikacji, a ze strony Bazy Spolszczeń nie da się jej pobrać do ręcznej instalacji.</value>
+    <value>Paczkę zainstaluje tylko Menadżer Spolszczeń. Nie da się jej pobrać ze strony.</value>
   </data>
   <data name="Creator_ZipOutcome" xml:space="preserve">
-    <value>Menadżer zainstaluje go jednym kliknięciem, a gracze bez Menadżera rozpakują go do folderu gry i też zagrają po polsku.</value>
+    <value>Paczkę zainstaluje Menadżer. Można ją też rozpakować do folderu gry.</value>
   </data>
   <data name="Creator_FormatRules" xml:space="preserve">
     <value>Jak Kreator wybiera format</value>
@@ -696,7 +669,7 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
     <value>Uzupełniono z projektu {project} w Bazie Spolszczeń.</value>
   </data>
   <data name="Creator_ZipMetadata" xml:space="preserve">
-    <value>Zwykły .zip nie ma opisu paczki, więc autorów i opis zmian podaje się przy wydaniu w Bazie Spolszczeń.</value>
+    <value>Autorów i opis zmian podaje się przy wydaniu w Bazie Spolszczeń.</value>
   </data>
   <data name="Creator_ManifestKind" xml:space="preserve">
     <value>Paczka Menadżera</value>
@@ -708,37 +681,28 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
     <value>{several, select, true {Opublikuj je w Bazie Spolszczeń} other {Opublikuj ją w Bazie Spolszczeń}}</value>
   </data>
   <data name="Creator_PublishManifest" xml:space="preserve">
-    <value>Na stronie plik trafia do wydania: jako spolszczenie albo jako składnik, a strona sama oznaczy, że wymaga Menadżera Spolszczeń. Tam też ustawia się opis zmian i składniki.</value>
+    <value>Dodaj plik do wydania na stronie, jako spolszczenie albo składnik. Tam ustawia się też opis zmian.</value>
   </data>
   <data name="Creator_OpenDashboard" xml:space="preserve">
     <value>Otwórz panel w Bazie Spolszczeń</value>
   </data>
-  <data name="Creator_RebuildBlocked" xml:space="preserve">
-    <value>Po cofnięciu instalacji testowej można zbudować paczkę ponownie albo porównać pliki – Kreator porównywałby je z plikami, które zmieniła paczka.</value>
-  </data>
   <data name="Settings_LeftoversDescription" xml:space="preserve">
-    <value>Kopie gier odinstalowanych w sklepie oraz kopie oryginałów plików, które odinstalowanie zostawiło w postaci zmienionej przez oprogramowanie spolszczenia.</value>
+    <value>Kopie plików po odinstalowanych grach i spolszczeniach.</value>
   </data>
   <data name="Settings_KeptLead" xml:space="preserve">
-    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy spolszczenie „{project}” było zainstalowane, więc odinstalowanie zostawiło pliki zmieniane przez jego oprogramowanie bez zmian i zachowało kopie ich oryginałów.} Backup {Odinstalowanie spolszczenia „{project}” zostawiło pliki zmieniane przez jego oprogramowanie bez zmian, bo części kopii oryginałów brakuje albo są uszkodzone; zachowano kopie, które są w porządku.} Changed {Odinstalowanie spolszczenia „{project}” zostawiło pliki zmieniane przez jego oprogramowanie bez zmian, bo w miejscu jednego z nich jest teraz dowiązanie albo folder; zachowano kopie ich oryginałów.} OriginalUnknown {Pliki zmieniane podczas gry przez spolszczenie „{project}” mają postać sprzed jego instalacji, ale już wtedy były zmienione.} other {Zachowano kopie plików sprzed instalacji spolszczenia „{project}”, bo jego zastąpienie nie zostało dokończone.}}</value>
+    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy spolszczenie „{project}” było zainstalowane. Pliki zmieniane podczas gry zostały bez zmian, a kopie oryginałów zachowano.} Backup {Po odinstalowaniu spolszczenia „{project}” pliki zmieniane podczas gry zostały bez zmian, bo część kopii zniknęła albo jest uszkodzona.} Changed {Po odinstalowaniu spolszczenia „{project}” pliki zmieniane podczas gry zostały bez zmian, a kopie oryginałów zachowano.} OriginalUnknown {Pliki zmieniane podczas gry przez spolszczenie „{project}” były zmienione już przed jego instalacją.} other {Zachowano kopie plików sprzed instalacji spolszczenia „{project}”.}}</value>
   </data>
   <data name="Toast_StoreCheckAdvised" xml:space="preserve">
-    <value>{game} – {reason, select, GameUpdated {gra dostała aktualizację, gdy spolszczenie było zainstalowane, więc pliki zmieniane przez jego oprogramowanie zostały bez zmian, a kopie ich oryginałów zachowano} OriginalUnknown {pliki zmieniane przez oprogramowanie spolszczenia mają postać sprzed jego instalacji, ale już wtedy były zmienione} other {część plików została w wersji spolszczenia, bo kopie ich oryginałów zniknęły albo są uszkodzone}}. Oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.</value>
+    <value>{game} – {reason, select, GameUpdated {gra dostała aktualizację, gdy spolszczenie było zainstalowane. Pliki zmieniane podczas gry zostały bez zmian} OriginalUnknown {część plików była zmieniona już przed instalacją spolszczenia} other {części plików nie udało się przywrócić, bo ich kopie zniknęły albo są uszkodzone}}. Sprawdź spójność plików gry w {store}.</value>
   </data>
   <data name="NoticeStoreCheckAdvisedProjectTitle" xml:space="preserve">
     <value>Pliki gry {game} wymagają sprawdzenia po spolszczeniu „{project}”</value>
   </data>
   <data name="NoticeStoreCheckAdvised" xml:space="preserve">
-    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy spolszczenie było zainstalowane, więc pliki zmieniane przez jego oprogramowanie zostały bez zmian, a kopie ich oryginałów zachowano.} OriginalUnknown {Pliki zmieniane przez oprogramowanie spolszczenia mają postać sprzed jego instalacji, ale już wtedy były zmienione.} other {Część plików została w wersji spolszczenia, bo kopie ich oryginałów zniknęły albo są uszkodzone.}} Oryginalne pliki przywróci sprawdzenie spójności plików gry w jej sklepie.</value>
+    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy spolszczenie było zainstalowane. Pliki zmieniane podczas gry zostały bez zmian.} OriginalUnknown {Część plików była zmieniona już przed instalacją spolszczenia.} other {Części plików nie udało się przywrócić, bo ich kopie zniknęły albo są uszkodzone.}} Sprawdź spójność plików gry w jej sklepie.</value>
   </data>
   <data name="GamePage_RuntimeLine" xml:space="preserve">
-    <value>Podczas gry oprogramowanie spolszczenia zmienia też pliki w folderze gry; odinstalowanie cofnie i te zmiany.</value>
-  </data>
-  <data name="Creator_RuntimeLead" xml:space="preserve">
-    <value>Pliki, które oprogramowanie z paczki zapisuje w folderze gry podczas gry, np. lista, którą nadpisuje, kopia pliku gry, którą sobie zostawia, albo dziennik. Menadżer Spolszczeń skopiuje je przed instalacją, pominie przy sprawdzaniu plików i cofnie ich zmiany razem z resztą paczki.</value>
-  </data>
-  <data name="Creator_RuntimeWhy" xml:space="preserve">
-    <value>Paczka nie zawiera tego pliku – zapisuje go podczas gry oprogramowanie z paczki, a Menadżer cofnie te zmiany.</value>
+    <value>Spolszczenie zmienia też pliki podczas gry. Odinstalowanie cofnie i te zmiany.</value>
   </data>
   <data name="Creator_TestTogether" xml:space="preserve">
     <value>Razem z paczką spolszczenia…</value>
@@ -747,7 +711,7 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
     <value>Wybierz paczkę spolszczenia, która zainstaluje się przed tą</value>
   </data>
   <data name="Creator_PublishZip" xml:space="preserve">
-    <value>Na stronie plik trafia do wydania: jako spolszczenie albo jako składnik. Tam też ustawia się opis zmian, autorów i składniki.</value>
+    <value>Dodaj plik do wydania na stronie, jako spolszczenie albo składnik. Tam ustawia się też opis zmian i autorów.</value>
   </data>
   <data name="Creator_PackageFilesTitle" xml:space="preserve">
     <value>Pliki spolszczenia</value>
@@ -755,14 +719,11 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
   <data name="GamePage_AchievementsWithInstall" xml:space="preserve">
     <value>{translated} z {total} · razem ze spolszczeniem {team}, zamiast oficjalnych polskich tekstów</value>
   </data>
-  <data name="GamePage_AchievementsRestart" xml:space="preserve">
-    <value>Steam musi wystartować ponownie, żeby {delivery, select, Millennium {wczytać wtyczkę} other {otworzyć port trybu klasycznego}}. Potem polskie teksty pojawią się same.</value>
-  </data>
   <data name="GamePage_AchievementsHookBlocked" xml:space="preserve">
-    <value>Aktualizacja Steama zmieniła jego interfejs, więc Steam pokazuje teraz oryginalne teksty. Podmiana wróci z aktualizacją {delivery, select, Millennium {Millennium albo menadżera} other {menadżera}}.</value>
+    <value>Po aktualizacji Steam pokazuje oryginalne teksty. Polskie wrócą z aktualizacją {delivery, select, Millennium {Millennium albo menadżera} other {menadżera}}.</value>
   </data>
   <data name="GamePage_AchievementsPluginOff" xml:space="preserve">
-    <value>Polskie teksty osiągnięć trafiają do Steama przez wtyczkę menadżera, wyłączoną na liście wtyczek Millennium. Po jej włączeniu pojawią się przy następnym uruchomieniu Steama.</value>
+    <value>Wtyczka menadżera jest wyłączona na liście wtyczek Millennium. Po jej włączeniu polskie teksty pojawią się przy następnym uruchomieniu Steama.</value>
   </data>
   <data name="GamePage_AchievementsOtherLanguage" xml:space="preserve">
     <value>Steam pokazuje osiągnięcia w języku swojego interfejsu. Polskie teksty pojawią się po przełączeniu Steama na język polski (Steam › Ustawienia › Interfejs).</value>
@@ -774,7 +735,7 @@ Logo to zmieniona ikona „gamepad” z Font Awesome Free (© Fonticons, Inc.), 
     <value>{count, plural, one {Brak parametru {options}, bez którego spolszczenie nie działa} few {Brak parametrów {options}, bez których spolszczenie nie działa} many {Brak parametrów {options}, bez których spolszczenie nie działa} other {Brak parametrów {options}, bez których spolszczenie nie działa}}</value>
   </data>
   <data name="GamePage_LaunchOptionsRefused" xml:space="preserve">
-    <value>Parametry uruchamiania z tego spolszczenia mogą uruchamiać polecenia, więc menadżer ich nie ustawia</value>
+    <value>Menadżer nie ustawia parametrów uruchamiania tego spolszczenia, bo mogą uruchamiać polecenia</value>
   </data>
   <data name="GamePage_LaunchOptionsManualTitle" xml:space="preserve">
     <value>{count, plural, one {Spolszczenie wymaga parametru uruchamiania} other {Spolszczenie wymaga parametrów uruchamiania}}</value>

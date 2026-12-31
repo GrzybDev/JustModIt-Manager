@@ -314,7 +314,7 @@ public sealed partial class CreatorStepTests
 
         await UiHarness.WaitUntilAsync(() => step.LacksFonts);
         page.BlockedText.Should().Be("Najpierw trzeba poprawić problem w kroku 2.", "FFmpeg would leave the subtitles out without a word");
-        page.Review.Steps[1].Findings.Select(line => line.Text).Should().Equal("Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą");
+        page.Review.Steps[1].Findings.Select(line => line.Text).Should().Equal("Brakuje folderu z czcionkami");
         await ui.RenderBothAsync("k2-no-fonts");
         ui.Click(ui.Find<Button>("UseInter"));
         await UiHarness.WaitUntilAsync(() => step.AsksForLook && ItemsOf(page)[0].Runs.Count == 2);
@@ -335,7 +335,7 @@ public sealed partial class CreatorStepTests
             : "";
         ui.Click(Pill(ui, "Mała"));
         await UiHarness.WaitUntilAsync(() => step.FontProblems.Count == 2);
-        step.FontProblems.Should().Equal("W folderze z czcionkami nie ma „Ember Serif”, więc część napisów by się nie pokazała.", "Czcionka „Ember” nie ma znaków: ą ż.");
+        step.FontProblems.Should().Equal("W folderze z czcionkami nie ma „Ember Serif”.", "Czcionka „Ember” nie ma znaków: ą ż.");
         ui.Unnamed().Should().BeEmpty();
         await UiHarness.WaitUntilAsync(() => page.BlockedText == "Najpierw trzeba poprawić problem w kroku 2.", () => page.BlockedText);
         page.CanBuild.Should().BeFalse("FFmpeg would leave the subtitles out without a word");

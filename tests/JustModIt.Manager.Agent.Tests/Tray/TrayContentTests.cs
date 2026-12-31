@@ -93,13 +93,13 @@ public sealed class TrayContentTests
 
     [Theory]
     [InlineData(NoticeKind.Installed, "Installed for Example Game", "The project is ready. Have fun!")]
-    [InlineData(NoticeKind.Repaired, "Installed again for Example Game", "The store changed the game's files, so the project was installed again.")]
+    [InlineData(NoticeKind.Repaired, "Installed again for Example Game", "The store changed the game's files. The project was installed again.")]
     [InlineData(NoticeKind.PreviousReleaseLost, "The update for Example Game failed",
-        "The previous release could not be put back, so the game has its original files. The project can be installed again.")]
+        "The previous release could not be put back either. The game has its original files, and the project can be installed again.")]
     [InlineData(NoticeKind.RepairNeeded, "Repair needed for Example Game",
-        "The store changed the game's files, so the project needs to be installed again.")]
+        "The store changed the game's files. Install the project again.")]
     [InlineData(NoticeKind.ChoiceNeeded, "Several projects for Example Game",
-        "Different teams made them, so one of them needs to be chosen.")]
+        "Different teams made them. Choose one to install.")]
     public void Notices_are_told_in_the_apps_words(NoticeKind kind, string title, string message) =>
         NoticeTexts.For(new AutomationNotice(kind) { Game = Game, GameName = "Example Game" }).Should().Be((title, message));
 
@@ -110,18 +110,18 @@ public sealed class TrayContentTests
             Game = Game,
             GameName = "Example Game",
             Unconfirmed = UnconfirmedVersion.OtherBuild,
-        }).Message.Should().Be("The store changed the game's files, so the project was installed again.\n"
+        }).Message.Should().Be("The store changed the game's files. The project was installed again.\n"
             + "The package was made for another build of the game.");
 
     [Theory]
     [InlineData(NoticeKind.UpdateAvailable, null, "Update for Example Project (Example Game)", "A new release is ready to install.")]
     [InlineData(NoticeKind.Repaired, null, "Installed Example Project again (Example Game)",
-        "The store changed the game's files, so the project was installed again.")]
+        "The store changed the game's files. The project was installed again.")]
     [InlineData(NoticeKind.Failed, JobKind.Update, "Could not update Example Project (Example Game)", "Open the app to see what went wrong.")]
     [InlineData(NoticeKind.PreviousReleaseLost, JobKind.Update, "The update of Example Project (Example Game) failed",
-        "The previous release could not be put back, so the files it had changed are original again. The project can be installed again.")]
+        "The previous release could not be put back either. The files it had changed are original again, and the project can be installed again.")]
     [InlineData(NoticeKind.Forgotten, null, "Example Project (Example Game) is no longer installed",
-        "The game's folder is gone, so the project installed in it was removed from the list.")]
+        "The game's folder is gone. The project was removed from the list.")]
     public void A_notice_about_one_of_several_installs_on_a_game_names_its_project(NoticeKind kind, JobKind? job, string title,
         string message) =>
         NoticeTexts.For(new AutomationNotice(kind) { Game = Game, GameName = "Example Game", ProjectName = "Example Project", Job = job })
@@ -129,14 +129,12 @@ public sealed class TrayContentTests
 
     [Theory]
     [InlineData(KeptReason.GameUpdatedSinceInstall, null, "The files of Example Game need a check",
-        "The game was updated while the project was installed, so files its software changed stay as they are; copies of their originals are "
-        + "kept. Checking the game's files in its store brings the game's own back.")]
+        "The game was updated while the project was installed. The files changed while the game runs stay as they are. "
+        + "Check the game's files in its store.")]
     [InlineData(KeptReason.OriginalUnknown, null, "The files of Example Game need a check",
-        "Files the project's software changed are as they were before it was installed, but had been changed already then. Checking the "
-        + "game's files in its store brings the game's own back.")]
+        "Some files had been changed already before the project was installed. Check the game's files in its store.")]
     [InlineData(KeptReason.BackupDamaged, "Example Project", "The files of Example Game need a check after Example Project",
-        "Some files stay as the project left them, since copies of their originals are missing or damaged. Checking the game's files in its "
-        + "store brings the game's own back.")]
+        "Some files could not be put back, since their backups are missing or damaged. Check the game's files in its store.")]
     public void A_store_check_is_advised_by_the_most_pressing_reason(KeptReason reason, string? project, string title, string message) =>
         NoticeTexts.For(new AutomationNotice(NoticeKind.StoreCheckAdvised) { Game = Game, GameName = "Example Game", ProjectName = project, Kept = reason })
             .Should().Be((title, message));
@@ -194,9 +192,9 @@ public sealed class TrayContentTests
         var notice = new AutomationNotice(NoticeKind.Forgotten) { Game = Game, GameName = "Example Game" };
 
         NoticeTexts.For(notice).Should().Be(("Example Game is no longer installed",
-            "The game's folder is gone, so the project installed in it was removed from the list."));
+            "The game's folder is gone. The project was removed from the list."));
         NoticeTexts.For(notice with { KeptBackups = true }).Message.Should().EndWith(
-            "The backed-up original files are kept and can be removed in the settings.");
+            "the copies of the original files can be removed in the settings.");
     }
 
     [Theory]
@@ -219,7 +217,7 @@ public sealed class TrayContentTests
             Failure = new JobFailure(JobFailureReason.ReleaseUnavailable),
         };
 
-        NoticeTexts.For(notice).Message.Should().Be("The release is no longer available for download, so nothing was changed.");
+        NoticeTexts.For(notice).Message.Should().Be("This release can no longer be downloaded. Nothing was changed.");
     }
 
     [Fact]

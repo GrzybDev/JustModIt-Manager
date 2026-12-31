@@ -187,7 +187,7 @@ public sealed partial class AchievementTextsRow(UiServices services, GameKey key
             AchievementTextsState.WaitingForSteamRestart or AchievementTextsState.RestartBlocked => new AchievementTextsNotice(Tone.Info,
                 Icons.RotateCcw, Strings.GamePage_AchievementsRestartTitle, blocked
                     ? Strings.GamePage_AchievementsRestartBlocked
-                    : Text.Format(Strings.GamePage_AchievementsRestart, ("delivery", steam.Delivery.ToString())))
+                    : Strings.GamePage_AchievementsRestart)
             {
                 OffersRestart = !inGameMode,
                 CanRestart = textsState == AchievementTextsState.WaitingForSteamRestart,

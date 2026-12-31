@@ -75,7 +75,7 @@ public sealed class AchievementTextsTests
         var row = Page(ui).Achievements;
 
         row.Notice!.Title.Should().Be("Widoczne po ponownym uruchomieniu Steama");
-        row.Notice.Text.Should().Be("Steam musi wystartować ponownie, żeby otworzyć port trybu klasycznego. Potem polskie teksty pojawią się same.");
+        row.Notice.Text.Should().Be("Steama nie trzeba uruchamiać ponownie od razu.");
         row.Detail.Should().Be("13 z 13 · przez tryb klasyczny");
         await ui.RenderBothAsync("achievements-restart", () => ui.Find<Border>("AchievementsRow").BringIntoView());
         ui.Click(ui.Find<Button>("RestartSteam"));
@@ -99,7 +99,7 @@ public sealed class AchievementTextsTests
         using var ui = Open(WithTexts(installed, AchievementTextsState.On, isOn: true, translated: 11), Millennium);
         var row = Page(ui).Achievements;
         (row.Detail, row.DetailTone).Should().Be(
-            ("11 z 13 · 2 osiągnięcia zostają z oryginalnymi tekstami, dopóki grupa ich nie przetłumaczy", Tone.Warning));
+            ("11 z 13 · 2 bez tłumaczenia", Tone.Warning));
         await RenderAsync(ui, "achievements-missing");
 
         Show(ui, WithTexts(installed, AchievementTextsState.SteamInOtherLanguage, isOn: true), Millennium, version: 2);
@@ -130,8 +130,8 @@ public sealed class AchievementTextsTests
 
         Show(ui, WithTexts(installed, AchievementTextsState.NoDelivery, isOn: true), Millennium with { Reachable = false, PluginDisabled = true },
             version: 7);
-        (row.Notice!.Title, row.Notice.Text).Should().Be(("Wtyczka jest wyłączona w Millennium", "Polskie teksty osiągnięć trafiają do Steama "
-            + "przez wtyczkę menadżera, wyłączoną na liście wtyczek Millennium. Po jej włączeniu pojawią się przy następnym uruchomieniu Steama."));
+        (row.Notice!.Title, row.Notice.Text).Should().Be(("Wtyczka jest wyłączona w Millennium", "Wtyczka menadżera jest wyłączona "
+            + "na liście wtyczek Millennium. Po jej włączeniu polskie teksty pojawią się przy następnym uruchomieniu Steama."));
         await RenderAsync(ui, "achievements-plugin-off");
         ui.Click(ui.Find<Button>("AchievementsSettings"));
         ui.Shell.Navigator.Current.Should().BeOfType<SettingsPageViewModel>();

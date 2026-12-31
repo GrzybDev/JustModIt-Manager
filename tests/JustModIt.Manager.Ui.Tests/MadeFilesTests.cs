@@ -49,7 +49,7 @@ public sealed class MadeFilesTests
         using var ui = await OpenAsync(Seen(Game), inGameMode);
         var page = Page(ui);
 
-        page.Step!.Text.Should().StartWith("Instalacja przygotuje na tym komputerze 4 pliki z zainstalowanej gry, co potrwa ok.\u00A04\u00A0min.");
+        page.Step!.Text.Should().StartWith("Przygotowanie 4 plików potrwa ok.\u00A04\u00A0min.");
         ui.Click(Shown<Button>(ui, "FeatureToggle"));
         AutomationProperties.GetHelpText(Pill(ui)).Should().Be("Przygotowywane na tym komputerze, ok.\u00A04\u00A0min");
         Pill(ui).Focus(NavigationMethod.Tab);
@@ -108,7 +108,7 @@ public sealed class MadeFilesTests
         using var ui = await OpenAsync(Seen(game));
         var page = Page(ui);
 
-        page.Step!.Text.Should().Be("Najpierw na tym komputerze powstaną najwyżej 4 pliki (do ok.\u00A04\u00A0min) i w tym czasie można grać. Potem nowa wersja zastąpi obecną, a gra musi być wtedy wyłączona.");
+        page.Step!.Text.Should().Be("Przygotowanie najwyżej 4 plików potrwa do ok.\u00A04\u00A0min i można wtedy grać. Sama aktualizacja ruszy po zamknięciu gry.");
         await RenderAsync(ui, "before-update");
         ui.Push(Seen(WithStatus(game, new GameStatusView(MyGameState.NeedsRepair) { Repair = RepairReason.OriginalsRestored })) with { Version = 3 });
         page.Step.Note.Should().Be("Na tym komputerze powstaną najwyżej 4 pliki (do ok.\u00A04\u00A0min).", "the install may hold them already");
@@ -173,7 +173,7 @@ public sealed class MadeFilesTests
         ui.Shell.Navigator.Navigate(new LibraryRoute());
         UiHarness.Settle();
         var told = ((LibraryPageViewModel)ui.Shell.Navigator.Current!).TodoRows.Single().Line.Detail;
-        told.Should().StartWith("System nie pozwolił uruchomić programu, który przygotowuje plik Movies/intro.mp4.");
+        told.Should().StartWith("System zablokował program, który przygotowuje plik Movies/intro.mp4.");
         ui.Shell.Toasts.Items.Select(toast => toast.Message).Should().Contain($"Ember Isles – {told}");
         await RenderAsync(ui, "failed-to-do");
     }

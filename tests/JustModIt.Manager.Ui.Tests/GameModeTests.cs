@@ -166,7 +166,7 @@ public sealed class GameModeTests
             Games = [WithTexts(ember, AchievementTextsState.RestartBlocked), orchard],
             SteamUi = classic with { RunningGame = harbor.Key, RunningGameName = harbor.Name },
         });
-        game.Achievements.Notice!.Text.Should().StartWith(inGameMode ? "Steam musi wystartować ponownie" : "Gra ze Steama jest uruchomiona",
+        game.Achievements.Notice!.Text.Should().StartWith(inGameMode ? "Steama nie trzeba uruchamiać" : "Najpierw zamknij grę",
             "without the button, the row does not say when it works");
         ui.Shell.Navigator.Navigate(new GameRoute(orchard.Key));
         ((GamePageViewModel)ui.Shell.Navigator.Current!).CanLaunch.Should().Be(shown, "Game Mode shows no window of a program Steam did not start");
@@ -180,9 +180,9 @@ public sealed class GameModeTests
             ? "tłumaczeniami gier. W trybie gry Kreator spolszczeń jest ukryty; działa w trybie pulpitu."
             : "tłumaczeniami gier.");
         settings.NotificationsDescription.Should().EndWith(inGameMode
-            ? "albo znalezione. W trybie gry aplikacja nie wysyła powiadomień systemowych; to, co wymaga uwagi, czeka w „Do zrobienia” "
+            ? "i znalezionych spolszczeniach. W trybie gry aplikacja nie wysyła powiadomień systemowych; to, co wymaga uwagi, czeka w „Do zrobienia” "
                 + "w „Moich grach”."
-            : "albo znalezione.");
+            : "i znalezionych spolszczeniach.");
         await RenderAsync(ui, name + "-settings-notifications", "NotificationsRow");
         await RenderAsync(ui, name + "-settings-backups", "BackupsInGameFolder");
         await RenderAsync(ui, name + "-settings-data", "DataSizes");

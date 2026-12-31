@@ -214,7 +214,7 @@
     <value>Kilka projektów dla gry {game}</value>
   </data>
   <data name="NoticeChoiceNeeded" xml:space="preserve">
-    <value>Przygotowały je różne zespoły, więc do zainstalowania trzeba wybrać jeden z nich.</value>
+    <value>Przygotowały je różne zespoły. Wybierz jeden z nich.</value>
   </data>
   <data name="NoticeAvailableSummaryTitle" xml:space="preserve">
     <value>Nowości dla gier na tym komputerze</value>
@@ -241,7 +241,7 @@
     <value>Potrzebna naprawa dla gry {game}</value>
   </data>
   <data name="NoticeRepairNeeded" xml:space="preserve">
-    <value>Sklep zmienił pliki gry, więc projekt trzeba zainstalować ponownie.</value>
+    <value>Sklep zmienił pliki gry. Zainstaluj projekt ponownie.</value>
   </data>
   <data name="NoticeInstalledTitle" xml:space="preserve">
     <value>Zainstalowano dla gry {game}</value>
@@ -262,7 +262,7 @@
     <value>Ponownie zainstalowano dla gry {game}</value>
   </data>
   <data name="NoticeRepaired" xml:space="preserve">
-    <value>Sklep zmienił pliki gry, więc projekt został zainstalowany ponownie.</value>
+    <value>Sklep zmienił pliki gry. Projekt został zainstalowany ponownie.</value>
   </data>
   <data name="NoticeFailedTitle" xml:space="preserve">
     <value>{job, select, Install {Nie udało się zainstalować dla gry {game}} Update {Nie udało się zaktualizować dla gry {game}} Repair {Nie udało się naprawić dla gry {game}} Uninstall {Nie udało się odinstalować z gry {game}} other {Coś poszło nie tak z grą {game}}}</value>
@@ -271,22 +271,22 @@
     <value>Otwórz aplikację, aby zobaczyć, co poszło nie tak.</value>
   </data>
   <data name="NoticeReleaseUnavailable" xml:space="preserve">
-    <value>Wydanie nie jest już dostępne do pobrania, więc nic nie zostało zmienione.</value>
+    <value>Tej wersji nie można już pobrać. Nic nie zostało zmienione.</value>
   </data>
   <data name="NoticePreviousReleaseLostTitle" xml:space="preserve">
     <value>Aktualizacja dla gry {game} nie powiodła się</value>
   </data>
   <data name="NoticePreviousReleaseLost" xml:space="preserve">
-    <value>Poprzedniego wydania nie udało się przywrócić, więc gra ma teraz oryginalne pliki. Projekt można zainstalować ponownie.</value>
+    <value>Nie udało się też przywrócić poprzedniej wersji. Gra ma oryginalne pliki, a projekt można zainstalować ponownie.</value>
   </data>
   <data name="NoticeForgottenTitle" xml:space="preserve">
     <value>Gra {game} nie jest już zainstalowana</value>
   </data>
   <data name="NoticeForgotten" xml:space="preserve">
-    <value>Folderu gry już nie ma, więc zainstalowany w nim projekt usunięto z listy.</value>
+    <value>Folderu gry już nie ma. Projekt usunięto z listy.</value>
   </data>
   <data name="NoticeForgottenKeepingBackups" xml:space="preserve">
-    <value>Folderu gry już nie ma, więc zainstalowany w nim projekt usunięto z listy. Kopie oryginalnych plików zostały zachowane i można je usunąć w ustawieniach.</value>
+    <value>Folderu gry już nie ma. Projekt usunięto z listy, a kopie oryginalnych plików można usunąć w ustawieniach.</value>
   </data>
   <data name="NoticeStoreCheckAdvisedTitle" xml:space="preserve">
     <value>Pliki gry {game} wymagają sprawdzenia</value>
@@ -295,7 +295,7 @@
     <value>Pliki gry {game} wymagają sprawdzenia po projekcie „{project}”</value>
   </data>
   <data name="NoticeStoreCheckAdvised" xml:space="preserve">
-    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy projekt był zainstalowany, więc pliki zmieniane przez jego oprogramowanie zostały bez zmian, a kopie ich oryginałów zachowano.} OriginalUnknown {Pliki zmieniane przez oprogramowanie projektu mają postać sprzed jego instalacji, ale już wtedy były zmienione.} other {Część plików została w wersji projektu, bo kopie ich oryginałów zniknęły albo są uszkodzone.}} Oryginalne pliki przywróci sprawdzenie spójności plików gry w jej sklepie.</value>
+    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy projekt był zainstalowany. Pliki zmieniane podczas gry zostały bez zmian.} OriginalUnknown {Część plików była zmieniona już przed instalacją projektu.} other {Części plików nie udało się przywrócić, bo ich kopie zniknęły albo są uszkodzone.}} Sprawdź spójność plików gry w jej sklepie.</value>
   </data>
   <data name="NoticeUpdateAvailableProjectTitle" xml:space="preserve">
     <value>Aktualizacja projektu „{project}” ({game})</value>
@@ -316,7 +316,7 @@
     <value>Aktualizacja projektu „{project}” ({game}) nie powiodła się</value>
   </data>
   <data name="NoticePreviousReleaseLostProject" xml:space="preserve">
-    <value>Poprzedniego wydania nie udało się przywrócić, więc zmienione przez nie pliki są znów oryginalne. Projekt można zainstalować ponownie.</value>
+    <value>Nie udało się też przywrócić poprzedniej wersji. Zmienione przez nią pliki są znów oryginalne, a projekt można zainstalować ponownie.</value>
   </data>
   <data name="NoticeForgottenProjectTitle" xml:space="preserve">
     <value>Projekt „{project}” ({game}) nie jest już zainstalowany</value>
@@ -376,7 +376,7 @@
     <value>Sterowanie w trybie gry</value>
   </data>
   <data name="Shell_ControlsText" xml:space="preserve">
-    <value>Okno obsługuje się klawiaturą i myszą i słucha poniższych klawiszy. Przyciski kontrolera przypisuje się do nich w Steamie: przycisk STEAM › „Ustawienia kontrolera”.</value>
+    <value>Okno obsługuje się klawiaturą i myszą. Przyciski kontrolera przypisuje się do klawiszy w Steamie: przycisk STEAM › „Ustawienia kontrolera”.</value>
   </data>
   <data name="Shell_ControlsKey" xml:space="preserve">
     <value>Klawisz</value>
@@ -550,7 +550,7 @@
     <value>Uruchamianie…</value>
   </data>
   <data name="Shell_ConnectingMessage" xml:space="preserve">
-    <value>Okno czeka na część aplikacji, która działa w tle i dba o gry.</value>
+    <value>Okno czeka na aplikację działającą w tle.</value>
   </data>
   <data name="Shell_UpdatingTitle" xml:space="preserve">
     <value>Kończenie aktualizacji</value>
@@ -577,7 +577,7 @@
     <value>Różne wersje aplikacji</value>
   </data>
   <data name="Shell_VersionMismatch" xml:space="preserve">
-    <value>To okno ma wersję {window}, a część aplikacji działająca w tle – wersję {agent}. Te wersje nie współpracują ze sobą.</value>
+    <value>Okno ma wersję {window}, a aplikacja działająca w tle – {agent}. Te wersje nie współpracują ze sobą.</value>
   </data>
   <data name="Shell_VersionMismatchCopy" xml:space="preserve">
     <value>{age, select, older {To okno uruchomiono ze starszej kopii aplikacji: {file}.} other {To okno uruchomiono z nowszej kopii aplikacji: {file}.}}</value>
@@ -643,7 +643,7 @@
     <value>Zamknąć po zakończeniu pracy?</value>
   </data>
   <data name="Shell_ExitAfterJobsMessage" xml:space="preserve">
-    <value>Trwa jeszcze praca nad grą. Przerwanie jej w połowie zostawiłoby grę zmienioną tylko częściowo, więc aplikacja zamknie się zaraz po zakończeniu trwających zadań i nie zacznie już nowych.</value>
+    <value>Trwa jeszcze praca nad grą. Aplikacja zamknie się po jej zakończeniu.</value>
   </data>
   <data name="Shell_ExitAfterJobs" xml:space="preserve">
     <value>Zamknij po zakończeniu</value>
@@ -685,7 +685,7 @@
     <value>Naprawiono</value>
   </data>
   <data name="Toast_Repaired" xml:space="preserve">
-    <value>{game} – sklep zmienił pliki gry, więc projekt został zainstalowany ponownie.</value>
+    <value>{game} – projekt został zainstalowany ponownie po zmianie plików gry.</value>
   </data>
   <data name="Toast_AvailableTitle" xml:space="preserve">
     <value>Gotowe do instalacji</value>
@@ -703,7 +703,7 @@
     <value>Kilka projektów do wyboru</value>
   </data>
   <data name="Toast_ChoiceNeeded" xml:space="preserve">
-    <value>{game} – przygotowały je różne grupy, więc do instalacji trzeba wybrać jeden.</value>
+    <value>{game} – są projekty kilku grup. Wybierz jeden z nich.</value>
   </data>
   <data name="Toast_UpdateAvailableTitle" xml:space="preserve">
     <value>Dostępna aktualizacja</value>
@@ -718,22 +718,22 @@
     <value>Wymaga naprawy</value>
   </data>
   <data name="Toast_RepairNeeded" xml:space="preserve">
-    <value>{game} – sklep zmienił pliki gry, więc projekt trzeba zainstalować ponownie.</value>
+    <value>{game} – sklep zmienił pliki gry. Zainstaluj projekt ponownie.</value>
   </data>
   <data name="Toast_ForgottenTitle" xml:space="preserve">
     <value>Usunięto z listy</value>
   </data>
   <data name="Toast_Forgotten" xml:space="preserve">
-    <value>{game} – folderu gry już nie ma, więc instalacja zniknęła z listy.</value>
+    <value>{game} – folderu gry już nie ma. Instalację usunięto z listy.</value>
   </data>
   <data name="Toast_ForgottenKeepingBackups" xml:space="preserve">
-    <value>{game} – folderu gry już nie ma; kopie zapasowe zostały i można je usunąć w ustawieniach.</value>
+    <value>{game} – folderu gry już nie ma. Kopie zapasowe można usunąć w ustawieniach.</value>
   </data>
   <data name="Toast_StoreCheckAdvisedTitle" xml:space="preserve">
     <value>Pliki zostały bez zmian</value>
   </data>
   <data name="Toast_StoreCheckAdvised" xml:space="preserve">
-    <value>{game} – {reason, select, GameUpdated {gra dostała aktualizację, gdy projekt był zainstalowany, więc pliki zmieniane przez jego oprogramowanie zostały bez zmian, a kopie ich oryginałów zachowano} OriginalUnknown {pliki zmieniane przez oprogramowanie projektu mają postać sprzed jego instalacji, ale już wtedy były zmienione} other {część plików została w wersji projektu, bo kopie ich oryginałów zniknęły albo są uszkodzone}}. Oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.</value>
+    <value>{game} – {reason, select, GameUpdated {gra dostała aktualizację, gdy projekt był zainstalowany. Pliki zmieniane podczas gry zostały bez zmian} OriginalUnknown {część plików była zmieniona już przed instalacją projektu} other {części plików nie udało się przywrócić, bo ich kopie zniknęły albo są uszkodzone}}. Sprawdź spójność plików gry w {store}.</value>
   </data>
   <data name="Toast_PreviousReleaseLostTitle" xml:space="preserve">
     <value>Aktualizacja się nie powiodła</value>
@@ -784,7 +784,7 @@
     <value>{product}</value>
   </data>
   <data name="Onboarding_WelcomeLead" xml:space="preserve">
-    <value>{product} wykrywa gry zainstalowane przez sklepy i dopasowuje do nich projekty ze strony. Instaluje je jednym kliknięciem i dba o ich aktualizacje. Każdą zmianę da się cofnąć – oryginalne pliki gier są zawsze zachowywane.</value>
+    <value>{product} wykrywa gry na tym komputerze i dopasowuje do nich projekty ze strony. Instaluje je jednym kliknięciem, dba o aktualizacje, a każdą zmianę można cofnąć.</value>
   </data>
   <data name="Onboarding_WelcomeNote" xml:space="preserve">
     <value>Jeszcze kilka ustawień – zajmie to mniej niż minutę.</value>
@@ -793,7 +793,7 @@
     <value>Jak to działa</value>
   </data>
   <data name="Onboarding_AutomationLead" xml:space="preserve">
-    <value>Tu można zdecydować, ile {product} robi samodzielnie. Każde z tych ustawień można później zmienić w Ustawieniach.</value>
+    <value>Wybierz, co {product} robi samodzielnie.</value>
   </data>
   <data name="Onboarding_DetectTitle" xml:space="preserve">
     <value>Wykrywanie gier</value>
@@ -847,7 +847,7 @@
     <value>Działanie w tle</value>
   </data>
   <data name="Onboarding_BackgroundLead" xml:space="preserve">
-    <value>{return, select, Tray {{product} pracuje w tle, z ikoną w zasobniku systemowym, i dba o projekty także przy zamkniętym oknie.} AppMenu {{product} pracuje w tle i dba o projekty także przy zamkniętym oknie, które otwiera się ponownie z listy aplikacji systemu.} other {{product} pracuje w tle i dba o projekty także przy zamkniętym oknie, które otwiera się ponownie ze skrótu w bibliotece Steama.}}</value>
+    <value>{product} dba o projekty także po zamknięciu okna. {return, select, Tray {Okno otwiera się ponownie z ikony w zasobniku systemowym.} AppMenu {Okno otwiera się ponownie z listy aplikacji systemu.} other {Okno otwiera się ponownie ze skrótu w bibliotece Steama.}}</value>
   </data>
   <data name="Onboarding_StartWithSystem" xml:space="preserve">
     <value>Uruchamiaj razem z systemem</value>
@@ -865,13 +865,13 @@
     <value>Przy zamykaniu okna pojawi się pytanie, co zrobić.</value>
   </data>
   <data name="Onboarding_ExitHint" xml:space="preserve">
-    <value>{return, select, Tray {Aplikację można całkiem zamknąć z menu jej ikony w zasobniku: prawy przycisk myszy → {exit}.} AppMenu {Ten pulpit nie ma zasobnika systemowego, więc aplikację można całkiem zamknąć z menu jej ikony na liście aplikacji systemu: prawy przycisk myszy → {exit}.} other {W trybie gry aplikację całkiem zamyka wybór „{exitTile}” przy zamykaniu okna.}}</value>
+    <value>{return, select, Tray {Aplikację można całkiem zamknąć z menu jej ikony w zasobniku: prawy przycisk myszy → {exit}.} AppMenu {Aplikację można całkiem zamknąć z menu jej ikony na liście aplikacji: prawy przycisk myszy → {exit}.} other {W trybie gry aplikację całkiem zamyka wybór „{exitTile}” przy zamykaniu okna.}}</value>
   </data>
   <data name="Onboarding_SteamTitle" xml:space="preserve">
     <value>Tryb gry w Steamie</value>
   </data>
   <data name="Onboarding_SteamLead" xml:space="preserve">
-    <value>W trybie gry, na przykład na Steam Decku, Steam pokazuje tylko okna programów uruchomionych z jego biblioteki. Skrót w bibliotece Steama pozwoli otwierać tam okno aplikacji {product}.</value>
+    <value>Skrót w bibliotece Steama otwiera okno aplikacji {product} w trybie gry, na przykład na Steam Decku.</value>
   </data>
   <data name="Onboarding_SteamBackgroundTitle" xml:space="preserve">
     <value>Praca w tle</value>
@@ -883,7 +883,7 @@
     <value>Okno ze Steama</value>
   </data>
   <data name="Onboarding_SteamWindow" xml:space="preserve">
-    <value>W trybie gry okno otwiera się ze skrótu, jak gra z biblioteki.</value>
+    <value>W trybie gry Steam pokazuje tylko programy uruchomione ze swojej biblioteki.</value>
   </data>
   <data name="Onboarding_SteamControls" xml:space="preserve">
     <value>Okno obsługuje się klawiaturą i myszą; przyciski kontrolera przypisuje się do klawiszy w Steamie.</value>
@@ -955,7 +955,7 @@
     <value>Na razie brak projektów pasujących do wykrytych gier.</value>
   </data>
   <data name="Onboarding_SiteUnavailable" xml:space="preserve">
-    <value>Nie udało się połączyć ze stroną; pasujące projekty pojawią się w „Moich grach” później.</value>
+    <value>Nie udało się połączyć ze stroną. Pasujące projekty pojawią się później w „Moich grach”.</value>
   </data>
   <data name="Onboarding_ChosenSettings" xml:space="preserve">
     <value>Wybrane ustawienia</value>
@@ -1078,19 +1078,19 @@
     <value>Nie znaleziono jeszcze gier z projektami</value>
   </data>
   <data name="Library_EmptyMessage" xml:space="preserve">
-    <value>Gra pojawi się tutaj, gdy zostanie wykryta na tym komputerze, a w serwisie będzie do niej projekt.</value>
+    <value>Tu pojawią się gry z tego komputera, do których jest projekt.</value>
   </data>
   <data name="Library_FoundOfflineTitle" xml:space="preserve">
     <value>Gry są już wykryte</value>
   </data>
   <data name="Library_FoundOfflineMessage" xml:space="preserve">
-    <value>To, które z nich mają projekty, okaże się po powrocie połączenia.</value>
+    <value>Pasujące projekty pojawią się, gdy wróci połączenie.</value>
   </data>
   <data name="Library_AllHiddenTitle" xml:space="preserve">
     <value>Wszystkie gry są ukryte</value>
   </data>
   <data name="Library_AllHiddenMessage" xml:space="preserve">
-    <value>Ukryte gry nie pojawiają się na liście. Widać je pod pigułką „Ukryte”.</value>
+    <value>Ukryte gry widać po wybraniu „Ukryte”.</value>
   </data>
   <data name="Library_NoResultsTitle" xml:space="preserve">
     <value>Brak wyników</value>
@@ -1165,7 +1165,7 @@
     <value>{kind, select, Install {Nieudana instalacja} Update {Nieudana aktualizacja} Repair {Nieudana naprawa} Uninstall {Nieudane odinstalowanie} FollowMove {Nieudane przeniesienie} MoveBackups {Nieudane przeniesienie kopii} other {Nieudane zadanie}}</value>
   </data>
   <data name="Library_PreviousLost" xml:space="preserve">
-    <value>Poprzedniej wersji nie udało się przywrócić, więc zmienione przez nią pliki są znów oryginalne.</value>
+    <value>Nie udało się przywrócić poprzedniej wersji. Zmienione przez nią pliki są znów oryginalne.</value>
   </data>
   <data name="Library_Retry" xml:space="preserve">
     <value>Spróbuj ponownie</value>
@@ -1324,13 +1324,13 @@
     <value>Odinstalować projekt?</value>
   </data>
   <data name="GamePage_UninstallMessage" xml:space="preserve">
-    <value>Oryginalne pliki gry {game} zostaną przywrócone, a projekt nie będzie już instalowany automatycznie. Można go zainstalować ponownie w każdej chwili.</value>
+    <value>Gra {game} odzyska oryginalne pliki, a projekt nie będzie już instalowany automatycznie.</value>
   </data>
   <data name="GamePage_FailureCancelled" xml:space="preserve">
     <value>Zadanie zostało anulowane.</value>
   </data>
   <data name="GamePage_FailureReason" xml:space="preserve">
-    <value>{reason, select, AlreadyRunning {Dla tej gry trwa już inne zadanie.} GameNotDetected {{store} nie zgłasza już tej gry.} GameNotReady {Gra nie była gotowa: {state}.} GameRunning {Gra była uruchomiona ({processes}).} GameFolderMissing {Brakuje folderu gry.} GameBusy {Inna instalacja zmieniała w tym czasie pliki gry.} FilesLocked {Pliki gry są używane przez: {processes}.} PermissionRequired {Brak uprawnień do zmiany plików gry ({file}).} NotEnoughSpace {Za mało miejsca na dysku{volume, select, none {} home { z folderem domowym} other { {drive}}}{known, select, true { (potrzeba {required}, wolne {available})} other {}}.} OtherGame {Paczka jest przeznaczona dla innej gry.} OtherVersionUnconfirmed {Paczka powstała dla innej wersji gry i czeka na potwierdzenie.} UnsupportedGameVersion {Pliki gry są w innej wersji niż ta, dla której przygotowano paczkę.} GameCaseTwins {W folderze gry są pliki lub foldery o nazwach różniących się tylko wielkością liter ({file}), więc nie wiadomo, który z nich odczytuje gra.} NewReleaseIncompatible {Nowa wersja pasuje do innej wersji gry, więc zainstalowana została bez zmian.} AlreadyApplied {Pliki gry mają już zawartość paczki.} ConflictingInstall {Inny zainstalowany projekt zmienia te same pliki.} KeptFilesPending {Pliki zachowane po wcześniejszym odinstalowaniu wciąż mają zawartość zostawioną przez jego oprogramowanie, więc najpierw trzeba sprawdzić spójność plików gry w {store}.} KeptFilesBlockReplacement {Odinstalowanie zainstalowanej wersji zostawiłoby pliki zmienione przez jej oprogramowanie tak, jak są, a nowe paczki zapisują te same pliki, więc najpierw trzeba ją odinstalować, potem sprawdzić spójność plików gry w {store} i zainstalować ponownie.} OtherProjectInstalled {Do tej gry zainstalowany jest już inny projekt.} ManagedByOtherApp {Plikami gry zarządza inna aplikacja ({app}).} RecoveryPending {Wcześniejsza operacja na tej grze czeka na dokończenie.} InstallNotFound {Ta instalacja już nie istnieje.} UnreadableInstall {Nie udało się odczytać zapisu instalacji; mogła go utworzyć nowsza wersja aplikacji.} BackupFolderUnavailable {Folder z oryginalnymi plikami jest niedostępny ({location}).} OriginalsMissing {Brakuje kopii {files, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}, więc {storeId, select, gog {najpierw trzeba zainstalować grę ponownie w {store}} other {najpierw trzeba sprawdzić spójność plików gry w {store}}}.} ProjectNotFound {Projektu nie ma już w serwisie.} ProjectNotCompleted {Projekt nie jest jeszcze ukończony.} ReleaseUnavailable {Tej wersji nie można już pobrać.} NoPackage {Ta wersja nie ma paczki dla tej gry.} Offline {Brak połączenia z internetem.} ServerError {Serwer nie odpowiedział poprawnie.} DownloadCorrupt {Pobrany plik był uszkodzony.} InvalidPackage {Paczka jest uszkodzona.} AppUpdateRequired {Paczka wymaga nowszej wersji aplikacji.} InstallFailed {Coś poszło nie tak, więc wszystkie zmiany zostały cofnięte.} RollbackIncomplete {Nie wszystkie zmiany udało się już cofnąć; aplikacja spróbuje ponownie przy następnym uruchomieniu.} AccessDenied {Nie udało się uzyskać dostępu do pliku.} DiskError {Zapis na dysku się nie powiódł.} other {Wystąpił nieoczekiwany błąd.}}</value>
+    <value>{reason, select, AlreadyRunning {Dla tej gry trwa już inne zadanie.} GameNotDetected {{store} nie zgłasza już tej gry.} GameNotReady {Gra nie była gotowa: {state}.} GameRunning {Gra była uruchomiona ({processes}).} GameFolderMissing {Brakuje folderu gry.} GameBusy {Inna instalacja zmieniała w tym czasie pliki gry.} FilesLocked {Pliki gry są używane przez: {processes}.} PermissionRequired {Brak uprawnień do zmiany plików gry ({file}).} NotEnoughSpace {Za mało miejsca na dysku{volume, select, none {} home { z folderem domowym} other { {drive}}}{known, select, true { (potrzeba {required}, wolne {available})} other {}}.} OtherGame {Paczka jest przeznaczona dla innej gry.} OtherVersionUnconfirmed {Paczka powstała dla innej wersji gry i czeka na potwierdzenie.} UnsupportedGameVersion {Pliki gry są w innej wersji niż ta, dla której przygotowano paczkę.} GameCaseTwins {W folderze gry są pliki lub foldery o nazwach różniących się tylko wielkością liter ({file}).} NewReleaseIncompatible {Nowa wersja projektu pasuje do innej wersji gry.} AlreadyApplied {Pliki gry mają już zawartość paczki.} ConflictingInstall {Inny zainstalowany projekt zmienia te same pliki.} KeptFilesPending {Część plików gry jest nadal zmieniona po wcześniejszym odinstalowaniu. Najpierw sprawdź spójność plików gry w {store}.} KeptFilesBlockReplacement {Tej wersji nie można zastąpić bezpośrednio. Odinstaluj projekt, sprawdź spójność plików gry w {store} i zainstaluj go ponownie.} OtherProjectInstalled {Do tej gry zainstalowany jest już inny projekt.} ManagedByOtherApp {Plikami gry zarządza inna aplikacja ({app}).} RecoveryPending {Wcześniejsza operacja na tej grze czeka na dokończenie.} InstallNotFound {Ta instalacja już nie istnieje.} UnreadableInstall {Nie udało się odczytać zapisu instalacji; mogła go utworzyć nowsza wersja aplikacji.} BackupFolderUnavailable {Folder z oryginalnymi plikami jest niedostępny ({location}).} OriginalsMissing {Brakuje kopii {files, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}. {storeId, select, gog {Najpierw zainstaluj grę ponownie w {store}.} other {Najpierw sprawdź spójność plików gry w {store}.}}} ProjectNotFound {Projektu nie ma już w serwisie.} ProjectNotCompleted {Projekt nie jest jeszcze ukończony.} ReleaseUnavailable {Tej wersji nie można już pobrać.} NoPackage {Ta wersja nie ma paczki dla tej gry.} Offline {Brak połączenia z internetem.} ServerError {Serwer nie odpowiedział poprawnie.} DownloadCorrupt {Pobrany plik był uszkodzony.} InvalidPackage {Paczka jest uszkodzona.} AppUpdateRequired {Paczka wymaga nowszej wersji aplikacji.} InstallFailed {Coś poszło nie tak. Wszystkie zmiany zostały cofnięte.} RollbackIncomplete {Nie wszystkie zmiany udało się już cofnąć; aplikacja spróbuje ponownie przy następnym uruchomieniu.} AccessDenied {Nie udało się uzyskać dostępu do pliku.} DiskError {Zapis na dysku się nie powiódł.} other {Wystąpił nieoczekiwany błąd.}}</value>
   </data>
   <data name="Library_Joined" xml:space="preserve">
     <value>{first} · {second}</value>
@@ -1357,7 +1357,7 @@
     <value>Kopia oryginalnych plików nadal zajmuje miejsce na dysku {volume, select, home {z folderem domowym} other {{drive}}}</value>
   </data>
   <data name="GamePage_BackupsText" xml:space="preserve">
-    <value>Folder z kopią oryginałów ({folder}) jest niedostępny: dysk, na którym leży, jest odłączony albo nie odpowiada, albo folder zmienił nazwę lub miejsce. Do jego powrotu projektu nie da się odinstalować ani zaktualizować.</value>
+    <value>Folder z kopią oryginałów ({folder}) jest niedostępny. Sprawdź, czy dysk jest podłączony, a folder nie zmienił nazwy. Bez niego projektu nie można odinstalować ani zaktualizować.</value>
   </data>
   <data name="GamePage_BackupsTitle" xml:space="preserve">
     <value>Kopia oryginałów jest niedostępna</value>
@@ -1366,7 +1366,7 @@
     <value>Brakuje kopii oryginałów</value>
   </data>
   <data name="GamePage_OriginalsMissingText" xml:space="preserve">
-    <value>Usunięto kopię {count, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}. Zanim projekt da się zaktualizować, naprawić albo odinstalować, {storeId, select, gog {grę trzeba zainstalować ponownie w {store}, żeby wróciły jej oryginalne pliki. Aplikacja sama zauważy, gdy pliki będą znów oryginalne.} steam {{store} musi przywrócić oryginalne pliki gry. Aplikacja sama zauważy, gdy sprawdzenie plików się skończy.} other {{store} musi przywrócić oryginalne pliki gry, sprawdzając ich spójność. Aplikacja sama zauważy, gdy sprawdzenie się skończy.}}</value>
+    <value>Brakuje kopii {count, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}. {storeId, select, gog {Zainstaluj grę ponownie w {store}, aby odzyskać oryginalne pliki.} steam {Sprawdź spójność plików gry w {store}, aby odzyskać oryginalne pliki.} other {Sprawdź spójność plików gry w {store}, aby odzyskać oryginalne pliki.}}</value>
   </data>
   <data name="GamePage_OriginalsMissingLine" xml:space="preserve">
     <value>Brakuje kopii {count, plural, one {oryginału # pliku} few {oryginałów # plików} many {oryginałów # plików} other {oryginałów # pliku}}</value>
@@ -1411,7 +1411,7 @@
     <value>{done} z {total}</value>
   </data>
   <data name="GamePage_CancelledText" xml:space="preserve">
-    <value>{kind, select, Install {Pliki gry zostały bez zmian.} Uninstall {Projekt nadal jest zainstalowany.} other {Przywrócono wersję {version}, więc gra jest w takim stanie jak przed zadaniem.}}</value>
+    <value>{kind, select, Install {Pliki gry zostały bez zmian.} Uninstall {Projekt nadal jest zainstalowany.} other {Przywrócono wersję {version}.}}</value>
   </data>
   <data name="GamePage_CancelledTitle" xml:space="preserve">
     <value>{kind, select, Install {Anulowano instalację} Update {Anulowano aktualizację} Repair {Anulowano naprawę} Uninstall {Anulowano odinstalowanie} other {Anulowano zadanie}}</value>
@@ -1423,7 +1423,7 @@
     <value>{hasSize, select, true {Do wersji {version} · {size}} other {Do wersji {version}}}</value>
   </data>
   <data name="GamePage_CaptionWaits" xml:space="preserve">
-    <value>{caption} · ruszy po połączeniu</value>
+    <value>{caption} · wymaga połączenia</value>
   </data>
   <data name="GamePage_ChangesHide" xml:space="preserve">
     <value>Zwiń listę zmian</value>
@@ -1444,7 +1444,7 @@
     <value>{team}: {status}, wersja {version}. Wybierz ten projekt</value>
   </data>
   <data name="GamePage_ChooseText" xml:space="preserve">
-    <value>{count, plural, few {Do tej gry powstały # projekty.} many {Do tej gry powstało # projektów.} other {Do tej gry powstało # projektu.}} Poniżej są obok siebie; kliknięcie wybiera ten do instalacji. Wybór można zmienić, dopóki nic nie jest zainstalowane.</value>
+    <value>{count, plural, few {Do tej gry powstały # projekty.} many {Do tej gry powstało # projektów.} other {Do tej gry powstało # projektu.}} Wybierz jeden z nich do instalacji.</value>
   </data>
   <data name="GamePage_ChooseTitle" xml:space="preserve">
     <value>Wybierz projekt</value>
@@ -1525,7 +1525,7 @@
     <value>Gatunki</value>
   </data>
   <data name="GamePage_GoneText" xml:space="preserve">
-    <value>Jeśli gra została odinstalowana, można usunąć też projekt – zadziała to także bez internetu.</value>
+    <value>Jeśli gra została odinstalowana, można usunąć też projekt.</value>
   </data>
   <data name="GamePage_GoneTitle" xml:space="preserve">
     <value>Nie wykryto tej gry</value>
@@ -1555,7 +1555,7 @@
     <value>{duration, select, short {Potrwa to kilka sekund.} minute {Potrwa to około minuty.} other {Potrwa to kilka minut.}} Gra musi być w tym czasie wyłączona.</value>
   </data>
   <data name="GamePage_InstallTextSteps" xml:space="preserve">
-    <value>Instalacja przygotuje na tym komputerze {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}} z zainstalowanej gry, co potrwa ok. {time}. W tym czasie można grać, a sama instalacja poczeka na zamknięcie gry.</value>
+    <value>Przygotowanie {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}} potrwa ok. {time}. W tym czasie można grać, a instalacja ruszy po zamknięciu gry.</value>
   </data>
   <data name="GamePage_StepsNote" xml:space="preserve">
     <value>Na tym komputerze {count, plural, one {powstanie najwyżej # plik} few {powstaną najwyżej # pliki} many {powstanie najwyżej # plików} other {powstanie najwyżej # pliku}} (do ok. {time}).</value>
@@ -1564,7 +1564,7 @@
     <value>Przygotowywane na tym komputerze, ok. {time}</value>
   </data>
   <data name="GamePage_FeatureStepsUnavailable" xml:space="preserve">
-    <value>Ten składnik przygotowuje pliki narzędziem, którego ten system nie potrafi bezpiecznie odizolować, więc nie można go tu włączyć. Pomoże nowsza wersja systemu.</value>
+    <value>Ten składnik wymaga nowszej wersji systemu.</value>
   </data>
   <data name="GamePage_InstallTitle" xml:space="preserve">
     <value>Projekt czeka na instalację</value>
@@ -1603,7 +1603,7 @@
     <value>Najnowsza wersja nie ma paczki dla tej wersji gry. Pasująca zainstaluje się sama, gdy grupa ją wyda.</value>
   </data>
   <data name="GamePage_NotFoundText" xml:space="preserve">
-    <value>Tej gry nie ma teraz w „Moich grach”. Mogła zostać odinstalowana albo sklep przestał ją zgłaszać.</value>
+    <value>Tej gry nie ma w „Moich grach”. Mogła zostać odinstalowana.</value>
   </data>
   <data name="GamePage_NotFoundTitle" xml:space="preserve">
     <value>Nie znaleziono tej gry</value>
@@ -1621,7 +1621,7 @@
     <value>Otwórz w katalogu</value>
   </data>
   <data name="GamePage_NotInCatalogueText" xml:space="preserve">
-    <value>Nie będzie więc nowych wersji ani opisu. Odinstalowanie nadal działa, także bez internetu.</value>
+    <value>Nie będzie nowych wersji. Odinstalowanie nadal działa.</value>
   </data>
   <data name="GamePage_NotInCatalogueTitle" xml:space="preserve">
     <value>Tego projektu nie ma już w serwisie</value>
@@ -1651,7 +1651,7 @@
     <value>Połączenie zostanie ponowione automatycznie</value>
   </data>
   <data name="GamePage_OfflineText" xml:space="preserve">
-    <value>Widoczne są ostatnie znane dane. Aktualizacja ruszy po powrocie połączenia; odinstalowanie działa i bez niego.</value>
+    <value>Widoczne są ostatnie znane dane. Aktualizacja będzie możliwa, gdy wróci połączenie.</value>
   </data>
   <data name="GamePage_OpenFolder" xml:space="preserve">
     <value>Otwórz folder gry</value>
@@ -1675,7 +1675,7 @@
     <value>{reason, select, OtherBuild {Paczka powstała dla innej kompilacji gry} OtherStore {Paczka powstała dla wersji gry z innego sklepu} other {Grupa nie potwierdziła działania z tą wersją gry}}</value>
   </data>
   <data name="GamePage_UnconfirmedText" xml:space="preserve">
-    <value>{reason, select, OtherBuild {Pliki, które paczka zmienia, są takie jak w kompilacji, dla której ją przygotowano. Inne pliki gry mogły się zmienić, więc projekt może nie działać w całości.} OtherStore {Pliki, które paczka zmienia, pasują do gry. Inne pliki tej wersji gry mogą się różnić, więc projekt może nie działać w całości.} other {Pliki, które paczka zmienia, pasują do gry. Grupa jeszcze nie sprawdziła projektu z najnowszą wersją gry ze sklepu {store}.}}</value>
+    <value>{reason, select, OtherBuild {Zmieniane pliki pasują do paczki, ale gra jest w innej wersji. Projekt może nie działać w całości.} OtherStore {Zmieniane pliki pasują do paczki, ale gra pochodzi z innego sklepu. Projekt może nie działać w całości.} other {Zmieniane pliki pasują do paczki. Grupa nie sprawdziła jeszcze projektu z najnowszą wersją gry ze sklepu {store}.}}</value>
   </data>
   <data name="GamePage_ConfirmVersion" xml:space="preserve">
     <value>Zainstaluj mimo to</value>
@@ -1714,10 +1714,10 @@
     <value>Przywrócono oryginalne pliki gry.</value>
   </data>
   <data name="GamePage_RemovedKept" xml:space="preserve">
-    <value>{reason, select, GameUpdated {Przywrócono oryginalne pliki gry poza plikami, które oprogramowanie projektu zmieniało podczas gry: w międzyczasie gra dostała aktualizację, więc zostały bez zmian, a kopie ich oryginałów zachowano. Oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.} OriginalUnknown {Przywrócono oryginalne pliki gry. Pliki zmieniane przez oprogramowanie projektu mają postać sprzed instalacji tego wydania, ale już wtedy były zmienione; oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.} Backup {Przywrócono oryginalne pliki gry poza {count, plural, one {# plikiem, który został w wersji projektu, bo kopia jego oryginału zniknęła albo jest uszkodzona} few {# plikami, które zostały w wersji projektu, bo kopie ich oryginałów zniknęły albo są uszkodzone} many {# plikami, które zostały w wersji projektu, bo kopie ich oryginałów zniknęły albo są uszkodzone} other {# pliku, który został w wersji projektu, bo kopia jego oryginału zniknęła albo jest uszkodzona}}. Oryginalne pliki przywróci sprawdzenie spójności plików gry w {store}.} other {Przywrócono oryginalne pliki gry. {count, plural, one {# plik zmieniony po instalacji przez aktualizację gry został w wersji z aktualizacji.} few {# pliki zmienione po instalacji przez aktualizację gry zostały w wersji z aktualizacji.} many {# plików zmienionych po instalacji przez aktualizację gry zostało w wersji z aktualizacji.} other {# pliku zmienionego po instalacji przez aktualizację gry zostało w wersji z aktualizacji.}}}}</value>
+    <value>{reason, select, GameUpdated {Przywrócono oryginalne pliki gry poza tymi, które projekt zmieniał podczas gry. Aby odzyskać oryginalne, sprawdź spójność plików gry w {store}.} OriginalUnknown {Przywrócono pliki sprzed instalacji projektu, ale część była już wtedy zmieniona. Aby odzyskać oryginalne, sprawdź spójność plików gry w {store}.} Backup {Przywrócono oryginalne pliki gry poza {count, plural, one {# plikiem bez sprawnej kopii} few {# plikami bez sprawnej kopii} many {# plikami bez sprawnej kopii} other {# pliku bez sprawnej kopii}}. Aby odzyskać oryginalne, sprawdź spójność plików gry w {store}.} other {Przywrócono oryginalne pliki gry. {count, plural, one {# plik zmieniony przez aktualizację gry został bez zmian.} few {# pliki zmienione przez aktualizację gry zostały bez zmian.} many {# plików zmienionych przez aktualizację gry zostało bez zmian.} other {# pliku zmienionego przez aktualizację gry zostało bez zmian.}}}}</value>
   </data>
   <data name="GamePage_RemovedForgotten" xml:space="preserve">
-    <value>Folderu tej instalacji już nie ma, więc nie przywrócono żadnych plików – usunięto tylko zapis instalacji i jej kopie zapasowe.</value>
+    <value>Folderu tej instalacji już nie ma. Usunięto jej zapis i kopie zapasowe.</value>
   </data>
   <data name="GamePage_RemovedTitle" xml:space="preserve">
     <value>Odinstalowano projekt</value>
@@ -1726,7 +1726,7 @@
     <value>Sprawdź spójność plików w {store}</value>
   </data>
   <data name="GamePage_RuntimeLine" xml:space="preserve">
-    <value>Podczas gry oprogramowanie projektu zmienia też pliki w folderze gry; odinstalowanie cofnie i te zmiany.</value>
+    <value>Projekt zmienia też pliki podczas gry. Odinstalowanie cofnie i te zmiany.</value>
   </data>
   <data name="GamePage_RuntimeShow" xml:space="preserve">
     <value>Pokaż pliki</value>
@@ -1831,13 +1831,13 @@
     <value>{hasTitle, select, true {{title}: plik {number} z {count} ({file})} other {Plik {number} z {count} ({file})}}</value>
   </data>
   <data name="GamePage_StepText" xml:space="preserve">
-    <value>Pliki powstają na tym komputerze z zainstalowanej gry, dlatego trwa to dłużej niż kopiowanie. Gra pozostaje bez zmian, dopóki wszystkie nie będą gotowe, więc można w tym czasie grać.</value>
+    <value>Pliki powstają na tym komputerze z zainstalowanej gry. W tym czasie można grać.</value>
   </data>
   <data name="GamePage_FilesReady" xml:space="preserve">
     <value>Wszystko jest gotowe. {kind, select, Install {Instalacja} Update {Aktualizacja} Repair {Naprawa} other {Zadanie}} ruszy po zamknięciu gry.</value>
   </data>
   <data name="GamePage_StepFailure" xml:space="preserve">
-    <value>{problem, select, Blocked {System nie pozwolił uruchomić programu, który przygotowuje plik {file}. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} ResultDiffers {Przygotowany plik {file} różni się od tego, który sprawdzili autorzy paczki, więc nie trafił do gry.} OutOfMemory {Zabrakło pamięci, aby przygotować plik {file}.} TimedOut {Przygotowywanie pliku {file} trwało zbyt długo i zostało przerwane.} other {Nie udało się przygotować pliku {file}.}} Gra została bez zmian.</value>
+    <value>{problem, select, Blocked {System zablokował program, który przygotowuje plik {file}. Przyczyną może być program antywirusowy.} ResultDiffers {Przygotowany plik {file} różni się od oczekiwanego.} OutOfMemory {Zabrakło pamięci, aby przygotować plik {file}.} TimedOut {Przygotowywanie pliku {file} trwało zbyt długo i zostało przerwane.} other {Nie udało się przygotować pliku {file}.}} Gra została bez zmian.</value>
   </data>
   <data name="GamePage_StepsKept" xml:space="preserve">
     <value>Pobrana paczka i gotowe pliki czekają na następną próbę.</value>
@@ -1873,7 +1873,7 @@
     <value>Kod źródłowy: {name}</value>
   </data>
   <data name="GamePage_TestText" xml:space="preserve">
-    <value>Kreator zainstalował tę paczkę, aby ją wypróbować; nie będzie aktualizowana.</value>
+    <value>Paczka testowa z kreatora. Nie będzie aktualizowana.</value>
   </data>
   <data name="GamePage_TestTitle" xml:space="preserve">
     <value>Instalacja testowa</value>
@@ -1894,7 +1894,7 @@
     <value>{update, select, true {Nowej wersji nie można tu zainstalować} other {Tego projektu nie można tu zainstalować}}</value>
   </data>
   <data name="GamePage_StepsUnavailable" xml:space="preserve">
-    <value>Paczka przygotowuje pliki narzędziem, którego ten system nie potrafi bezpiecznie odizolować, więc nie można jej zainstalować. Pomoże nowsza wersja systemu.</value>
+    <value>Ta paczka wymaga nowszej wersji systemu.</value>
   </data>
   <data name="GamePage_UninstallProject" xml:space="preserve">
     <value>Odinstaluj projekt</value>
@@ -1906,10 +1906,10 @@
     <value>Grupa zmieniła paczki tej wersji</value>
   </data>
   <data name="GamePage_UpdateText" xml:space="preserve">
-    <value>Najpierw zostanie usunięta obecna wersja, a potem zainstalowana nowa. Gra musi być w tym czasie wyłączona.</value>
+    <value>Nowa wersja zastąpi obecną. Gra musi być w tym czasie wyłączona.</value>
   </data>
   <data name="GamePage_UpdateTextSteps" xml:space="preserve">
-    <value>Najpierw na tym komputerze {count, plural, one {powstanie najwyżej # plik} few {powstaną najwyżej # pliki} many {powstanie najwyżej # plików} other {powstanie najwyżej # pliku}} (do ok. {time}) i w tym czasie można grać. Potem nowa wersja zastąpi obecną, a gra musi być wtedy wyłączona.</value>
+    <value>Przygotowanie najwyżej {count, plural, one {# pliku} few {# plików} many {# plików} other {# pliku}} potrwa do ok. {time} i można wtedy grać. Sama aktualizacja ruszy po zamknięciu gry.</value>
   </data>
   <data name="GamePage_UpdateTitle" xml:space="preserve">
     <value>Jest nowa wersja projektu</value>
@@ -1945,7 +1945,7 @@
     <value>{age} ({date})</value>
   </data>
   <data name="GamePage_ChoosePreferred" xml:space="preserve">
-    <value>Po ustawieniu kolejności grup w ustawieniach automatyczna instalacja wybierze tę najwyżej na liście.</value>
+    <value>Kolejność grup do automatycznej instalacji ustawia się w Ustawieniach.</value>
   </data>
   <data name="GamePage_DescriptionFilm" xml:space="preserve">
     <value>Film – otworzy się w przeglądarce</value>
@@ -1975,7 +1975,7 @@
     <value>Nie można wczytać katalogu</value>
   </data>
   <data name="Catalogue_UnavailableText" xml:space="preserve">
-    <value>Brak połączenia z serwerem, a katalog nie został jeszcze zapisany na tym komputerze. Wczyta się, gdy połączenie wróci. Zainstalowane projekty działają bez połączenia.</value>
+    <value>Brak połączenia z serwerem. Katalog wczyta się, gdy połączenie wróci. Zainstalowane projekty działają normalnie.</value>
   </data>
   <data name="Catalogue_FiltersName" xml:space="preserve">
     <value>Wyszukiwanie i filtry</value>
@@ -2050,7 +2050,7 @@
     <value>Nic nie pasuje do „{query}”</value>
   </data>
   <data name="Catalogue_NoResultsText" xml:space="preserve">
-    <value>Nikt jeszcze nie ogłosił projektu do tej gry albo jej nazwa jest zapisana inaczej.</value>
+    <value>Tej gry może jeszcze nie być w katalogu. Sprawdź pisownię.</value>
   </data>
   <data name="Catalogue_FilteredOutTitle" xml:space="preserve">
     <value>{hasQuery, select, true {Nic nie pasuje do „{query}” w wybranych filtrach} other {Nic nie pasuje do wybranych filtrów}}</value>
@@ -2140,7 +2140,7 @@
     <value>Gra jest na tym komputerze.</value>
   </data>
   <data name="Catalogue_HereChoose" xml:space="preserve">
-    <value>Gra jest na tym komputerze. W „Moich grach” można wybrać jeden z projektów i go zainstalować.</value>
+    <value>Gra jest na tym komputerze. Projekt wybiera się w „Moich grach”.</value>
   </data>
   <data name="Catalogue_AbsentTitle" xml:space="preserve">
     <value>Tej gry nie ma na tym komputerze</value>
@@ -2161,7 +2161,7 @@
     <value>Nie można wczytać strony projektu</value>
   </data>
   <data name="Catalogue_PageOfflineText" xml:space="preserve">
-    <value>Brak połączenia z serwerem, a tej strony nie ma jeszcze na tym komputerze. Widoczne jest to, co wiadomo z katalogu.</value>
+    <value>Brak połączenia z serwerem. Widoczne są tylko dane z katalogu.</value>
   </data>
   <data name="Catalogue_TeamsLine" xml:space="preserve">
     <value>{count, plural, one {# projekt} few {# projekty} many {# projektów} other {# projektu}}: {teams}</value>
@@ -2203,13 +2203,13 @@
     <value>Uruchamiaj razem z systemem</value>
   </data>
   <data name="Settings_StartWithSystemDescription" xml:space="preserve">
-    <value>Po zalogowaniu {product} uruchomi się po cichu w tle i od razu zadba o zainstalowane projekty.</value>
+    <value>Po zalogowaniu {product} uruchomi się w tle.</value>
   </data>
   <data name="Settings_CloseBehavior" xml:space="preserve">
     <value>Po zamknięciu okna</value>
   </data>
   <data name="Settings_CloseBehaviorDescription" xml:space="preserve">
-    <value>Co dzieje się po zamknięciu okna aplikacji. {return, select, Tray {Całkiem zamknąć ją można też z menu jej ikony w zasobniku.} AppMenu {Ten pulpit nie ma zasobnika systemowego: okno otwiera się ponownie z listy aplikacji systemu, a całkiem zamknąć aplikację można z menu jej ikony na tej liście.} other {W trybie gry okno otwiera się ponownie ze skrótu w bibliotece Steama, a całkiem zamyka aplikację wybór „{exitTile}”.}}</value>
+    <value>Co dzieje się po zamknięciu okna aplikacji. {return, select, Tray {Całkiem zamknąć ją można też z menu jej ikony w zasobniku.} AppMenu {Okno otwiera się ponownie z listy aplikacji systemu. Z menu ikony na tej liście można całkiem zamknąć aplikację.} other {W trybie gry okno otwiera się ponownie ze skrótu w bibliotece Steama, a całkiem zamyka aplikację wybór „{exitTile}”.}}</value>
   </data>
   <data name="Settings_CloseInGameMode" xml:space="preserve">
     <value>„Zakończ grę” w menu Steama zamyka okno bez pytania, a praca w tle trwa dalej. Ten wybór dotyczy przycisku „Zamknij” na pasku okna.</value>
@@ -2284,13 +2284,13 @@
     <value>Instaluj nowe projekty automatycznie</value>
   </data>
   <data name="Settings_AutoInstallDescription" xml:space="preserve">
-    <value>Projekt znaleziony dla jednej z gier zostanie zainstalowany bez pytania. Po wyłączeniu pojawi się tylko powiadomienie, a instalacja poczeka na decyzję.</value>
+    <value>Znaleziony projekt zainstaluje się bez pytania. Po wyłączeniu pojawi się tylko powiadomienie.</value>
   </data>
   <data name="Settings_AutoUpdate" xml:space="preserve">
     <value>Aktualizuj projekty automatycznie</value>
   </data>
   <data name="Settings_AutoUpdateDescription" xml:space="preserve">
-    <value>Gdy grupa wyda nową wersję zainstalowanego projektu, zostanie ona zainstalowana w miejsce poprzedniej.</value>
+    <value>Nowe wersje zainstalowanych projektów zainstalują się same.</value>
   </data>
   <data name="Settings_Reapply" xml:space="preserve">
     <value>Przywracaj projekt po aktualizacji gry</value>
@@ -2302,22 +2302,22 @@
     <value>Powiadomienia systemowe</value>
   </data>
   <data name="Settings_NotificationsDescription" xml:space="preserve">
-    <value>Powiadomienie pojawi się, gdy projekt zostanie zainstalowany, zaktualizowany albo znaleziony.</value>
+    <value>Powiadomienia o zainstalowanych, zaktualizowanych i znalezionych projektach.</value>
   </data>
   <data name="Settings_NotificationsInGameMode" xml:space="preserve">
     <value>W trybie gry aplikacja nie wysyła powiadomień systemowych; to, co wymaga uwagi, czeka w „{todo}” w „Moich grach”.</value>
   </data>
   <data name="Settings_AutomationNote" xml:space="preserve">
-    <value>Automatyczne aktualizacje można też wyłączyć dla pojedynczej gry na jej stronie. Gry uruchomione albo aktualizowane przez sklep pozostają nietknięte.</value>
+    <value>Automatyczne aktualizacje można też wyłączyć dla pojedynczej gry na jej stronie.</value>
   </data>
   <data name="Settings_Teams" xml:space="preserve">
     <value>Preferowane grupy</value>
   </data>
   <data name="Settings_TeamsDescription" xml:space="preserve">
-    <value>Gdy kilka grup przygotowało projekt dla tej samej gry, a żaden nie został wybrany, automatyczna instalacja bierze projekt grupy najwyżej na tej liście.</value>
+    <value>Gdy projekt do gry przygotowało kilka grup, a żaden nie został wybrany, automatycznie zainstaluje się projekt grupy, która jest najwyżej na liście.</value>
   </data>
   <data name="Settings_TeamsEmpty" xml:space="preserve">
-    <value>Lista jest pusta, więc gra z projektami kilku grup czeka na wybór.</value>
+    <value>Lista jest pusta. Gry z projektami kilku grup czekają na wybór.</value>
   </data>
   <data name="Settings_TeamsSearch" xml:space="preserve">
     <value>Szukaj grupy do dodania…</value>
@@ -2350,19 +2350,19 @@
     <value>Gdzie trzymać oryginalne pliki gier</value>
   </data>
   <data name="Settings_BackupLocationDescription" xml:space="preserve">
-    <value>Zanim projekt zmieni plik gry, jego oryginał zostaje odłożony. Dzięki temu każdy projekt da się odinstalować, także bez internetu.</value>
+    <value>Kopie oryginalnych plików gier pozwalają odinstalować projekt w każdej chwili.</value>
   </data>
   <data name="Settings_BackupGameFolder" xml:space="preserve">
     <value>Folder gry</value>
   </data>
   <data name="Settings_BackupGameFolderDescription" xml:space="preserve">
-    <value>Ukryty folder obok plików gry, na tym samym dysku. Nawet duże pliki są odkładane od razu i nie zajmują miejsca na innych dyskach.</value>
+    <value>Ukryty folder w folderze gry. Działa najszybciej i nie zajmuje miejsca na innych dyskach.</value>
   </data>
   <data name="Settings_BackupAppData" xml:space="preserve">
     <value>Dane aplikacji</value>
   </data>
   <data name="Settings_BackupAppDataDescription" xml:space="preserve">
-    <value>Folder danych aplikacji. Obok gier nie powstaje ukryty folder, ale duże pliki są kopiowane, co trwa i zajmuje tam miejsce.</value>
+    <value>Folder danych aplikacji. Kopiowanie dużych plików trwa dłużej i zajmuje miejsce na tym dysku.</value>
   </data>
   <data name="Settings_BackupCustom" xml:space="preserve">
     <value>Inny folder</value>
@@ -2389,7 +2389,7 @@
     <value>Folder zmienia się w trybie pulpitu.</value>
   </data>
   <data name="Settings_BackupFolderProblem" xml:space="preserve">
-    <value>{problem, select, NotFullyQualified {To nie jest pełna ścieżka folderu.} Missing {Ten folder nie istnieje.} NetworkFolder {Folder sieciowy może zniknąć akurat wtedy, gdy grze trzeba przywrócić oryginały, dlatego kopie mogą trafić tylko na dysk lokalny.} NotWritable {Aplikacja nie może zapisywać w tym folderze.} InsideGameFolder {Sklep może usunąć albo sprawdzić folder gry, dlatego kopie nie mogą trafić do jego środka.} InsideAppFolder {Aktualizacje aplikacji zastępują jej folder, dlatego kopie nie mogą trafić do jego środka.} other {Ten folder nie może przechować kopii.}}</value>
+    <value>{problem, select, NotFullyQualified {To nie jest pełna ścieżka folderu.} Missing {Ten folder nie istnieje.} NetworkFolder {Kopie można przechowywać tylko na dysku lokalnym.} NotWritable {Aplikacja nie może zapisywać w tym folderze.} InsideGameFolder {Ten folder jest w folderze gry albo go zawiera. Wybierz inny.} InsideAppFolder {Ten folder jest w folderze aplikacji albo go zawiera. Wybierz inny.} other {Ten folder nie może przechować kopii.}}</value>
   </data>
   <data name="Settings_BackupsKept" xml:space="preserve">
     <value>Oryginalne pliki są zachowane dla {count, plural, one {# gry} few {# gier} many {# gier} other {# gry}}.</value>
@@ -2398,7 +2398,7 @@
     <value>Kopie {count, plural, one {# gry} few {# gier} many {# gier} other {# gry}} są w poprzednim miejscu: {place}. Nowe kopie trafiają już do nowego miejsca.</value>
   </data>
   <data name="Settings_BackupsElsewhereUnavailable" xml:space="preserve">
-    <value>Kopie {count, plural, one {# gry} few {# gier} many {# gier} other {# gry}} są w poprzednim miejscu: {place}. Jest ono teraz niedostępne, więc kopie da się przenieść dopiero, gdy znów będzie dostępne.</value>
+    <value>Kopie {count, plural, one {# gry} few {# gier} many {# gier} other {# gry}} są w poprzednim miejscu, które jest teraz niedostępne: {place}.</value>
   </data>
   <data name="Settings_PlaceGameFolders" xml:space="preserve">
     <value>w folderach gier</value>
@@ -2422,7 +2422,7 @@
     <value>{position} z {total, plural, one {# gry} few {# gier} many {# gier} other {# gier}}</value>
   </data>
   <data name="Settings_StopMovingTip" xml:space="preserve">
-    <value>Kopie bieżącej gry zostaną przeniesione do końca, więc nic nie zostanie w połowie.</value>
+    <value>Przenoszenie zatrzyma się po bieżącej grze.</value>
   </data>
   <data name="Settings_BackupsUnavailableTitle" xml:space="preserve">
     <value>Folder kopii jest niedostępny</value>
@@ -2434,7 +2434,7 @@
     <value>Zachowane kopie</value>
   </data>
   <data name="Settings_LeftoversDescription" xml:space="preserve">
-    <value>Kopie gier odinstalowanych w sklepie oraz kopie oryginałów plików, które odinstalowanie zostawiło w postaci zmienionej przez oprogramowanie projektu.</value>
+    <value>Kopie plików po odinstalowanych grach i projektach.</value>
   </data>
   <data name="Settings_RemoveLeftover" xml:space="preserve">
     <value>Usuń</value>
@@ -2446,13 +2446,13 @@
     <value>Usunąć kopie gry {game}?</value>
   </data>
   <data name="Settings_RemoveLeftoverMessage" xml:space="preserve">
-    <value>Oryginalne pliki zachowane w folderze {folder} ({size}) zostaną usunięte. Gry nie ma już na komputerze, więc nie są potrzebne.</value>
+    <value>Oryginalne pliki zachowane w folderze {folder} ({size}) zostaną usunięte. Gry nie ma już na tym komputerze.</value>
   </data>
   <data name="Settings_KeptLead" xml:space="preserve">
-    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy projekt „{project}” był zainstalowany, więc odinstalowanie zostawiło pliki zmieniane przez jego oprogramowanie bez zmian i zachowało kopie ich oryginałów.} Backup {Odinstalowanie projektu „{project}” zostawiło pliki zmieniane przez jego oprogramowanie bez zmian, bo części kopii oryginałów brakuje albo są uszkodzone; zachowano kopie, które są w porządku.} Changed {Odinstalowanie projektu „{project}” zostawiło pliki zmieniane przez jego oprogramowanie bez zmian, bo w miejscu jednego z nich jest teraz dowiązanie albo folder; zachowano kopie ich oryginałów.} OriginalUnknown {Pliki zmieniane podczas gry przez projekt „{project}” mają postać sprzed jego instalacji, ale już wtedy były zmienione.} other {Zachowano kopie plików sprzed instalacji projektu „{project}”, bo jego zastąpienie nie zostało dokończone.}}</value>
+    <value>{reason, select, GameUpdated {Gra dostała aktualizację, gdy projekt „{project}” był zainstalowany. Pliki zmieniane podczas gry zostały bez zmian, a kopie oryginałów zachowano.} Backup {Po odinstalowaniu projektu „{project}” pliki zmieniane podczas gry zostały bez zmian, bo część kopii zniknęła albo jest uszkodzona.} Changed {Po odinstalowaniu projektu „{project}” pliki zmieniane podczas gry zostały bez zmian, a kopie oryginałów zachowano.} OriginalUnknown {Pliki zmieniane podczas gry przez projekt „{project}” były zmienione już przed jego instalacją.} other {Zachowano kopie plików sprzed instalacji projektu „{project}”.}}</value>
   </data>
   <data name="Settings_KeptAdvice" xml:space="preserve">
-    <value>Sprawdzenie spójności plików gry w {store} przywróci jej własne pliki; potem kopie można usunąć.</value>
+    <value>Sprawdź spójność plików gry w {store}, a potem usuń kopie.</value>
   </data>
   <data name="Settings_KeptFiles" xml:space="preserve">
     <value>{count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}</value>
@@ -2464,7 +2464,7 @@
     <value>Foldery dodane ręcznie</value>
   </data>
   <data name="Settings_AddedFoldersDescription" xml:space="preserve">
-    <value>Gry ze sklepów są wykrywane bez pomocy. Tu są foldery wskazane w pomocy „{help}”; usunięcie z listy nie rusza zainstalowanych projektów.</value>
+    <value>Foldery dodane ręcznie w „{help}”. Usunięcie z listy nie zmienia zainstalowanych projektów.</value>
   </data>
   <data name="Settings_FolderKind" xml:space="preserve">
     <value>{store, select, steam {Biblioteka Steam} gog {Folder gier z GOG} epic {Folder gry z Epic Games Store} other {{name}}}</value>
@@ -2518,7 +2518,7 @@
     <value>Wyczyść pamięć podręczną</value>
   </data>
   <data name="Settings_ClearCacheDescription" xml:space="preserve">
-    <value>Usunięte zostaną obrazy, zapisane strony projektów oraz paczki i przygotowane pliki, których nie potrzebuje żaden zainstalowany projekt. Kopie oryginalnych plików zostaną.</value>
+    <value>Usunięte zostaną obrazy, zapisane strony oraz niepotrzebne paczki i przygotowane pliki. Kopie oryginalnych plików zostaną.</value>
   </data>
   <data name="Settings_ClearCacheBusy" xml:space="preserve">
     <value>Pamięć podręczną można wyczyścić, gdy nie trwa żadne zadanie.</value>
@@ -2572,7 +2572,7 @@
     <value>Odinstalować aplikację {product}?</value>
   </data>
   <data name="Uninstall_Message" xml:space="preserve">
-    <value>{installs, select, true {Program zniknie z tego komputera. Dane aplikacji i projekty w grach zostaną, więc ponownie zainstalowana aplikacja zajmie się nimi jak dotąd.} other {Program zniknie z tego komputera. Dane aplikacji zostaną, więc ponownie zainstalowana aplikacja zachowa ustawienia.}}</value>
+    <value>{installs, select, true {Program zniknie z tego komputera. Dane aplikacji i projekty w grach zostaną.} other {Program zniknie z tego komputera. Dane aplikacji zostaną.}}</value>
   </data>
   <data name="Uninstall_Removed" xml:space="preserve">
     <value>Zostanie usunięte</value>
@@ -2608,7 +2608,7 @@
     <value>Skrót w bibliotece Steama; usuwa się go w Steamie</value>
   </data>
   <data name="Uninstall_Warning" xml:space="preserve">
-    <value>Bez aplikacji projekty zostaną w grach, a kopie oryginalnych plików nie wrócą na miejsce same. Oryginalne pliki przywraca przed odinstalowaniem aplikacji „{uninstallAll}” w sekcji „{appData}”.</value>
+    <value>Aby przywrócić oryginalne pliki gier, przed odinstalowaniem aplikacji użyj „{uninstallAll}” w sekcji „{appData}”.</value>
   </data>
   <data name="Uninstall_GoToAppData" xml:space="preserve">
     <value>Przejdź do sekcji „{appData}”</value>
@@ -2638,7 +2638,7 @@
     <value>Nie udało się odinstalować aplikacji</value>
   </data>
   <data name="Uninstall_FailedMessage" xml:space="preserve">
-    <value>{step, select, Autostart {Nie udało się wyłączyć uruchamiania razem z systemem, więc nic nie zostało usunięte.} Integration {Nie udało się usunąć wpisu w menu, ikon i obsługi linków, więc wszystko wróciło na miejsce.} other {Nie udało się usunąć pliku programu, więc wszystko wróciło na miejsce.}} Aplikacja działa dalej.</value>
+    <value>{step, select, Autostart {Nie udało się wyłączyć uruchamiania razem z systemem. Nic nie zostało usunięte.} Integration {Nie udało się usunąć wpisu w menu, ikon i obsługi linków. Wszystko wróciło na miejsce.} other {Nie udało się usunąć pliku programu. Wszystko wróciło na miejsce.}} Aplikacja działa dalej.</value>
   </data>
   <data name="Uninstall_FailedUnrestored" xml:space="preserve">
     <value>Nie udało się odinstalować aplikacji ani przywrócić wszystkiego, co w tym czasie zniknęło. Aplikacja działa dalej, a jej następne uruchomienie przywróci resztę.</value>
@@ -2662,7 +2662,7 @@
     <value>Dane aplikacji zostały w folderach</value>
   </data>
   <data name="Uninstalled_InstallsKept" xml:space="preserve">
-    <value>Projekty w {count, plural, one {# grze} few {# grach} many {# grach} other {# grach}} też zostały. Po ponownej instalacji aplikacja zajmie się nimi jak dotąd.</value>
+    <value>Projekty w {count, plural, one {# grze} few {# grach} many {# grach} other {# grach}} i kopie oryginalnych plików też zostały.</value>
   </data>
   <data name="Uninstalled_Close" xml:space="preserve">
     <value>Zamknij okno</value>
@@ -2707,7 +2707,7 @@
     <value>Instaluj wersje testowe</value>
   </data>
   <data name="Settings_UpdatePrereleasesDescription" xml:space="preserve">
-    <value>{product} aktualizuje się także do wersji testowych, które szybciej dają nowości, ale mogą mieć więcej błędów.</value>
+    <value>Wersje testowe mają nowości wcześniej, ale mogą mieć więcej błędów.</value>
   </data>
   <data name="Settings_AboutText" xml:space="preserve">
     <value>Otwartoźródłowa aplikacja, która wykrywa gry na tym komputerze i instaluje do nich projekty tworzone przez fanów.</value>
@@ -2767,7 +2767,7 @@
     <value>Biblioteka {library} jest niedostępna. Gry z niej wrócą po podłączeniu dysku.</value>
   </data>
   <data name="Undetected_LibraryUnreadable" xml:space="preserve">
-    <value>Nie udało się odczytać biblioteki {library}, więc jej gry są takie jak przy ostatnim sprawdzeniu.</value>
+    <value>Nie udało się odczytać biblioteki {library}. Widoczne są jej gry z ostatniego sprawdzenia.</value>
   </data>
   <data name="Undetected_UnreadableEntries" xml:space="preserve">
     <value>Nie udało się odczytać {count, plural, one {# wpisu} few {# wpisów} many {# wpisów} other {# wpisu}} w {library}.</value>
@@ -2782,7 +2782,7 @@
     <value>Gra jest poza biblioteką sklepu?</value>
   </data>
   <data name="Undetected_OutsideText" xml:space="preserve">
-    <value>Wskazany folder zostanie dodany, jeśli pliki samego sklepu potwierdzą, skąd pochodzą gry. Sprawdzają to te same pliki, po których gry są wykrywane automatycznie.</value>
+    <value>Folder musi zawierać pliki sklepu, z którego pochodzi gra.</value>
   </data>
   <data name="Undetected_AddLibrary" xml:space="preserve">
     <value>Dodaj folder biblioteki</value>
@@ -2818,7 +2818,7 @@
     <value>Dodano folder {folder}. Znaleziono w nim {games, plural, one {# grę} few {# gry} many {# gier} other {# gry}}, ale żadna nie ma jeszcze projektu do zainstalowania.</value>
   </data>
   <data name="Undetected_Rejection" xml:space="preserve">
-    <value>{rejection, select, NoEvidence {W tym folderze nie ma biblioteki Steam, gry z GOG ani gry z Epic Games Store.} GameOutsideLibrary {Ta gra nie należy do żadnej biblioteki swojego sklepu, więc nie da się potwierdzić, skąd pochodzi. Po dodaniu jej folderu w samym sklepie gra pojawi się tu sama.} DlcOnly {W tym folderze jest tylko dodatek (DLC). Dodać można folder gry podstawowej.} AlreadyAdded {Ten folder jest już na liście: {settings}, sekcja Biblioteki gier.} AlreadyDetected {Ta biblioteka albo gra jest już wykryta – gry z niej są w zakładce „{library}”.} Unreachable {Nie udało się odczytać folderu. Dysk z tym folderem może być odłączony.} other {Tego folderu nie można dodać.}}</value>
+    <value>{rejection, select, NoEvidence {W tym folderze nie ma biblioteki Steam, gry z GOG ani gry z Epic Games Store.} GameOutsideLibrary {Ta gra nie należy do żadnej biblioteki sklepu. Dodaj jej folder w sklepie, a pojawi się tu sama.} DlcOnly {W tym folderze jest tylko dodatek (DLC). Dodać można folder gry podstawowej.} AlreadyAdded {Ten folder jest już na liście: {settings}, sekcja Biblioteki gier.} AlreadyDetected {Ta biblioteka albo gra jest już wykryta – gry z niej są w zakładce „{library}”.} Unreachable {Nie udało się odczytać folderu. Dysk z tym folderem może być odłączony.} other {Tego folderu nie można dodać.}}</value>
   </data>
   <data name="Licenses_Subtitle" xml:space="preserve">
     <value>Zasady korzystania z aplikacji {product} i elementy innych autorów, z których jest zbudowana.</value>
@@ -3049,13 +3049,13 @@
     <value>Okno aplikacji {product} zostało nieoczekiwanie zamknięte</value>
   </data>
   <data name="Shell_UncleanExitWindowMessage" xml:space="preserve">
-    <value>Pliki gier są bezpieczne – okno nie zmienia ich samo, a aplikacja działała dalej w tle.</value>
+    <value>Pliki gier są bezpieczne, a aplikacja działała dalej w tle.</value>
   </data>
   <data name="Shell_ErrorReportTitle" xml:space="preserve">
     <value>Raport o błędzie</value>
   </data>
   <data name="Shell_ErrorReportText" xml:space="preserve">
-    <value>Opis błędu można wysłać autorom aplikacji, żeby łatwiej znaleźli przyczynę. Raport nie zawiera nazwy użytkownika, zawartości plików, ścieżek ani gier.</value>
+    <value>Opis błędu można wysłać autorom aplikacji. Raport nie zawiera nazwy użytkownika, zawartości plików, ścieżek ani gier.</value>
   </data>
   <data name="Shell_ErrorReportShow" xml:space="preserve">
     <value>Pokaż, co zostanie wysłane</value>
@@ -3304,7 +3304,7 @@
     <value>Gra musi być czysta</value>
   </data>
   <data name="Creator_CleanGame" xml:space="preserve">
-    <value>Bez modów i innych zmian, w takiej wersji, jaką mają gracze. Pliki zmieniane wprost w folderze gry najlepiej najpierw skopiować w bezpieczne miejsce – sprawdzenie plików gry w sklepie je nadpisze.</value>
+    <value>Bez modów i innych zmian, w tej samej wersji co u graczy. Pliki zmieniane wprost w folderze gry najpierw skopiuj w bezpieczne miejsce: sprawdzenie plików w sklepie je nadpisze.</value>
   </data>
   <data name="Creator_SearchGames" xml:space="preserve">
     <value>Szukaj gry…</value>
@@ -3358,13 +3358,13 @@
     <value>Ten folder leży w folderze gry albo go zawiera</value>
   </data>
   <data name="Creator_GameFolder" xml:space="preserve">
-    <value>Kreator potrzebuje osobnego folderu z samymi zmienionymi plikami. Po skopiowaniu ich do nowego folderu poza grą, z zachowaniem podfolderów (np. data/strings.bin), można je porównać.</value>
+    <value>Wskaż osobny folder poza grą, tylko ze zmienionymi plikami w takich samych podfolderach (np. data/strings.bin).</value>
   </data>
   <data name="Creator_DroppedFilesTitle" xml:space="preserve">
     <value>Potrzebny jest folder, nie pojedyncze pliki</value>
   </data>
   <data name="Creator_DroppedFiles" xml:space="preserve">
-    <value>Kreator porównuje cały folder ułożony jak gra. Wystarczy upuścić folder, w którym leżą pliki.</value>
+    <value>Upuść cały folder ułożony tak jak gra.</value>
   </data>
   <data name="Creator_KindCopy" xml:space="preserve">
     <value>Kopia</value>
@@ -3397,19 +3397,19 @@
     <value>Plik {number} z {count}</value>
   </data>
   <data name="Creator_ReadOnlyNote" xml:space="preserve">
-    <value>Pliki gry są tylko odczytywane: najpierw porównywane są rozmiary, a skróty SHA-256 liczone tylko tam, gdzie rozmiar się zgadza.</value>
+    <value>Pliki gry są tylko odczytywane.</value>
   </data>
   <data name="Creator_CompareCancelledTitle" xml:space="preserve">
     <value>Porównanie przerwane</value>
   </data>
   <data name="Creator_CompareCancelled" xml:space="preserve">
-    <value>Nic nie zostało zmienione. Porównanie można uruchomić ponownie w każdej chwili.</value>
+    <value>Nic nie zostało zmienione.</value>
   </data>
   <data name="Creator_CompareFailedTitle" xml:space="preserve">
     <value>Nie udało się odczytać plików</value>
   </data>
   <data name="Creator_CompareFailed" xml:space="preserve">
-    <value>Nie udało się odczytać pliku z folderu albo z gry, np. bo używa go inny program. Po jego zamknięciu można porównać pliki ponownie.</value>
+    <value>Nie udało się odczytać pliku z folderu albo z gry. Zamknij programy, które mogą go używać, i porównaj ponownie.</value>
   </data>
   <data name="Creator_CompareStoppedTitle" xml:space="preserve">
     <value>Nie udało się porównać plików</value>
@@ -3418,7 +3418,7 @@
     <value>{reason, select, GameFolderMissing {Nie ma folderu gry} AuthorFolderMissing {Nie ma folderu z plikami} AuthorFolderUnavailable {Folder nie odpowiada} GameFolder {To jest folder gry} FoldersOverlap {Ten folder leży w folderze gry albo go zawiera} GameHasInstall {Na grze jest zainstalowana paczka} other {Plikami gry zarządza inna aplikacja}}</value>
   </data>
   <data name="Creator_Block" xml:space="preserve">
-    <value>{reason, select, GameFolderMissing {Folderu gry ({path}) już nie ma. Sklep mógł przenieść albo odinstalować grę.} AuthorFolderMissing {Folderu {path} już nie ma. Mógł zostać przeniesiony albo mieć zmienioną nazwę.} AuthorFolderUnavailable {Folder {path} nie odpowiada. Porównanie można powtórzyć, gdy będzie dostępny.} GameFolder {Kreator potrzebuje osobnego folderu z samymi zmienionymi plikami, poza grą.} FoldersOverlap {Kreator potrzebuje osobnego folderu z samymi zmienionymi plikami, poza grą.} GameHasInstall {Jej pliki zostałyby porównane tak, jakby należały do gry. Po jej odinstalowaniu można porównać pliki.} other {{app} trzyma swoje pliki w {path}, które zostałyby porównane tak, jakby należały do gry. Po ich usunięciu z gry można porównać pliki.}}</value>
+    <value>{reason, select, GameFolderMissing {Folderu gry ({path}) już nie ma. Sklep mógł przenieść albo odinstalować grę.} AuthorFolderMissing {Folderu {path} już nie ma. Mógł zostać przeniesiony albo mieć zmienioną nazwę.} AuthorFolderUnavailable {Folder {path} nie odpowiada. Porównanie można powtórzyć, gdy będzie dostępny.} GameFolder {Wskaż osobny folder poza grą, tylko ze zmienionymi plikami.} FoldersOverlap {Wskaż osobny folder poza grą, tylko ze zmienionymi plikami.} GameHasInstall {Jej pliki zostałyby porównane tak, jakby należały do gry. Po jej odinstalowaniu można porównać pliki.} other {{app} trzyma swoje pliki w {path}, które zostałyby porównane tak, jakby należały do gry. Po ich usunięciu z gry można porównać pliki.}}</value>
   </data>
   <data name="Creator_CompareAgain" xml:space="preserve">
     <value>Porównaj ponownie</value>
@@ -3427,7 +3427,7 @@
     <value>Pliki niczym się nie różnią od plików gry</value>
   </data>
   <data name="Creator_Nothing" xml:space="preserve">
-    <value>{hasList, select, true {Paczka byłaby pusta, bo w folderze są tylko niezmienione pliki gry.} other {Paczka byłaby pusta. Najczęściej znaczy to, że zmiany wgrano już ręcznie do folderu gry. Po skopiowaniu plików w bezpieczne miejsce i przywróceniu oryginału (sprawdzeniem plików gry w sklepie) można porównać pliki ponownie.}}</value>
+    <value>{hasList, select, true {Paczka byłaby pusta. W folderze są tylko niezmienione pliki gry.} other {Paczka byłaby pusta. Jeśli zmiany są już w folderze gry, skopiuj zmienione pliki w bezpieczne miejsce, przywróć oryginał w sklepie i porównaj ponownie.}}</value>
   </data>
   <data name="Creator_EmptyFolderTitle" xml:space="preserve">
     <value>Folder nie zawiera plików</value>
@@ -3439,7 +3439,7 @@
     <value>{count, plural, one {# plik taki sam jak w grze} few {# pliki takie same jak w grze} many {# plików takich samych jak w grze} other {# pliku takiego samego jak w grze}}</value>
   </data>
   <data name="Creator_ReviewLead" xml:space="preserve">
-    <value>{count, plural, one {Porównano # plik z grą {game}} few {Porównano # pliki z grą {game}} many {Porównano # plików z grą {game}} other {Porównano # pliku z grą {game}}} i ułożono z nich operacje w kolejności, w jakiej wykona je aplikacja. Można zmienić rodzaj operacji, wykluczyć plik albo dodać operację.</value>
+    <value>{count, plural, one {Porównano # plik z grą {game}} few {Porównano # pliki z grą {game}} many {Porównano # plików z grą {game}} other {Porównano # pliku z grą {game}}}. Można zmienić rodzaj operacji, wykluczyć plik albo dodać operację.</value>
   </data>
   <data name="Creator_RulesTitle" xml:space="preserve">
     <value>Zasady publikowania</value>
@@ -3466,7 +3466,7 @@
     <value>{kind, select, StoreLibrary {{path} to biblioteka sklepu albo zabezpieczenia} CircumventionFile {{path} wygląda na plik cracka albo emulatora sklepu} CopyOfGameFile {{path} to kopia pliku gry {related}} WholeGameExecutable {{path} to cały program gry} WholeGameFile {{path} zastąpi plik gry w całości} WholeGameArchive {{path} zastąpi archiwum gry albo duży plik ({size})} ThirdPartyTool {{path} należy do narzędzia {tool}} AddedLibrary {{path} to biblioteka} RuntimeCode {{path} to kod programu, który zmienia się podczas gry} RuntimeSettings {{path} może zawierać ustawienia gracza} RuntimeSave {{path} wygląda na zapis stanu gry} NotFromStore {{path} nie pochodzi ze sklepu {store}} LeftOutNotFromStore {{path} jest już w grze, ale nie pochodzi ze sklepu {store}} LeftOutLikeOtherVersion {{path} jest taki sam jak w innej wersji gry na tym komputerze} ChangedStoreFile {{path} różni się od pliku ze sklepu {store}} StepResultIsProgram {{path} byłby programem} StepModule {{path} to własny moduł} other {{path}}}</value>
   </data>
   <data name="Creator_RuleText" xml:space="preserve">
-    <value>{kind, select, StoreLibrary {Paczka nie może zmieniać, podmieniać ani usuwać bibliotek sklepu ani zabezpieczeń – strona nie przyjmie takiej paczki. Plik, który nie jest częścią pracy, wystarczy wykluczyć.} CircumventionFile {Strona nie przyjmuje plików, które omijają zabezpieczenia gry, więc plik trzeba wykluczyć z paczki.} CopyOfGameFile {Paczka nie może zawierać plików gry, więc taką kopię trzeba z niej wykluczyć.} WholeGameExecutable {Program gry może się zmienić tylko łatką, którą kreator zrobi z tego samego pliku.} WholeGameFile {Strona przyjmuje cały plik tylko wtedy, gdy w całości jest pracą autora; w innym razie wystarczy łatka.} WholeGameArchive {Cały plik archiwum zawiera dużą część zasobów gry. Strona przyjmie go tylko wtedy, gdy w całości jest pracą autora; zwykle wystarczy łatka.} ThirdPartyTool {Strona przyjmuje narzędzia innych autorów z ich licencją i adresem kodu źródłowego.} AddedLibrary {Strona przyjmuje własny kod autora oraz narzędzia innych autorów z licencją i kodem źródłowym.} RuntimeCode {Aplikacja nie sprawdzałaby zmian tego programu, więc nie zauważy aktualizacji gry, która go podmieni, a sprawdzenie paczki przez stronę nie obejmuje kodu zapisanego podczas gry. Przyjęcie oznacza, że tak ma być.} RuntimeSettings {Odinstalowanie przywróci ten plik w postaci sprzed instalacji, więc ustawienia zmienione przez gracza, gdy paczka była zainstalowana, przepadną. Przyjęcie oznacza, że plik zapisuje oprogramowanie z paczki.} RuntimeSave {Odinstalowanie przywróciłoby stary zapis i przepadłyby postępy gracza, więc zapisu stanu gry nie można dodać do listy.} NotFromStore {{count, plural, one {Gra tworzy taki plik po uruchomieniu albo dodał go mod, więc gracze mogą go nie mieć. Paczka zawiera go w całości.} other {Gra tworzy takie pliki po uruchomieniu albo dodał je mod, więc gracze mogą ich nie mieć. Paczka zawiera je w całości.}}} LeftOutNotFromStore {{count, plural, one {Paczka go nie zawiera, bo gra na tym komputerze ma taki sam. Gracze go nie mają, więc plik należący do projektu trzeba dołączyć.} other {Paczka ich nie zawiera, bo gra na tym komputerze ma takie same. Gracze ich nie mają, więc pliki należące do projektu trzeba dołączyć.}}} LeftOutLikeOtherVersion {{count, plural, one {Na tym komputerze nie ma listy plików tamtej wersji ze sklepu, więc może to być jej oryginalny plik. Paczka go nie zawiera, więc plik należący do projektu trzeba dołączyć.} other {Na tym komputerze nie ma listy plików tamtej wersji ze sklepu, więc mogą to być jej oryginalne pliki. Paczka ich nie zawiera, więc pliki należące do projektu trzeba dołączyć.}}} ChangedStoreFile {{step, select, true {Z takiego pliku krok niestandardowy nie utworzy u graczy swojego wyniku.} other {Łatka zrobiona z takiego pliku nie zadziała u graczy.}} {storeId, select, gog {Ponowna instalacja gry} other {Sprawdzenie spójności plików w sklepie}} przywróci {count, plural, one {oryginał} other {oryginały}}, a kreator porówna pliki ponownie.} StepResultIsProgram {Krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.} StepModule {Strona przyjmuje moduł z licencją i adresem kodu źródłowego.} other {}}</value>
+    <value>{kind, select, StoreLibrary {Strona nie przyjmuje paczek, które zmieniają biblioteki sklepu albo zabezpieczenia. Wyklucz ten plik.} CircumventionFile {Strona nie przyjmuje plików omijających zabezpieczenia gry. Wyklucz ten plik.} CopyOfGameFile {Paczka nie może zawierać plików gry. Wyklucz {count, plural, one {tę kopię} other {te kopie}}.} WholeGameExecutable {Program gry może się zmienić tylko łatką, którą kreator zrobi z tego samego pliku.} WholeGameFile {Strona przyjmuje cały plik tylko wtedy, gdy w całości jest pracą autora. W innym razie wybierz łatkę.} WholeGameArchive {Strona przyjmie całe archiwum tylko wtedy, gdy w całości jest pracą autora. Zwykle wystarczy łatka.} ThirdPartyTool {Strona przyjmuje narzędzia innych autorów z ich licencją i adresem kodu źródłowego.} AddedLibrary {Strona przyjmuje własny kod autora oraz narzędzia innych autorów z licencją i kodem źródłowym.} RuntimeCode {Zmian w tym kodzie nie sprawdza ani aplikacja, ani strona. Przyjmij, jeśli program ma się zmieniać podczas gry.} RuntimeSettings {Odinstalowanie przywróci plik sprzed instalacji, więc gracz straci późniejsze ustawienia. Przyjmij, jeśli plik zapisuje oprogramowanie z paczki.} RuntimeSave {Zapisu gry nie można dodać do listy: po odinstalowaniu gracz straciłby postępy.} NotFromStore {{count, plural, one {Ten plik utworzyła gra albo mod i gracze mogą go nie mieć. Paczka zawiera go w całości.} other {Te pliki utworzyła gra albo mod i gracze mogą ich nie mieć. Paczka zawiera je w całości.}}} LeftOutNotFromStore {{count, plural, one {Ten plik jest w grze na tym komputerze, ale gracze go nie mają. Jeśli należy do projektu, dołącz go.} other {Te pliki są w grze na tym komputerze, ale gracze ich nie mają. Jeśli należą do projektu, dołącz je.}}} LeftOutLikeOtherVersion {{count, plural, one {To może być oryginalny plik innej wersji gry. Jeśli należy do projektu, dołącz go.} other {To mogą być oryginalne pliki innej wersji gry. Jeśli należą do projektu, dołącz je.}}} ChangedStoreFile {{step, select, true {Z takiego pliku krok niestandardowy nie utworzy u graczy swojego wyniku.} other {Łatka zrobiona z takiego pliku nie zadziała u graczy.}} {storeId, select, gog {Ponowna instalacja gry} other {Sprawdzenie spójności plików w sklepie}} przywróci {count, plural, one {oryginał} other {oryginały}}, a kreator porówna pliki ponownie.} StepResultIsProgram {Krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów.} StepModule {Strona przyjmuje moduł z licencją i adresem kodu źródłowego.} other {}}</value>
   </data>
   <data name="Creator_RuleGroupTitle" xml:space="preserve">
     <value>{kind, select, CopyOfGameFile {{count, plural, one {# plik to kopia pliku gry} few {# pliki to kopie plików gry} many {# plików to kopie plików gry} other {# pliku to kopie plików gry}}} WholeGameFile {{count, plural, one {# plik zastąpi plik gry w całości} few {# pliki zastąpią pliki gry w całości} many {# plików zastąpi pliki gry w całości} other {# pliku zastąpi pliki gry w całości}}} WholeGameArchive {{count, plural, one {# plik zastąpi archiwum gry albo duży plik} few {# pliki zastąpią archiwa gry albo duże pliki} many {# plików zastąpi archiwa gry albo duże pliki} other {# pliku zastąpi archiwa gry albo duże pliki}}} NotFromStore {{count, plural, one {# plik nie pochodzi} few {# pliki nie pochodzą} many {# plików nie pochodzi} other {# pliku nie pochodzi}} ze sklepu {store}} LeftOutNotFromStore {{count, plural, one {# plik jest już w grze, ale nie pochodzi} few {# pliki są już w grze, ale nie pochodzą} many {# plików jest już w grze, ale nie pochodzi} other {# pliku jest już w grze, ale nie pochodzi}} ze sklepu {store}} LeftOutLikeOtherVersion {{count, plural, one {# plik jest taki sam} few {# pliki są takie same} many {# plików jest takich samych} other {# pliku jest takie samo}} jak w innej wersji gry na tym komputerze} ChangedStoreFile {{count, plural, one {# plik gry różni się} few {# pliki gry różnią się} many {# plików gry różni się} other {# pliku gry różni się}} od plików ze sklepu {store}} other {{count}}}</value>
@@ -3490,7 +3490,7 @@
     <value>Nie wiadomo, czy pliki gry są oryginalne</value>
   </data>
   <data name="Creator_NoStoreList" xml:space="preserve">
-    <value>Na tym komputerze nie ma listy plików tej gry ze sklepu {store}, więc kreator nie sprawdzi, czy łatki powstają z oryginałów.{storeId, select, steam { Sprawdzenie spójności plików powinno ją pobrać.} other {}}</value>
+    <value>Na tym komputerze nie ma listy plików tej gry ze sklepu {store}. Kreator nie sprawdzi, czy łatki powstają z oryginałów.{storeId, select, steam { Sprawdzenie spójności plików powinno ją pobrać.} other {}}</value>
   </data>
   <data name="Creator_Accept" xml:space="preserve">
     <value>Przyjmij</value>
@@ -3508,7 +3508,7 @@
     <value>https://…</value>
   </data>
   <data name="Creator_ToolHint" xml:space="preserve">
-    <value>Licencja i adres kodu źródłowego trafią do opisu paczki, żeby gracze wiedzieli, skąd jest narzędzie.</value>
+    <value>Licencja i adres kodu źródłowego trafią do opisu paczki.</value>
   </data>
   <data name="Creator_ToolVersion" xml:space="preserve">
     <value>{tool} {version}</value>
@@ -3529,7 +3529,7 @@
     <value>rozpoznany po opisie pliku: {description}</value>
   </data>
   <data name="Creator_ToolPresetHint" xml:space="preserve">
-    <value>Licencja i adres przychodzą z presetu i można je zmienić w polach.</value>
+    <value>Pola uzupełniono z presetu. Można je zmienić.</value>
   </data>
   <data name="Creator_ToolWrites" xml:space="preserve">
     <value>Co {tool} zapisuje w grze · odinstalowanie to usunie</value>
@@ -3580,7 +3580,7 @@
     <value>Odpowiedz osobno dla każdego</value>
   </data>
   <data name="Creator_LibraryHint" xml:space="preserve">
-    <value>Nazwa, licencja i adres kodu źródłowego trafią do opisu paczki, żeby gracze wiedzieli, czym jest ta biblioteka i skąd pochodzi.</value>
+    <value>Nazwa, licencja i adres kodu źródłowego trafią do opisu paczki.</value>
   </data>
   <data name="Creator_LibraryQuestion" xml:space="preserve">
     <value>Czyj to kod?</value>
@@ -3652,10 +3652,10 @@
     <value>operacje {first}–{last}</value>
   </data>
   <data name="Creator_Why" xml:space="preserve">
-    <value>{reason, select, NewFile {Gra nie ma tego pliku, więc trafi do niej w całości.} ChangedFile {Zmieniony plik gry: paczka zapisze tylko różnice, a nie cały plik.} ReplacedFile {Cały plik zastąpi plik gry.} OriginalRenamedAway {Ten plik zajmie miejsce oryginału, któremu operacja {number} zmieniła nazwę.} RenamedGameFile {Plik {name} ma tę samą treść co oryginalny {from}, więc paczka zmieni nazwę pliku gry zamiast pakować jego kopię.} RemovedFile {Paczka usunie ten plik u graczy; oryginał trafi do kopii zapasowej.} AddedStep {Operacja dodana ręcznie.} other {}}</value>
+    <value>{reason, select, NewFile {Nowy plik, którego nie ma w grze.} ChangedFile {Zmieniony plik gry. Paczka zapisze tylko różnice.} ReplacedFile {Cały plik zastąpi plik gry.} OriginalRenamedAway {Ten plik zajmie miejsce oryginału, któremu operacja {number} zmieniła nazwę.} RenamedGameFile {Ta sama treść co w oryginalnym {from}. Paczka zmieni jego nazwę.} RemovedFile {Paczka usunie ten plik u graczy, a odinstalowanie go przywróci.} AddedStep {Operacja dodana ręcznie.} other {}}</value>
   </data>
   <data name="Creator_Finding" xml:space="preserve">
-    <value>{kind, select, ChangedAfterStoreInstall {„{path}” zmienił się po instalacji lub aktualizacji gry przez sklep, więc świeża instalacja ma tam zwykle inny plik. Sprawdź pliki w sklepie i porównaj ponownie, a jeśli zapisuje go oprogramowanie paczki, zadeklaruj go w „Pliki zmieniane w grze”.} EmptyPackage {Paczka niczego nie zmienia.} InvalidPath {Ścieżka „{path}” jest pusta albo nieprawidłowa.} PathEscapesFolder {Ścieżka „{path}” wychodzi poza folder gry.} ReservedPath {„{path}” leży w folderze aplikacji albo sklepu w grze, a tam paczka nie może zapisywać.} DuplicatePath {Paczka zapisuje „{path}” drugi raz, więc pierwszy zapis przepadnie.} AuthorFilesOnOnePath {„{path}” i „{related}” z folderu z plikami trafiają w grze w to samo miejsce, więc paczka może objąć tylko jeden z nich; drugi trzeba usunąć z folderu.}ConflictingOperations {Ta operacja cofa wcześniejszą, np. usuwa plik zapisany przez paczkę albo zmienia nazwę pliku na tę samą: „{path}”.} PathConflict {W miejscu „{path}” jest folder tam, gdzie paczka potrzebuje pliku, albo plik tam, gdzie potrzebuje folderu.} GameCaseTwins {Gra ma zarówno „{path}”, jak i „{related}”, które różnią się tylko wielkością liter, więc nie wiadomo, który z nich odczytuje.} AuthorFileMissing {W folderze z plikami nie ma „{path}” – pliki można porównać ponownie.} GameFileMissing {Nie ma pliku „{path}” w grze ani w krokach przed tym.} GameFileNotFromStore {„{path}” nie pochodzi ze sklepu, więc gracze go nie mają. Taki plik może trafić do paczki tylko w całości.} FileRemovedEarlier {Wcześniejsza operacja usunęła już „{path}” albo zmieniła jego nazwę.} RenameOverwritesFile {Zmiana nazwy zastąpi plik gry „{path}”.} RenamedFileNotReplaced {Po zmianie nazwy w grze zabraknie pliku „{related}”, bo paczka nie zapisuje niczego w jego miejscu.} TooManyFiles {Paczka ma więcej plików, niż aplikacja instaluje z jednej paczki.} PackageTooLarge {Paczka jest większa, niż aplikacja instaluje z jednej paczki.} TooManyThirdPartyNotices {Opis paczki mieści licencję i kod źródłowy najwyżej {notices, plural, one {# narzędzia lub biblioteki} few {# narzędzi i bibliotek} many {# narzędzi i bibliotek} other {# narzędzia lub biblioteki}}.} MissingTitle {Paczka aplikacji potrzebuje nazwy.} MissingVersion {Paczka aplikacji potrzebuje wersji.} LargerThanSiteTakes {Paczka ma {size}, czyli więcej, niż strona przyjmuje jako plik wydania.} FormatNotOnSite {Strona nie przyjmuje plików wydań w tym formacie.} RuntimeFileInGame {Gra ma już „{path}”, choć tworzy go oprogramowanie z paczki, więc pewnie była już z nim uruchamiana. Najlepiej przywrócić oryginalne pliki gry, usunąć ten plik i ponownie porównać pliki.} RuntimeFileKept {Cofnięcie testu zostawiło „{path}” w postaci zmienionej przez oprogramowanie z paczki, więc gra nie ma już pliku dostarczanego przez sklep. Pomoże przywrócenie oryginalnych plików gry, usunięcie zachowanych kopii i ponowne porównanie plików.} RuntimeFileAltered {„{path}” różni się teraz od pliku ze sklepu, a paczka zapamiętałaby go jako oryginał. Pomoże przywrócenie oryginalnych plików gry i ponowne porównanie plików.} RuntimeFilePatched {„{path}” zmienia się podczas gry, {step, select, true {więc nie może go użyć krok niestandardowy, który wymaga pliku w postaci dostarczanej przez sklep.} other {więc nie może go zmienić łatka, która wymaga pliku w postaci dostarczanej przez sklep – zamiast niej paczka może zawierać cały plik.}}} TooManyRuntimePaths {Na liście mieści się najwyżej {files, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.} RuntimeWithoutCode {Paczka nie zawiera programu, a tylko program z paczki może zmieniać pliki podczas gry. Pliki, które gra zmienia sama, zostają poza listą.} StepWithoutItems {Krok nie tworzy jeszcze żadnego pliku.} StepFileNotChosen {{path} nie ma jeszcze pliku.} StepUnknownVariable {{related} nie należy do plików kroku.} StepArgumentsTooLong {Krok ma więcej albo dłuższe argumenty, niż mieści paczka: najwyżej {arguments, number}, a każdy do {characters, number} znaków.} StepInputChanged {„{path}” to inny plik niż ten, dla którego ustawiono krok, więc trzeba go odczytać ponownie.} PatchOfStepResult {Z pliku „{path}” nie da się zrobić łatki, bo krok niestandardowy tworzy go dopiero u gracza.} other {„{path}” jest niezgodne z zasadami strony.}}</value>
+    <value>{kind, select, ChangedAfterStoreInstall {„{path}” zmienił się po instalacji gry. Sprawdź pliki w sklepie i porównaj ponownie. Jeśli zapisuje go oprogramowanie paczki, dodaj go na karcie „Pliki zmieniane w grze”.} EmptyPackage {Paczka niczego nie zmienia.} InvalidPath {Ścieżka „{path}” jest pusta albo nieprawidłowa.} PathEscapesFolder {Ścieżka „{path}” wychodzi poza folder gry.} ReservedPath {„{path}” leży w folderze aplikacji albo sklepu w grze, a tam paczka nie może zapisywać.} DuplicatePath {Paczka zapisuje „{path}” dwa razy.} AuthorFilesOnOnePath {„{path}” i „{related}” trafiają w grze w to samo miejsce. Usuń jeden z nich z folderu.} ConflictingOperations {Ta operacja cofa wcześniejszą, np. usuwa plik zapisany przez paczkę albo zmienia nazwę pliku na tę samą: „{path}”.} PathConflict {W miejscu „{path}” jest folder tam, gdzie paczka potrzebuje pliku, albo plik tam, gdzie potrzebuje folderu.} GameCaseTwins {Gra ma „{path}” i „{related}”, które różnią się tylko wielkością liter.} AuthorFileMissing {W folderze z plikami nie ma „{path}” – pliki można porównać ponownie.} GameFileMissing {Nie ma pliku „{path}” w grze ani w krokach przed tym.} GameFileNotFromStore {„{path}” nie pochodzi ze sklepu. Może trafić do paczki tylko w całości.} FileRemovedEarlier {Wcześniejsza operacja usunęła już „{path}” albo zmieniła jego nazwę.} RenameOverwritesFile {Zmiana nazwy zastąpi plik gry „{path}”.} RenamedFileNotReplaced {Po zmianie nazwy w grze zabraknie pliku „{related}”.} TooManyFiles {Paczka ma więcej plików, niż aplikacja instaluje z jednej paczki.} PackageTooLarge {Paczka jest większa, niż aplikacja instaluje z jednej paczki.} TooManyThirdPartyNotices {Opis paczki mieści licencję i kod źródłowy najwyżej {notices, plural, one {# narzędzia lub biblioteki} few {# narzędzi i bibliotek} many {# narzędzi i bibliotek} other {# narzędzia lub biblioteki}}.} MissingTitle {Paczka aplikacji potrzebuje nazwy.} MissingVersion {Paczka aplikacji potrzebuje wersji.} LargerThanSiteTakes {Paczka ma {size}. To więcej, niż przyjmuje strona.} FormatNotOnSite {Strona nie przyjmuje plików wydań w tym formacie.} RuntimeFileInGame {Gra ma już „{path}”, który tworzy oprogramowanie z paczki. Przywróć oryginalne pliki gry, usuń ten plik i porównaj ponownie.} RuntimeFileKept {„{path}” został po teście w zmienionej postaci. Przywróć oryginalne pliki gry, usuń zachowane kopie i porównaj ponownie.} RuntimeFileAltered {„{path}” różni się od pliku ze sklepu. Przywróć oryginalne pliki gry i porównaj ponownie.} RuntimeFilePatched {„{path}” zmienia się podczas gry. {step, select, true {Nie może go użyć krok niestandardowy.} other {Zamiast łatki dołącz cały plik.}}} TooManyRuntimePaths {Na liście mieści się najwyżej {files, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}.} RuntimeWithoutCode {Paczka nie zawiera programu, który mógłby zmieniać pliki podczas gry.} StepWithoutItems {Krok nie tworzy jeszcze żadnego pliku.} StepFileNotChosen {{path} nie ma jeszcze pliku.} StepUnknownVariable {{related} nie należy do plików kroku.} StepArgumentsTooLong {Krok ma więcej albo dłuższe argumenty, niż mieści paczka: najwyżej {arguments, number}, a każdy do {characters, number} znaków.} StepInputChanged {„{path}” to inny plik niż ten, dla którego ustawiono krok. Odczytaj go ponownie.} PatchOfStepResult {Z pliku „{path}” nie można zrobić łatki, bo tworzy go krok niestandardowy.} other {„{path}” jest niezgodne z zasadami strony.}}</value>
   </data>
   <data name="Creator_FindingSuggestion" xml:space="preserve">
     <value>{finding} Czy chodziło o {path}?</value>
@@ -3685,10 +3685,10 @@
     <value>domyślnie</value>
   </data>
   <data name="Creator_EditText" xml:space="preserve">
-    <value>{difference, select, Changed {Łatka zawiera tylko to, czym plik różni się od oryginału, więc paczka nie zawiera pliku gry. Zadziała u graczy z taką samą wersją pliku – aplikacja sprawdzi to przed instalacją.} New {Gra nie ma tego pliku, więc trafi do niej w całości.} Unlisted {Sklep nie dostarcza tego pliku, więc trafi do paczki w całości.} other {Plik ma tę samą treść co plik gry {from}, więc wystarczy zmienić nazwę pliku gry zamiast pakować jego kopię.}}</value>
+    <value>{difference, select, Changed {Łatka zawiera tylko różnice. Zadziała u graczy z taką samą wersją pliku.} New {Nowy plik, którego nie ma w grze.} Unlisted {Sklep nie dostarcza tego pliku. Trafi do paczki w całości.} other {Ta sama treść co w pliku gry {from}. Wystarczy zmienić jego nazwę.}}</value>
   </data>
   <data name="Creator_WholeFileNote" xml:space="preserve">
-    <value>Cały plik pasuje tylko wtedy, gdy w całości jest pracą autora – strona poprosi wtedy o potwierdzenie, bo nie przyjmuje plików gry.</value>
+    <value>Wybierz cały plik tylko wtedy, gdy w całości jest pracą autora.</value>
   </data>
   <data name="Creator_ExpectedFolder" xml:space="preserve">
     <value>Gra trzyma plik o tej nazwie w folderze {folder}, a tutaj go nie odczyta.</value>
@@ -3712,7 +3712,7 @@
     <value>Usuń plik gry…</value>
   </data>
   <data name="Creator_AddDeleteText" xml:space="preserve">
-    <value>Paczka usunie go u graczy. Oryginał trafi do kopii zapasowej, więc cofnięcie instalacji go przywróci.</value>
+    <value>Paczka usunie go u graczy, a odinstalowanie go przywróci.</value>
   </data>
   <data name="Creator_AddRename" xml:space="preserve">
     <value>Zmień nazwę pliku gry…</value>
@@ -3724,7 +3724,7 @@
     <value>Dodaj</value>
   </data>
   <data name="Creator_AddNote" xml:space="preserve">
-    <value>Plik wybiera się z folderu gry {game}. Kopie i łatki biorą się z folderu z plikami – żeby je dodać, wystarczy dołożyć plik do folderu.</value>
+    <value>Plik wybiera się z folderu gry {game}. Aby dodać kopię lub łatkę, dołóż plik do folderu z plikami.</value>
   </data>
   <data name="Creator_PickGameFileTitle" xml:space="preserve">
     <value>Plik gry</value>
@@ -3742,7 +3742,7 @@
     <value>Przejść do trybu zaawansowanego?</value>
   </data>
   <data name="Creator_ToAdvanced" xml:space="preserve">
-    <value>Wykryte operacje staną się listą kroków do ułożenia po swojemu: kopie, łatki, zmiany nazw i usunięcia w dowolnej kolejności. Paczka będzie robić dokładnie to samo co teraz. Do trybu prostego można wrócić w każdej chwili, ale wtedy kreator ułoży operacje od nowa z porównania plików.</value>
+    <value>Operacje staną się listą kroków do dowolnego ułożenia. Po powrocie do trybu prostego kreator ułoży je od nowa.</value>
   </data>
   <data name="Creator_ToAdvancedConfirm" xml:space="preserve">
     <value>Przejdź do trybu zaawansowanego</value>
@@ -3763,10 +3763,10 @@
     <value>Kroki części {part}</value>
   </data>
   <data name="Creator_StepsLead" xml:space="preserve">
-    <value>Wykonują się u gracza po kolei; każdy widzi grę taką, jaką zostawiły kroki przed nim.</value>
+    <value>Kroki wykonują się u gracza po kolei.</value>
   </data>
   <data name="Creator_StepsEveryVersion" xml:space="preserve">
-    <value>Każdy krok działa we wszystkich wersjach gry, chyba że w jego wierszu wyłączy się niektóre z nich.</value>
+    <value>Krok działa we wszystkich wersjach gry. W jego wierszu można wyłączyć niektóre z nich.</value>
   </data>
   <data name="Creator_ModeName" xml:space="preserve">
     <value>Tryb części</value>
@@ -3826,10 +3826,10 @@
     <value>Krok niestandardowy</value>
   </data>
   <data name="Creator_AddCustomText" xml:space="preserve">
-    <value>Gdy łatka ani kopia nie wystarczą: filmy przez FFmpeg albo własny moduł. Działa w piaskownicy.</value>
+    <value>Dla filmów (FFmpeg) albo własnego modułu.</value>
   </data>
   <data name="Creator_StepsUnavailable" xml:space="preserve">
-    <value>W tym systemie brakuje piaskownicy, w której działają kroki niestandardowe, więc nie można tu przygotować ich plików.</value>
+    <value>Ten system nie obsługuje kroków niestandardowych.</value>
   </data>
   <data name="Creator_ShowStep" xml:space="preserve">
     <value>Pokaż krok</value>
@@ -3841,7 +3841,7 @@
     <value>Jaki krok niestandardowy?</value>
   </data>
   <data name="Creator_CustomText" xml:space="preserve">
-    <value>Plik powstaje na komputerze gracza z jego kopii gry, a paczka zawiera tylko pracę autora. Krok widzi wyłącznie wybrane dla niego pliki, bez sieci i innych programów, a wynik musi się zgadzać co do bajtu z wynikiem kreatora. Wynik nie może być programem, a błąd zostawia grę bez zmian.</value>
+    <value>Plik powstaje na komputerze gracza z jego kopii gry. Krok widzi tylko wybrane pliki, a wynik musi być identyczny jak w kreatorze.</value>
   </data>
   <data name="Creator_CustomFfmpeg" xml:space="preserve">
     <value>FFmpeg</value>
@@ -3895,7 +3895,7 @@
     <value>Plik taki jak {preset, select, audio {intro_pl.wav} other {intro_pl.ass}} w folderze pasuje do filmu intro.mp4 z gry. Filmy można też dodać ręcznie.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoAudio {Brak nagrania o tej nazwie} NoFonts {Brakuje folderu z czcionkami, a bez niego napisy się nie pokażą} MissingFont {W folderze z czcionkami nie ma „{font}”, więc część napisów by się nie pokazała} MissingLetters {Czcionka „{font}” nie ma znaków: {letters}} NotSubtitles {{file} nie jest plikiem napisów} NotAudio {{file} nie jest nagraniem} Encoding {Nie można odczytać pliku {file}; pomoże zapisanie go w UTF-8} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotWriteSound {Dźwięku {codec} nie można zapisać, więc ten film nie może dostać innej ścieżki} OneTrack {Film FLV mieści tylko jedną ścieżkę dźwięku} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
+    <value>{problem, select, NoSubtitles {Brak napisów o tej nazwie} NoAudio {Brak nagrania o tej nazwie} NoFonts {Brakuje folderu z czcionkami} MissingFont {W folderze z czcionkami nie ma „{font}”} MissingLetters {Czcionka „{font}” nie ma znaków: {letters}} NotSubtitles {{file} nie jest plikiem napisów} NotAudio {{file} nie jest nagraniem} Encoding {Nie można odczytać pliku {file}; pomoże zapisanie go w UTF-8} CannotWrite {{codec} można odczytać, ale nie zapisać, więc film nie zachowa formatu} CannotWriteSound {Dźwięku {codec} nie można zapisać, więc ten film nie może dostać innej ścieżki} OneTrack {Film FLV mieści tylko jedną ścieżkę dźwięku} CannotRead {Filmów {codec} nie można odczytać ani zapisać} Damaged {Pliku nie można odczytać jako filmu} FramesLost {Film pocięty na części gubi klatki} other {W wersji {store} ten film jest innym plikiem}}</value>
   </data>
   <data name="Creator_FilmWayOut" xml:space="preserve">
     <value>{problem, select, CannotRead {Gotowy film można dołączyć do paczki krokiem „Skopiuj plik”.} other {Ta wersja potrzebuje osobnego kroku, a oba kroki trzeba ograniczyć do ich wersji.}}</value>
@@ -3982,7 +3982,7 @@
     <value>Nie jest to konieczne: budowanie przetworzy każdy film, który nie jest gotowy.</value>
   </data>
   <data name="Creator_ArgumentsOwn" xml:space="preserve">
-    <value>Jedna lista dla wszystkich filmów, a każdy powstaje w całości. Jeśli argumenty zmieniają obraz, u gracza potrwa to znacznie dłużej niż przy gotowych ustawieniach.</value>
+    <value>Jedna lista dla wszystkich filmów. Argumenty zmieniające obraz wydłużą instalację u gracza.</value>
   </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Własny moduł</value>
@@ -3994,7 +3994,7 @@
     <value>Własny moduł · {file} · {size}</value>
   </data>
   <data name="Creator_ModuleProblem" xml:space="preserve">
-    <value>{problem, select, NotModule {{file} nie jest modułem WebAssembly.} Component {{file} jest komponentem WASI. Aplikacja uruchamia moduły skompilowane do wasm32-wasip1.} Library {{file} jest biblioteką bez funkcji startowej, więc nie ma czego uruchomić.} Threads {{file} wymaga wątków, których piaskownica nie ma.} TooLarge {{file} przekracza 32 MB, a większego modułu nie można użyć.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} Unreadable {Nie udało się odczytać pliku {file}, np. bo używa go inny program.} other {{file} wymaga funkcji {detail}, której piaskownica nie ma.}}</value>
+    <value>{problem, select, NotModule {{file} nie jest modułem WebAssembly.} Component {{file} jest komponentem WASI. Aplikacja uruchamia moduły skompilowane do wasm32-wasip1.} Library {{file} jest biblioteką bez funkcji startowej.} Threads {{file} wymaga wątków, których piaskownica nie ma.} TooLarge {{file} przekracza limit 32 MB.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} Unreadable {Nie udało się odczytać pliku {file}, np. bo używa go inny program.} other {{file} wymaga funkcji {detail}, której piaskownica nie ma.}}</value>
   </data>
   <data name="Creator_ModuleOutside" xml:space="preserve">
     <value>Moduł musi leżeć w folderze z plikami.</value>
@@ -4087,7 +4087,7 @@
     <value>{size} w {time}; dwa uruchomienia dały ten sam plik</value>
   </data>
   <data name="Creator_TrialProblem" xml:space="preserve">
-    <value>{problem, select, Differs {Dwa uruchomienia dały różne pliki, więc żaden gracz nie dostałby pliku autora. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.} NotWritten {Moduł zakończył pracę, ale nie zapisał {name}.} OutOfMemory {Modułowi zabrakło pamięci.} TimedOut {Moduł działał zbyt długo i został zatrzymany.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} other {Moduł zakończył pracę z błędem.}}</value>
+    <value>{problem, select, Differs {Dwa uruchomienia dały różne pliki. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.} NotWritten {Moduł zakończył pracę, ale nie zapisał {name}.} OutOfMemory {Modułowi zabrakło pamięci.} TimedOut {Moduł działał zbyt długo i został zatrzymany.} Blocked {System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.} other {Moduł zakończył pracę z błędem.}}</value>
   </data>
   <data name="Creator_PickFile" xml:space="preserve">
     <value>Wybierz plik</value>
@@ -4159,13 +4159,13 @@
     <value>Zwykłe archiwum (.zip)</value>
   </data>
   <data name="Creator_FormatReason" xml:space="preserve">
-    <value>{reason, select, PatchesFiles {Paczka nakłada łatki na pliki gry.} RenamesFiles {Paczka zmienia nazwy plików gry.} DeletesFiles {Paczka usuwa pliki gry.} ReadsAsManifestPackage {Zwykłe archiwum z tymi plikami wyglądałoby jak uszkodzona paczka aplikacji.} CarriesThirdPartyNotices {Paczka podaje licencję i kod źródłowy dołączonego narzędzia albo biblioteki, a zmieści je tylko opis paczki.} DeclaresRuntimeFiles {Paczka wskazuje pliki zmieniane przez jej oprogramowanie podczas gry, a może je podać tylko opis paczki.} RunsModules {Paczka tworzy pliki na komputerze gracza.} other {Paczka tylko dodaje albo nadpisuje pliki, więc wystarczy zwykły .zip ułożony względem folderu gry.}}</value>
+    <value>{reason, select, PatchesFiles {Paczka nakłada łatki na pliki gry.} RenamesFiles {Paczka zmienia nazwy plików gry.} DeletesFiles {Paczka usuwa pliki gry.} ReadsAsManifestPackage {Zwykłe archiwum z tymi plikami wyglądałoby jak uszkodzona paczka aplikacji.} CarriesThirdPartyNotices {Paczka podaje licencję i kod źródłowy narzędzia albo biblioteki.} DeclaresRuntimeFiles {Paczka wskazuje pliki zmieniane podczas gry.} RunsModules {Paczka tworzy pliki na komputerze gracza.} other {Paczka tylko dodaje albo nadpisuje pliki.}}</value>
   </data>
   <data name="Creator_ManifestOutcome" xml:space="preserve">
-    <value>Takie zmiany wykona tylko aplikacja: gracze zainstalują paczkę jednym kliknięciem, bez ręcznej instalacji.</value>
+    <value>Paczkę zainstaluje tylko aplikacja. Nie da się jej pobrać ze strony.</value>
   </data>
   <data name="Creator_ZipOutcome" xml:space="preserve">
-    <value>Aplikacja zainstaluje go jednym kliknięciem, a gracze bez niej rozpakują go do folderu gry.</value>
+    <value>Paczkę zainstaluje aplikacja. Można ją też rozpakować do folderu gry.</value>
   </data>
   <data name="Creator_FormatRules" xml:space="preserve">
     <value>Jak kreator wybiera format</value>
@@ -4216,10 +4216,10 @@
     <value>Usuń autora {name}</value>
   </data>
   <data name="Creator_ZipMetadata" xml:space="preserve">
-    <value>Zwykły .zip nie ma opisu paczki, więc autorów i opis zmian podaje się przy wydaniu na stronie.</value>
+    <value>Autorów i opis zmian podaje się przy wydaniu na stronie.</value>
   </data>
   <data name="Creator_BuildChecked" xml:space="preserve">
-    <value>Numer kompilacji zostanie sprawdzony jeszcze raz tuż przed budowaniem, żeby paczka pasowała do gry po aktualizacji.</value>
+    <value>Numer kompilacji zostanie sprawdzony jeszcze raz przed budowaniem.</value>
   </data>
   <data name="Creator_Build" xml:space="preserve">
     <value>Zbuduj paczkę</value>
@@ -4240,7 +4240,7 @@
     <value>Przerwać budowanie?</value>
   </data>
   <data name="Creator_StopBuild" xml:space="preserve">
-    <value>Przerwanie usuwa tylko paczkę, która właśnie powstaje. Gotowe paczki zostają, a poprzednia paczka o tej nazwie się nie zmienia.</value>
+    <value>Przerwanie usuwa tylko paczkę, która właśnie powstaje.</value>
   </data>
   <data name="Creator_StopBuildConfirm" xml:space="preserve">
     <value>Przerwij budowanie</value>
@@ -4288,7 +4288,7 @@
     <value>{several, select, true {Sprawdź paczki w grze} other {Sprawdź paczkę w grze}}</value>
   </data>
   <data name="Creator_TestText" xml:space="preserve">
-    <value>{several, select, true {Paczki zostaną zainstalowane} other {Paczka zostanie zainstalowana}} w grze {game} tak, jak zrobi to gracz. Oryginały zmienianych plików trafią do kopii zapasowej, a instalację można cofnąć jednym kliknięciem.</value>
+    <value>{several, select, true {Paczki zostaną zainstalowane} other {Paczka zostanie zainstalowana}} w grze {game} tak jak u gracza. Instalację można cofnąć jednym kliknięciem.</value>
   </data>
   <data name="Creator_TestInstall" xml:space="preserve">
     <value>Zainstaluj testowo</value>
@@ -4303,7 +4303,7 @@
     <value>{several, select, true {Paczki są zainstalowane} other {Paczka jest zainstalowana}} testowo w grze {game}</value>
   </data>
   <data name="Creator_TestInstalled" xml:space="preserve">
-    <value>Po sprawdzeniu w grze wystarczy cofnąć instalację – gra wróci do oryginalnych plików z kopii zapasowej. Na liście gier instalacja jest oznaczona jako testowa, a automatyczne aktualizacje jej nie dotyczą.</value>
+    <value>Po sprawdzeniu w grze cofnij instalację, a gra odzyska oryginalne pliki.</value>
   </data>
   <data name="Creator_Launch" xml:space="preserve">
     <value>Uruchom grę</value>
@@ -4330,10 +4330,10 @@
     <value>Pliki zmieniane w grze</value>
   </data>
   <data name="Creator_RuntimeLead" xml:space="preserve">
-    <value>Pliki, które oprogramowanie z paczki zapisuje w folderze gry podczas gry, np. lista, którą nadpisuje, kopia pliku gry, którą sobie zostawia, albo dziennik. Aplikacja skopiuje je przed instalacją, pominie przy sprawdzaniu plików i cofnie ich zmiany razem z resztą paczki.</value>
+    <value>Pliki, które oprogramowanie z paczki zapisuje w folderze gry podczas gry, np. dziennik. Odinstalowanie cofnie te zmiany.</value>
   </data>
   <data name="Creator_RuntimeNote" xml:space="preserve">
-    <value>Tylko to, co zapisuje oprogramowanie z paczki; zapisy stanu gry, jej ustawienia i dzienniki zostają poza listą. Paczka zapamięta, jak te pliki wyglądają teraz w grze, więc gra powinna być taka, jaką dostarcza sklep.</value>
+    <value>Bez zapisów, ustawień i dzienników samej gry. Gra powinna być teraz w wersji ze sklepu.</value>
   </data>
   <data name="Creator_RuntimePrompt" xml:space="preserve">
     <value>Czy oprogramowanie z paczki zapisuje coś w grze podczas gry? Takie pliki trzeba dopisać do tej listy.</value>
@@ -4366,7 +4366,7 @@
     <value>Usuń {path} z plików zmienianych podczas gry</value>
   </data>
   <data name="Creator_RuntimeWhy" xml:space="preserve">
-    <value>Paczka nie zawiera tego pliku – zapisuje go podczas gry oprogramowanie z paczki, a aplikacja cofnie te zmiany.</value>
+    <value>Plik zapisuje podczas gry oprogramowanie z paczki. Odinstalowanie cofnie te zmiany.</value>
   </data>
   <data name="Creator_BlockedRuntime" xml:space="preserve">
     <value>poprawić {count, plural, one {problem} few {# problemy} many {# problemów} other {# problemu}} na karcie „Pliki zmieniane w grze”</value>
@@ -4393,10 +4393,10 @@
     <value>{several, select, true {Opublikuj je na stronie} other {Opublikuj ją na stronie}}</value>
   </data>
   <data name="Creator_PublishManifest" xml:space="preserve">
-    <value>Na stronie plik trafia do wydania projektu: jako główna paczka albo jako składnik, a strona sama oznaczy, że wymaga aplikacji. Tam też ustawia się opis zmian i składniki.</value>
+    <value>Dodaj plik do wydania na stronie, jako główną paczkę albo składnik. Tam ustawia się też opis zmian.</value>
   </data>
   <data name="Creator_PublishZip" xml:space="preserve">
-    <value>Na stronie plik trafia do wydania projektu: jako główna paczka albo jako składnik. Tam też ustawia się opis zmian, autorów i składniki.</value>
+    <value>Dodaj plik do wydania na stronie, jako główną paczkę albo składnik. Tam ustawia się też opis zmian i autorów.</value>
   </data>
   <data name="Creator_SiteStores" xml:space="preserve">
     <value>Wyślij wszystkie pliki naraz. Strona przypisze je do wersji gry.</value>
@@ -4405,7 +4405,7 @@
     <value>Otwórz panel na stronie</value>
   </data>
   <data name="Creator_RebuildBlocked" xml:space="preserve">
-    <value>Po cofnięciu instalacji testowej można zbudować paczkę ponownie albo porównać pliki – kreator porównywałby je z plikami, które zmieniła paczka.</value>
+    <value>Aby zbudować paczkę ponownie albo porównać pliki, najpierw cofnij instalację testową.</value>
   </data>
   <data name="Creator_ConfirmBlocked" xml:space="preserve">
     <value>Najpierw trzeba {what}.</value>
@@ -4633,7 +4633,7 @@
     <value>{translated} z {total} · {delivery, select, Millennium {przez wtyczkę Millennium} other {przez tryb klasyczny}}</value>
   </data>
   <data name="GamePage_AchievementsMissing" xml:space="preserve">
-    <value>{translated} z {total} · {missing, plural, one {# osiągnięcie zostaje z oryginalnym tekstem, dopóki grupa go nie przetłumaczy} few {# osiągnięcia zostają z oryginalnymi tekstami, dopóki grupa ich nie przetłumaczy} many {# osiągnięć zostaje z oryginalnymi tekstami, dopóki grupa ich nie przetłumaczy} other {# osiągnięcia zostaje z oryginalnymi tekstami, dopóki grupa ich nie przetłumaczy}}</value>
+    <value>{translated} z {total} · {missing} bez tłumaczenia</value>
   </data>
   <data name="GamePage_AchievementsWithInstall" xml:space="preserve">
     <value>{translated} z {total} · razem z projektem grupy {team}, zamiast oficjalnych tekstów Steama</value>
@@ -4678,22 +4678,22 @@
     <value>Brak sposobu podmiany</value>
   </data>
   <data name="GamePage_AchievementsNoWay" xml:space="preserve">
-    <value>Ani Millennium, ani tryb klasyczny nie mają teraz dostępu do interfejsu Steama na tym komputerze.</value>
+    <value>Aplikacja nie ma teraz dostępu do interfejsu Steama.</value>
   </data>
   <data name="GamePage_AchievementsPluginOffTitle" xml:space="preserve">
     <value>Wtyczka jest wyłączona w Millennium</value>
   </data>
   <data name="GamePage_AchievementsPluginOff" xml:space="preserve">
-    <value>Tłumaczenie osiągnięć trafia do Steama przez wtyczkę aplikacji, wyłączoną na liście wtyczek Millennium. Po jej włączeniu tłumaczenie pojawi się przy następnym uruchomieniu Steama.</value>
+    <value>Wtyczka aplikacji jest wyłączona na liście wtyczek Millennium. Po jej włączeniu tłumaczenie pojawi się przy następnym uruchomieniu Steama.</value>
   </data>
   <data name="GamePage_AchievementsRestartTitle" xml:space="preserve">
     <value>Widoczne po ponownym uruchomieniu Steama</value>
   </data>
   <data name="GamePage_AchievementsRestart" xml:space="preserve">
-    <value>Steam musi wystartować ponownie, żeby {delivery, select, Millennium {wczytać wtyczkę} other {otworzyć port trybu klasycznego}}. Potem tłumaczenie pojawi się samo.</value>
+    <value>Steama nie trzeba uruchamiać ponownie od razu.</value>
   </data>
   <data name="GamePage_AchievementsRestartBlocked" xml:space="preserve">
-    <value>Gra ze Steama jest uruchomiona, a restart Steama by ją zamknął. Przycisk działa, gdy żadna gra ze Steama nie jest uruchomiona.</value>
+    <value>Najpierw zamknij grę uruchomioną ze Steama.</value>
   </data>
   <data name="GamePage_AchievementsRunning" xml:space="preserve">
     <value>Uruchomiona: {game}</value>
@@ -4711,7 +4711,7 @@
     <value>Ta wersja Steama blokuje podmianę</value>
   </data>
   <data name="GamePage_AchievementsHookBlocked" xml:space="preserve">
-    <value>Aktualizacja Steama zmieniła jego interfejs, więc Steam pokazuje teraz oryginalne teksty. Podmiana wróci z aktualizacją {delivery, select, Millennium {Millennium albo aplikacji} other {aplikacji}}.</value>
+    <value>Po aktualizacji Steam pokazuje oryginalne teksty. Tłumaczenie wróci z aktualizacją {delivery, select, Millennium {Millennium albo aplikacji} other {aplikacji}}.</value>
   </data>
   <data name="GamePage_AchievementsOtherLanguageTitle" xml:space="preserve">
     <value>Steam ma interfejs w innym języku</value>
@@ -4729,7 +4729,7 @@
     <value>{count, plural, one {Parametr uruchamiania {options} ustawiony w Steamie} few {Parametry uruchamiania {options} ustawione w Steamie} many {Parametry uruchamiania {options} ustawione w Steamie} other {Parametry uruchamiania {options} ustawione w Steamie}}</value>
   </data>
   <data name="GamePage_LaunchOptionsWaiting" xml:space="preserve">
-    <value>{count, plural, one {Parametr {options} zostanie ustawiony przy najbliższej okazji, najpóźniej przy następnym uruchomieniu Steama} few {Parametry {options} zostaną ustawione przy najbliższej okazji, najpóźniej przy następnym uruchomieniu Steama} many {Parametry {options} zostaną ustawione przy najbliższej okazji, najpóźniej przy następnym uruchomieniu Steama} other {Parametry {options} zostaną ustawione przy najbliższej okazji, najpóźniej przy następnym uruchomieniu Steama}}</value>
+    <value>{count, plural, one {Parametr {options} zostanie ustawiony najpóźniej przy następnym uruchomieniu Steama} few {Parametry {options} zostaną ustawione najpóźniej przy następnym uruchomieniu Steama} many {Parametry {options} zostaną ustawione najpóźniej przy następnym uruchomieniu Steama} other {Parametry {options} zostaną ustawione najpóźniej przy następnym uruchomieniu Steama}}</value>
   </data>
   <data name="GamePage_LaunchOptionsMissing" xml:space="preserve">
     <value>{count, plural, one {Brak parametru {options}, bez którego projekt nie działa} few {Brak parametrów {options}, bez których projekt nie działa} many {Brak parametrów {options}, bez których projekt nie działa} other {Brak parametrów {options}, bez których projekt nie działa}}</value>
@@ -4738,7 +4738,7 @@
     <value>Ustaw ponownie</value>
   </data>
   <data name="GamePage_LaunchOptionsRefused" xml:space="preserve">
-    <value>Parametry uruchamiania z tego projektu mogą uruchamiać polecenia, więc aplikacja ich nie ustawia</value>
+    <value>Aplikacja nie ustawia parametrów uruchamiania tego projektu, bo mogą uruchamiać polecenia</value>
   </data>
   <data name="GamePage_LaunchOptionsManualTitle" xml:space="preserve">
     <value>{count, plural, one {Projekt wymaga parametru uruchamiania} other {Projekt wymaga parametrów uruchamiania}}</value>
@@ -4768,7 +4768,7 @@
     <value>Tłumaczenie osiągnięć w Steamie</value>
   </data>
   <data name="Settings_AchievementTextsDescription" xml:space="preserve">
-    <value>Steam na tym komputerze pokazuje przetłumaczone osiągnięcia w bibliotece, nakładce w grze i powiadomieniach. Gry, które wyświetlają osiągnięcia we własnych menu, i strony Steama w przeglądarce zostają bez zmian.</value>
+    <value>Steam na tym komputerze pokazuje przetłumaczone osiągnięcia w bibliotece, nakładce w grze i powiadomieniach.</value>
   </data>
   <data name="Settings_AutoAchievementTexts" xml:space="preserve">
     <value>Włączaj automatycznie</value>
@@ -4780,7 +4780,7 @@
     <value>Tryb klasyczny bez Millennium</value>
   </data>
   <data name="Settings_ClassicModeDescription" xml:space="preserve">
-    <value>{millennium, select, true {Nieużywany, dopóki Millennium jest zainstalowane.} other {{folder, select, shared {Na czas działania Steama otwiera jego lokalny port debugowania, niezależnie od tego, które konto Windows uruchomi Steama. Przez ten port inne programy na tym komputerze, także z innych kont Windows, mogą sterować Steamem zalogowanego konta. Wyłączenie zamyka port przy następnym uruchomieniu Steama, o ile tryb klasyczny nie jest włączony na innym koncie Windows.} other {Na czas działania Steama otwiera jego lokalny port debugowania. Przez ten port inne programy na tym komputerze, także z innych kont, mogą sterować Steamem zalogowanego konta. Wyłączenie zamyka port przy następnym uruchomieniu Steama.}}}}</value>
+    <value>{millennium, select, true {Nieużywany, dopóki Millennium jest zainstalowane.} other {{folder, select, shared {Na czas działania Steama otwiera jego lokalny port debugowania, także dla innych kont Windows. Inne programy na tym komputerze, także z tych kont, mogą przez niego sterować zalogowanym kontem Steam. Wyłączenie działa od następnego uruchomienia Steama, o ile tryb klasyczny nie jest włączony na innym koncie Windows.} other {Na czas działania Steama otwiera jego lokalny port debugowania. Inne programy na tym komputerze, także z innych kont, mogą przez niego sterować zalogowanym kontem Steam. Wyłączenie działa od następnego uruchomienia Steama.}}}}</value>
   </data>
   <data name="Settings_SteamMillennium" xml:space="preserve">
     <value>Wtyczka Millennium</value>
@@ -4813,7 +4813,7 @@
     <value>Czym jest Millennium</value>
   </data>
   <data name="Settings_PortTaken" xml:space="preserve">
-    <value>Port 8080 jest zajęty przez inny program, więc Steam nie otworzył portu debugowania. Tłumaczenie osiągnięć wróci, gdy port będzie wolny przy starcie Steama.</value>
+    <value>Port 8080 jest zajęty przez inny program. Zwolnij go i uruchom Steam ponownie.</value>
   </data>
   <data name="NoticeAchievementTextsTitle" xml:space="preserve">
     <value>Tłumaczenie osiągnięć: {game}</value>
@@ -4834,7 +4834,7 @@
     <value>Zainstaluj {product}</value>
   </data>
   <data name="Installer_AsRoot" xml:space="preserve">
-    <value>{product} instaluje się w folderze domowym konta, więc instalator uruchamia się bez sudo.</value>
+    <value>Uruchom instalator bez sudo.</value>
   </data>
   <data name="Installer_Unsupported" xml:space="preserve">
     <value>{product} działa tylko w 64-bitowym systemie Linux na procesorach x86.</value>

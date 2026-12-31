@@ -147,9 +147,9 @@ public sealed partial class CreatorStepTests : IDisposable
     [AvaloniaTheory]
     [InlineData(ModuleProblem.NotModule, null, "font-baker.wasm nie jest modułem WebAssembly.")]
     [InlineData(ModuleProblem.Component, null, "font-baker.wasm jest komponentem WASI. Aplikacja uruchamia moduły skompilowane do wasm32-wasip1.")]
-    [InlineData(ModuleProblem.Library, null, "font-baker.wasm jest biblioteką bez funkcji startowej, więc nie ma czego uruchomić.")]
+    [InlineData(ModuleProblem.Library, null, "font-baker.wasm jest biblioteką bez funkcji startowej.")]
     [InlineData(ModuleProblem.Threads, null, "font-baker.wasm wymaga wątków, których piaskownica nie ma.")]
-    [InlineData(ModuleProblem.TooLarge, null, "font-baker.wasm przekracza 32 MB, a większego modułu nie można użyć.")]
+    [InlineData(ModuleProblem.TooLarge, null, "font-baker.wasm przekracza limit 32 MB.")]
     [InlineData(ModuleProblem.MissingImport, "env.log", "font-baker.wasm wymaga funkcji env.log, której piaskownica nie ma.")]
     [InlineData(null, "blocked", "System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.")]
     [InlineData(null, "outside", "Moduł musi leżeć w folderze z plikami.")]
@@ -198,7 +198,7 @@ public sealed partial class CreatorStepTests : IDisposable
             "System nie pozwolił uruchomić programu, który wykonuje moduły. Przyczyną może być program antywirusowy albo zasady ustawione na tym komputerze.",
             "Moduł zakończył pracę, ale nie zapisał {out:atlas}.",
             "Plik ui_atlas.dat okazał się programem, a krok niestandardowy nie może tworzyć programów, bibliotek ani skryptów, bo nikt nie może ich obejrzeć przed instalacją.",
-            "Dwa uruchomienia dały różne pliki, więc żaden gracz nie dostałby pliku autora. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.");
+            "Dwa uruchomienia dały różne pliki. Moduł nie może zależeć od czasu, losowości ani kolejności plików w folderze.");
         Hold();
         await StartMakingAsync(ui);
         ui.Click(ui.Button(Strings.Creator_Stop));

@@ -223,7 +223,7 @@
     <value>Several projects for {game}</value>
   </data>
   <data name="NoticeChoiceNeeded" xml:space="preserve">
-    <value>Different teams made them, so one of them needs to be chosen.</value>
+    <value>Different teams made them. Choose one to install.</value>
   </data>
   <data name="NoticeAvailableSummaryTitle" xml:space="preserve">
     <value>New for games on this computer</value>
@@ -250,7 +250,7 @@
     <value>Repair needed for {game}</value>
   </data>
   <data name="NoticeRepairNeeded" xml:space="preserve">
-    <value>The store changed the game's files, so the project needs to be installed again.</value>
+    <value>The store changed the game's files. Install the project again.</value>
   </data>
   <data name="NoticeInstalledTitle" xml:space="preserve">
     <value>Installed for {game}</value>
@@ -271,7 +271,7 @@
     <value>Installed again for {game}</value>
   </data>
   <data name="NoticeRepaired" xml:space="preserve">
-    <value>The store changed the game's files, so the project was installed again.</value>
+    <value>The store changed the game's files. The project was installed again.</value>
   </data>
   <data name="NoticeFailedTitle" xml:space="preserve">
     <value>{job, select, Install {Could not install for {game}} Update {Could not update for {game}} Repair {Could not repair for {game}} Uninstall {Could not uninstall from {game}} other {Something went wrong with {game}}}</value>
@@ -281,22 +281,22 @@
     <value>Open the app to see what went wrong.</value>
   </data>
   <data name="NoticeReleaseUnavailable" xml:space="preserve">
-    <value>The release is no longer available for download, so nothing was changed.</value>
+    <value>This release can no longer be downloaded. Nothing was changed.</value>
   </data>
   <data name="NoticePreviousReleaseLostTitle" xml:space="preserve">
     <value>The update for {game} failed</value>
   </data>
   <data name="NoticePreviousReleaseLost" xml:space="preserve">
-    <value>The previous release could not be put back, so the game has its original files. The project can be installed again.</value>
+    <value>The previous release could not be put back either. The game has its original files, and the project can be installed again.</value>
   </data>
   <data name="NoticeForgottenTitle" xml:space="preserve">
     <value>{game} is no longer installed</value>
   </data>
   <data name="NoticeForgotten" xml:space="preserve">
-    <value>The game's folder is gone, so the project installed in it was removed from the list.</value>
+    <value>The game's folder is gone. The project was removed from the list.</value>
   </data>
   <data name="NoticeForgottenKeepingBackups" xml:space="preserve">
-    <value>The game's folder is gone, so the project installed in it was removed from the list. The backed-up original files are kept and can be removed in the settings.</value>
+    <value>The game's folder is gone. The project was removed from the list, and the copies of the original files can be removed in the settings.</value>
   </data>
   <data name="NoticeStoreCheckAdvisedTitle" xml:space="preserve">
     <value>The files of {game} need a check</value>
@@ -305,7 +305,7 @@
     <value>The files of {game} need a check after {project}</value>
   </data>
   <data name="NoticeStoreCheckAdvised" xml:space="preserve">
-    <value>{reason, select, GameUpdated {The game was updated while the project was installed, so files its software changed stay as they are; copies of their originals are kept.} OriginalUnknown {Files the project's software changed are as they were before it was installed, but had been changed already then.} other {Some files stay as the project left them, since copies of their originals are missing or damaged.}} Checking the game's files in its store brings the game's own back.</value>
+    <value>{reason, select, GameUpdated {The game was updated while the project was installed. The files changed while the game runs stay as they are.} OriginalUnknown {Some files had been changed already before the project was installed.} other {Some files could not be put back, since their backups are missing or damaged.}} Check the game's files in its store.</value>
   </data>
   <data name="NoticeUpdateAvailableProjectTitle" xml:space="preserve">
     <value>Update for {project} ({game})</value>
@@ -328,7 +328,7 @@
     <value>The update of {project} ({game}) failed</value>
   </data>
   <data name="NoticePreviousReleaseLostProject" xml:space="preserve">
-    <value>The previous release could not be put back, so the files it had changed are original again. The project can be installed again.</value>
+    <value>The previous release could not be put back either. The files it had changed are original again, and the project can be installed again.</value>
   </data>
   <data name="NoticeForgottenProjectTitle" xml:space="preserve">
     <value>{project} ({game}) is no longer installed</value>
@@ -389,7 +389,7 @@
     <value>Controls in Game Mode</value>
   </data>
   <data name="Shell_ControlsText" xml:space="preserve">
-    <value>The window works with a keyboard and mouse and listens to the keys below. The controller's buttons are mapped to them in Steam: the STEAM button › “Controller Settings”.</value>
+    <value>The window works with a keyboard and mouse. The controller's buttons are mapped to keys in Steam: the STEAM button › “Controller Settings”.</value>
   </data>
   <data name="Shell_ControlsKey" xml:space="preserve">
     <value>Key</value>
@@ -563,7 +563,7 @@
     <value>Starting…</value>
   </data>
   <data name="Shell_ConnectingMessage" xml:space="preserve">
-    <value>The window is waiting for the part of the app that runs in the background and looks after the games.</value>
+    <value>The window is waiting for the app running in the background.</value>
   </data>
   <data name="Shell_UpdatingTitle" xml:space="preserve">
     <value>Finishing the update</value>
@@ -590,7 +590,7 @@
     <value>Different versions of the app</value>
   </data>
   <data name="Shell_VersionMismatch" xml:space="preserve">
-    <value>This window has version {window}, and the part of the app that runs in the background has version {agent}. These versions do not work together.</value>
+    <value>The window has version {window}, and the app running in the background has version {agent}. These versions do not work together.</value>
   </data>
   <data name="Shell_VersionMismatchCopy" xml:space="preserve">
     <value>{age, select, older {This window was started from an older copy of the app: {file}.} other {This window was started from a newer copy of the app: {file}.}}</value>
@@ -657,7 +657,7 @@
     <value>Close once the work is done?</value>
   </data>
   <data name="Shell_ExitAfterJobsMessage" xml:space="preserve">
-    <value>A job is still running. Stopping it halfway would leave its game half changed, so the app closes as soon as the running jobs are done and starts no new ones.</value>
+    <value>A job is still running. The app closes once it is done.</value>
   </data>
   <data name="Shell_ExitAfterJobs" xml:space="preserve">
     <value>Close when done</value>
@@ -699,7 +699,7 @@
     <value>Repaired</value>
   </data>
   <data name="Toast_Repaired" xml:space="preserve">
-    <value>{game} – the store changed the game's files, so the project was installed again.</value>
+    <value>{game} – the project was installed again after the game's files changed.</value>
   </data>
   <data name="Toast_AvailableTitle" xml:space="preserve">
     <value>Ready to install</value>
@@ -717,7 +717,7 @@
     <value>Several projects to choose from</value>
   </data>
   <data name="Toast_ChoiceNeeded" xml:space="preserve">
-    <value>{game} – different teams made them, so one has to be chosen to install.</value>
+    <value>{game} – several teams made projects for it. Choose one to install.</value>
   </data>
   <data name="Toast_UpdateAvailableTitle" xml:space="preserve">
     <value>Update available</value>
@@ -732,22 +732,22 @@
     <value>Needs a repair</value>
   </data>
   <data name="Toast_RepairNeeded" xml:space="preserve">
-    <value>{game} – the store changed the game's files, so the project has to be installed again.</value>
+    <value>{game} – the store changed the game's files. Install the project again.</value>
   </data>
   <data name="Toast_ForgottenTitle" xml:space="preserve">
     <value>Taken off the list</value>
   </data>
   <data name="Toast_Forgotten" xml:space="preserve">
-    <value>{game} – the game's folder is gone, so its install was taken off the list.</value>
+    <value>{game} – the game's folder is gone. Its install was taken off the list.</value>
   </data>
   <data name="Toast_ForgottenKeepingBackups" xml:space="preserve">
-    <value>{game} – the game's folder is gone; its backups stay and can be removed in the settings.</value>
+    <value>{game} – the game's folder is gone. Its backups can be removed in the settings.</value>
   </data>
   <data name="Toast_StoreCheckAdvisedTitle" xml:space="preserve">
     <value>Files left as they were</value>
   </data>
   <data name="Toast_StoreCheckAdvised" xml:space="preserve">
-    <value>{game} – {reason, select, GameUpdated {the game was updated while the project was installed, so files its software changed stay as they are; copies of their originals are kept} OriginalUnknown {files the project's software changed are as they were before it was installed, but had been changed already then} other {some files stay as the project left them, since copies of their originals are missing or damaged}}. Checking the game's files in {store} brings the game's own back.</value>
+    <value>{game} – {reason, select, GameUpdated {the game was updated while the project was installed. The files changed while the game runs stay as they are} OriginalUnknown {some files had been changed already before the project was installed} other {some files could not be put back, since their backups are missing or damaged}}. Check the game's files in {store}.</value>
   </data>
   <data name="Toast_PreviousReleaseLostTitle" xml:space="preserve">
     <value>The update failed</value>
@@ -798,7 +798,7 @@
     <value>{product}</value>
   </data>
   <data name="Onboarding_WelcomeLead" xml:space="preserve">
-    <value>{product} finds the games installed through the stores and matches them with projects from the site. It installs them in one click and keeps them up to date. Every change can be undone, since the original game files are always kept.</value>
+    <value>{product} finds the games on this computer and matches them with projects from the site. It installs them in one click and keeps them up to date, and every change can be undone.</value>
   </data>
   <data name="Onboarding_WelcomeNote" xml:space="preserve">
     <value>A few settings first; it takes less than a minute.</value>
@@ -807,7 +807,7 @@
     <value>How it works</value>
   </data>
   <data name="Onboarding_AutomationLead" xml:space="preserve">
-    <value>Choose how much {product} does by itself. Each of these settings can be changed later in Settings.</value>
+    <value>Choose what {product} does by itself.</value>
   </data>
   <data name="Onboarding_DetectTitle" xml:space="preserve">
     <value>Game detection</value>
@@ -861,7 +861,7 @@
     <value>Running in the background</value>
   </data>
   <data name="Onboarding_BackgroundLead" xml:space="preserve">
-    <value>{return, select, Tray {{product} works in the background, with an icon in the system tray, and looks after the projects even with the window closed.} AppMenu {{product} works in the background and looks after the projects even with the window closed, which opens again from the system's app list.} other {{product} works in the background and looks after the projects even with the window closed, which opens again from the shortcut in Steam's library.}}</value>
+    <value>{product} looks after the projects even after the window closes. {return, select, Tray {The window opens again from the icon in the system tray.} AppMenu {The window opens again from the system's app list.} other {The window opens again from the shortcut in Steam's library.}}</value>
     <comment>return is how the window comes back: Tray from the system tray's icon, AppMenu from the system's app list on a desktop without a tray, otherwise from the shortcut in Steam's library in Game Mode.</comment>
   </data>
   <data name="Onboarding_StartWithSystem" xml:space="preserve">
@@ -880,14 +880,14 @@
     <value>Closing the window asks what to do.</value>
   </data>
   <data name="Onboarding_ExitHint" xml:space="preserve">
-    <value>{return, select, Tray {The app quits completely from its icon's menu in the tray (right-click, then {exit}).} AppMenu {This desktop has no system tray, so the app quits completely from its icon's menu in the system's app list (right-click, then {exit}).} other {In Game Mode the app quits completely through “{exitTile}” when the window closes.}}</value>
+    <value>{return, select, Tray {The app quits completely from its icon's menu in the tray (right-click, then {exit}).} AppMenu {The app quits completely from its icon's menu in the system's app list (right-click, then {exit}).} other {In Game Mode the app quits completely through “{exitTile}” when the window closes.}}</value>
     <comment>return is how the window comes back: Tray from the system tray's icon, AppMenu from the system's app list on a desktop without a tray, otherwise from the shortcut in Steam's library in Game Mode. exit is the menu entry that exits the app, exitTile the close choice that does.</comment>
   </data>
   <data name="Onboarding_SteamTitle" xml:space="preserve">
     <value>Game Mode in Steam</value>
   </data>
   <data name="Onboarding_SteamLead" xml:space="preserve">
-    <value>In Game Mode, as on the Steam Deck, Steam shows only the windows of programs started from its library. A shortcut in Steam's library lets the window of {product} open there.</value>
+    <value>A shortcut in Steam's library opens the window of {product} in Game Mode, for example on the Steam Deck.</value>
   </data>
   <data name="Onboarding_SteamBackgroundTitle" xml:space="preserve">
     <value>Background work</value>
@@ -899,7 +899,7 @@
     <value>The window from Steam</value>
   </data>
   <data name="Onboarding_SteamWindow" xml:space="preserve">
-    <value>In Game Mode the window opens from the shortcut, like a game from the library.</value>
+    <value>In Game Mode Steam shows only programs started from its library.</value>
   </data>
   <data name="Onboarding_SteamControls" xml:space="preserve">
     <value>The window works with a keyboard and mouse; the controller's buttons are mapped to keys in Steam.</value>
@@ -971,7 +971,7 @@
     <value>No projects fit the detected games yet.</value>
   </data>
   <data name="Onboarding_SiteUnavailable" xml:space="preserve">
-    <value>The site could not be reached; matching projects will show up in My games later.</value>
+    <value>The site could not be reached. Matching projects will show up in My games later.</value>
   </data>
   <data name="Onboarding_ChosenSettings" xml:space="preserve">
     <value>Chosen settings</value>
@@ -1094,19 +1094,19 @@
     <value>No games with projects found yet</value>
   </data>
   <data name="Library_EmptyMessage" xml:space="preserve">
-    <value>A game shows here once it is found on this computer and the site has a project for it.</value>
+    <value>Games on this computer that have a project show here.</value>
   </data>
   <data name="Library_FoundOfflineTitle" xml:space="preserve">
     <value>Games found</value>
   </data>
   <data name="Library_FoundOfflineMessage" xml:space="preserve">
-    <value>Which of them have projects becomes clear once the connection is back.</value>
+    <value>Matching projects show once the connection is back.</value>
   </data>
   <data name="Library_AllHiddenTitle" xml:space="preserve">
     <value>All games are hidden</value>
   </data>
   <data name="Library_AllHiddenMessage" xml:space="preserve">
-    <value>Hidden games stay off the list. The “Hidden” filter shows them.</value>
+    <value>The “Hidden” filter shows them.</value>
   </data>
   <data name="Library_NoResultsTitle" xml:space="preserve">
     <value>No results</value>
@@ -1181,7 +1181,7 @@
     <value>{kind, select, Install {Installing failed} Update {Updating failed} Repair {Repairing failed} Uninstall {Uninstalling failed} FollowMove {Following the game failed} MoveBackups {Moving the backups failed} other {The job failed}}</value>
   </data>
   <data name="Library_PreviousLost" xml:space="preserve">
-    <value>The previous release could not be put back, so the files it changed are original again.</value>
+    <value>The previous release could not be put back. The files it changed are original again.</value>
   </data>
   <data name="Library_Retry" xml:space="preserve">
     <value>Try again</value>
@@ -1340,13 +1340,13 @@
     <value>Uninstall the project?</value>
   </data>
   <data name="GamePage_UninstallMessage" xml:space="preserve">
-    <value>The original files of {game} are put back, and the project is no longer installed there automatically. It can be installed again at any time.</value>
+    <value>{game} gets its original files back, and the project is no longer installed there automatically.</value>
   </data>
   <data name="GamePage_FailureCancelled" xml:space="preserve">
     <value>The job was cancelled.</value>
   </data>
   <data name="GamePage_FailureReason" xml:space="preserve">
-    <value>{reason, select, AlreadyRunning {Another job runs for this game.} GameNotDetected {{store} no longer reports this game.} GameNotReady {The game was not ready: {state}.} GameRunning {The game was running ({processes}).} GameFolderMissing {The game's folder is missing.} GameBusy {Another install was changing the game's files at the time.} FilesLocked {Some of the game's files are in use by: {processes}.} PermissionRequired {There is no permission to change the game's files ({file}).} NotEnoughSpace {Not enough space on {volume, select, none {the disk} home {the home folder's disk} other {{drive}}}{known, select, true { ({required} needed, {available} free)} other {}}.} OtherGame {The package was made for another game.} OtherVersionUnconfirmed {The package was made for another version of the game and waits for confirmation.} UnsupportedGameVersion {The game's files are another version than the package was made for.} GameCaseTwins {The game's folder has files or folders whose names differ only in letter case ({file}), so it is not clear which one the game reads.} NewReleaseIncompatible {The new release was made for another version of the game, so the installed one stayed.} AlreadyApplied {The game's files already have the package's content.} ConflictingInstall {Another installed project changes the same files.} KeptFilesPending {Files kept after an earlier uninstall still hold what its software left, so checking the game's files in {store} comes first.} KeptFilesBlockReplacement {Uninstalling the installed release would leave the files its software changed as they are, and the new packages write the same files, so uninstalling comes first, then checking the game's files in {store}, then installing again.} OtherProjectInstalled {Another project is installed on this game.} ManagedByOtherApp {Another app manages the game's files ({app}).} RecoveryPending {An earlier operation on this game waits to be finished.} InstallNotFound {This install is gone.} UnreadableInstall {The install's record cannot be read; a newer version of the app may have written it.} BackupFolderUnavailable {The folder with the original files is not available ({location}).} OriginalsMissing {The copy of the {files, plural, one {original of # file} other {originals of # files}} is missing, so {storeId, select, gog {reinstalling the game in {store}} other {checking the game's files in {store}}} comes first.} ProjectNotFound {The project is no longer on the site.} ProjectNotCompleted {The project is not completed yet.} ReleaseUnavailable {This release can no longer be downloaded.} NoPackage {This release has no package for this game.} Offline {There is no connection to the internet.} ServerError {The site did not answer properly.} DownloadCorrupt {The downloaded file was damaged.} InvalidPackage {The package is damaged.} AppUpdateRequired {The package needs a newer version of the app.} InstallFailed {Something went wrong, so every change was undone.} RollbackIncomplete {Not every change could be undone yet; the app tries again when it starts.} AccessDenied {A file could not be accessed.} DiskError {Writing to the disk failed.} other {Something unexpected went wrong.}}</value>
+    <value>{reason, select, AlreadyRunning {Another job runs for this game.} GameNotDetected {{store} no longer reports this game.} GameNotReady {The game was not ready: {state}.} GameRunning {The game was running ({processes}).} GameFolderMissing {The game's folder is missing.} GameBusy {Another install was changing the game's files at the time.} FilesLocked {Some of the game's files are in use by: {processes}.} PermissionRequired {There is no permission to change the game's files ({file}).} NotEnoughSpace {Not enough space on {volume, select, none {the disk} home {the home folder's disk} other {{drive}}}{known, select, true { ({required} needed, {available} free)} other {}}.} OtherGame {The package was made for another game.} OtherVersionUnconfirmed {The package was made for another version of the game and waits for confirmation.} UnsupportedGameVersion {The game's files are another version than the package was made for.} GameCaseTwins {The game's folder has files or folders whose names differ only in letter case ({file}).} NewReleaseIncompatible {The new release was made for another version of the game.} AlreadyApplied {The game's files already have the package's content.} ConflictingInstall {Another installed project changes the same files.} KeptFilesPending {Some of the game's files are still changed after an earlier uninstall. Check the game's files in {store} first.} KeptFilesBlockReplacement {The installed release cannot be replaced directly. Uninstall the project, check the game's files in {store} and install the project again.} OtherProjectInstalled {Another project is installed on this game.} ManagedByOtherApp {Another app manages the game's files ({app}).} RecoveryPending {An earlier operation on this game waits to be finished.} InstallNotFound {This install is gone.} UnreadableInstall {The install's record cannot be read; a newer version of the app may have written it.} BackupFolderUnavailable {The folder with the original files is not available ({location}).} OriginalsMissing {The copy of the {files, plural, one {original of # file} other {originals of # files}} is missing. {storeId, select, gog {Reinstall the game in {store} first.} other {Check the game's files in {store} first.}}} ProjectNotFound {The project is no longer on the site.} ProjectNotCompleted {The project is not completed yet.} ReleaseUnavailable {This release can no longer be downloaded.} NoPackage {This release has no package for this game.} Offline {There is no connection to the internet.} ServerError {The site did not answer properly.} DownloadCorrupt {The downloaded file was damaged.} InvalidPackage {The package is damaged.} AppUpdateRequired {The package needs a newer version of the app.} InstallFailed {Something went wrong. Every change was undone.} RollbackIncomplete {Not every change could be undone yet; the app tries again when it starts.} AccessDenied {A file could not be accessed.} DiskError {Writing to the disk failed.} other {Something unexpected went wrong.}}</value>
   </data>
   <data name="Library_Joined" xml:space="preserve">
     <value>{first} · {second}</value>
@@ -1373,7 +1373,7 @@
     <value>The copy of the original files still takes space on {volume, select, home {the home folder's disk} other {{drive}}}</value>
   </data>
   <data name="GamePage_BackupsText" xml:space="preserve">
-    <value>The folder with the copy of the originals ({folder}) cannot be reached: its drive is disconnected or does not answer, or the folder was renamed or moved. Until it is back, the project can be neither uninstalled nor updated.</value>
+    <value>The folder with the copy of the originals ({folder}) cannot be reached. Check that its drive is connected and that the folder was not renamed. Without it, the project can be neither uninstalled nor updated.</value>
   </data>
   <data name="GamePage_BackupsTitle" xml:space="preserve">
     <value>The copy of the originals is unavailable</value>
@@ -1382,7 +1382,7 @@
     <value>The copy of the originals is missing</value>
   </data>
   <data name="GamePage_OriginalsMissingText" xml:space="preserve">
-    <value>The copy of the {count, plural, one {original of # file} other {originals of # files}} was deleted. Before the project can be updated, repaired or uninstalled, {storeId, select, gog {the game has to be reinstalled in {store}, which brings back its original files. The app notices by itself once they are back.} steam {{store} has to bring back the game's original files. The app notices by itself once the check of the files is done.} other {{store} has to bring back the game's original files when it checks them. The app notices by itself once the check is done.}}</value>
+    <value>The copy of the {count, plural, one {original of # file} other {originals of # files}} is missing. {storeId, select, gog {Reinstall the game in {store} to get its original files back.} steam {Check the game's files in {store} to get the original ones back.} other {Check the game's files in {store} to get the original ones back.}}</value>
   </data>
   <data name="GamePage_OriginalsMissingLine" xml:space="preserve">
     <value>The copy of the {count, plural, one {original of # file} other {originals of # files}} is missing</value>
@@ -1427,7 +1427,7 @@
     <value>{done} of {total}</value>
   </data>
   <data name="GamePage_CancelledText" xml:space="preserve">
-    <value>{kind, select, Install {The game's files stay as they were.} Uninstall {The project stays installed.} other {Version {version} was put back, so the game is as it was before.}}</value>
+    <value>{kind, select, Install {The game's files stay as they were.} Uninstall {The project stays installed.} other {Version {version} was put back.}}</value>
   </data>
   <data name="GamePage_CancelledTitle" xml:space="preserve">
     <value>{kind, select, Install {Installing cancelled} Update {Updating cancelled} Repair {Repairing cancelled} Uninstall {Uninstalling cancelled} other {Job cancelled}}</value>
@@ -1439,7 +1439,7 @@
     <value>{hasSize, select, true {To version {version} · {size}} other {To version {version}}}</value>
   </data>
   <data name="GamePage_CaptionWaits" xml:space="preserve">
-    <value>{caption} · starts once connected</value>
+    <value>{caption} · needs a connection</value>
   </data>
   <data name="GamePage_ChangesHide" xml:space="preserve">
     <value>Hide the changes</value>
@@ -1460,7 +1460,7 @@
     <value>{team}: {status}, version {version}. Choose this project</value>
   </data>
   <data name="GamePage_ChooseText" xml:space="preserve">
-    <value>{count} teams made a project for this game. They stand side by side below; a click on one picks it to install. The choice can change until something is installed.</value>
+    <value>{count} teams made a project for this game. Choose one of the projects to install.</value>
   </data>
   <data name="GamePage_ChooseTitle" xml:space="preserve">
     <value>Choose a project</value>
@@ -1541,7 +1541,7 @@
     <value>Genres</value>
   </data>
   <data name="GamePage_GoneText" xml:space="preserve">
-    <value>If the game was uninstalled, the project can go too – this works without the internet as well.</value>
+    <value>If the game was uninstalled, the project can be removed too.</value>
   </data>
   <data name="GamePage_GoneTitle" xml:space="preserve">
     <value>This game is not found</value>
@@ -1571,7 +1571,7 @@
     <value>{duration, select, short {It takes a few seconds.} minute {It takes about a minute.} other {It takes a few minutes.}} The game must not run meanwhile.</value>
   </data>
   <data name="GamePage_InstallTextSteps" xml:space="preserve">
-    <value>{count, plural, one {# file is} other {# files are}} made on this computer from the installed game, which takes about {time}. The game can be played meanwhile; the install itself waits until it is closed.</value>
+    <value>Making {count, plural, one {# file} other {# files}} takes about {time}. The game can be played meanwhile, and the install starts once it is closed.</value>
     <comment>Instead of GamePage_InstallText for a package that makes files on this computer; time is a duration such as "4 min".</comment>
   </data>
   <data name="GamePage_StepsNote" xml:space="preserve">
@@ -1583,7 +1583,7 @@
     <comment>In an add-on's tooltip.</comment>
   </data>
   <data name="GamePage_FeatureStepsUnavailable" xml:space="preserve">
-    <value>This add-on makes files with a tool that this system cannot isolate safely, so it cannot be turned on here. A newer version of the system helps.</value>
+    <value>This add-on needs a newer version of the system.</value>
     <comment>In an add-on's tooltip.</comment>
   </data>
   <data name="GamePage_InstallTitle" xml:space="preserve">
@@ -1623,7 +1623,7 @@
     <value>The newest version has no package for this version of the game. One that fits installs by itself once the team releases it.</value>
   </data>
   <data name="GamePage_NotFoundText" xml:space="preserve">
-    <value>This game is not in “{library}” now. It may have been uninstalled, or its store stopped reporting it.</value>
+    <value>This game is not in “{library}”. It may have been uninstalled.</value>
   </data>
   <data name="GamePage_NotFoundTitle" xml:space="preserve">
     <value>This game is not here</value>
@@ -1641,7 +1641,7 @@
     <value>Open in the catalogue</value>
   </data>
   <data name="GamePage_NotInCatalogueText" xml:space="preserve">
-    <value>So there will be no new versions or description. Uninstalling still works, also without the internet.</value>
+    <value>There will be no new versions. Uninstalling still works.</value>
   </data>
   <data name="GamePage_NotInCatalogueTitle" xml:space="preserve">
     <value>The site no longer has this project</value>
@@ -1671,7 +1671,7 @@
     <value>The connection is tried again by itself</value>
   </data>
   <data name="GamePage_OfflineText" xml:space="preserve">
-    <value>Showing the last known data. The update starts once the connection is back; uninstalling works without it.</value>
+    <value>Showing the last known data. Updating is possible once the connection is back.</value>
   </data>
   <data name="GamePage_OpenFolder" xml:space="preserve">
     <value>Open the game's folder</value>
@@ -1695,7 +1695,7 @@
     <value>{reason, select, OtherBuild {The package was made for another build of the game} OtherStore {The package was made for another store's version of the game} other {The team has not confirmed it with this version of the game}}</value>
   </data>
   <data name="GamePage_UnconfirmedText" xml:space="preserve">
-    <value>{reason, select, OtherBuild {The files the package changes are as in the build it was made for. Other game files may have changed, so the project may not work in full.} OtherStore {The files the package changes fit the game. Other files of this version of the game may differ, so the project may not work in full.} other {The files the package changes fit the game. The team has not tried the project with the newest version of the game from {store} yet.}}</value>
+    <value>{reason, select, OtherBuild {The files to change match the package, but the game is another version. The project may not work in full.} OtherStore {The files to change match the package, but the game comes from another store. The project may not work in full.} other {The files to change match the package. The team has not tried the project with the newest version of the game from {store} yet.}}</value>
   </data>
   <data name="GamePage_ConfirmVersion" xml:space="preserve">
     <value>Install anyway</value>
@@ -1734,10 +1734,10 @@
     <value>The game's original files are back.</value>
   </data>
   <data name="GamePage_RemovedKept" xml:space="preserve">
-    <value>{reason, select, GameUpdated {The game's original files are back, except the files the project's software changed while the game ran: the game was updated meanwhile, so they stay as they are and copies of their originals are kept. Checking the game's files in {store} brings the game's own back.} OriginalUnknown {The game's original files are back. The files the project's software changed are as they were before this release was installed, but they had been changed already then; checking the game's files in {store} brings the game's own back.} Backup {The game's original files are back, except {count, plural, one {# file, which stays as the project left it, since the copy of its original went missing or got damaged} other {# files, which stay as the project left them, since the copies of their originals went missing or got damaged}}. Checking the game's files in {store} brings the game's own back.} other {The game's original files are back. {count, plural, one {# file that an update of the game changed after the install stays as the update left it.} other {# files that an update of the game changed after the install stay as the update left them.}}}}</value>
+    <value>{reason, select, GameUpdated {The game's original files are back, except those the project changed while the game ran. To get the original ones back, check the game's files in {store}.} OriginalUnknown {The files are as they were before the project was installed, but some had been changed already then. To get the original ones back, check the game's files in {store}.} Backup {The game's original files are back, except {count, plural, one {# file without an intact copy} other {# files without an intact copy}}. To get the original ones back, check the game's files in {store}.} other {The game's original files are back. {count, plural, one {# file changed by a game update stays as it is.} other {# files changed by a game update stay as they are.}}}}</value>
   </data>
   <data name="GamePage_RemovedForgotten" xml:space="preserve">
-    <value>The install's folder is gone, so no files were put back; only the app's record of the install and its backups were removed.</value>
+    <value>The install's folder is gone. Its record and backups were removed.</value>
   </data>
   <data name="GamePage_RemovedTitle" xml:space="preserve">
     <value>Project uninstalled</value>
@@ -1746,7 +1746,7 @@
     <value>Check the files in {store}</value>
   </data>
   <data name="GamePage_RuntimeLine" xml:space="preserve">
-    <value>While the game runs, the project's software also changes files in the game's folder; uninstalling undoes that too.</value>
+    <value>The project also changes files while the game runs. Uninstalling undoes that too.</value>
   </data>
   <data name="GamePage_RuntimeShow" xml:space="preserve">
     <value>Show the files</value>
@@ -1852,13 +1852,13 @@
     <comment>title is the author's name of the step, e.g. "Films with subtitles".</comment>
   </data>
   <data name="GamePage_StepText" xml:space="preserve">
-    <value>The files are made on this computer from the installed game, so it takes longer than copying. The game stays unchanged until all of them are ready, so it can be played meanwhile.</value>
+    <value>The files are made on this computer from the installed game. The game can be played meanwhile.</value>
   </data>
   <data name="GamePage_FilesReady" xml:space="preserve">
     <value>Everything is ready. {kind, select, Install {Installing} Update {Updating} Repair {Repairing} other {The job}} starts once the game is closed.</value>
   </data>
   <data name="GamePage_StepFailure" xml:space="preserve">
-    <value>{problem, select, Blocked {The system did not allow the program that makes the file {file} to start. An antivirus or a policy of this computer may be the reason.} ResultDiffers {The file {file} came out different from the one the package's authors checked, so it did not reach the game.} OutOfMemory {There was not enough memory to make the file {file}.} TimedOut {Making the file {file} took too long and was stopped.} other {The file {file} could not be made.}} The game was left unchanged.</value>
+    <value>{problem, select, Blocked {The system blocked the program that makes the file {file}. An antivirus may be the reason.} ResultDiffers {The file {file} came out different from the expected one.} OutOfMemory {There was not enough memory to make the file {file}.} TimedOut {Making the file {file} took too long and was stopped.} other {The file {file} could not be made.}} The game was left unchanged.</value>
     <comment>file is a path in the game, e.g. Movies/intro.mp4.</comment>
   </data>
   <data name="GamePage_StepsKept" xml:space="preserve">
@@ -1895,7 +1895,7 @@
     <value>Source code of {name}</value>
   </data>
   <data name="GamePage_TestText" xml:space="preserve">
-    <value>The package creator installed this package to try it out; it is never updated.</value>
+    <value>A test package from the package creator. It is never updated.</value>
   </data>
   <data name="GamePage_TestTitle" xml:space="preserve">
     <value>Test install</value>
@@ -1916,7 +1916,7 @@
     <value>{update, select, true {The new version cannot be installed here} other {The project cannot be installed here}}</value>
   </data>
   <data name="GamePage_StepsUnavailable" xml:space="preserve">
-    <value>This package makes files with a tool that this system cannot isolate safely, so it cannot be installed. A newer version of the system helps.</value>
+    <value>This package needs a newer version of the system.</value>
   </data>
   <data name="GamePage_UninstallProject" xml:space="preserve">
     <value>Uninstall project</value>
@@ -1928,10 +1928,10 @@
     <value>The team changed this version's packages</value>
   </data>
   <data name="GamePage_UpdateText" xml:space="preserve">
-    <value>The installed version is removed first, then the new one is installed. The game must not run meanwhile.</value>
+    <value>The new version replaces the installed one. The game must not run meanwhile.</value>
   </data>
   <data name="GamePage_UpdateTextSteps" xml:space="preserve">
-    <value>First, at most {count, plural, one {# file is} other {# files are}} made on this computer (up to about {time}), and the game can be played meanwhile. Then the new version replaces the installed one, and the game must not run for that.</value>
+    <value>Making at most {count, plural, one {# file} other {# files}} takes up to about {time}, and the game can be played meanwhile. The update itself starts once the game is closed.</value>
     <comment>In place of GamePage_UpdateText for an update that makes files.</comment>
   </data>
   <data name="GamePage_UpdateTitle" xml:space="preserve">
@@ -1968,7 +1968,7 @@
     <value>{age} ({date})</value>
   </data>
   <data name="GamePage_ChoosePreferred" xml:space="preserve">
-    <value>With the teams ordered in the settings, automatic installs take the highest one.</value>
+    <value>The order of teams for automatic installs is set in the settings.</value>
   </data>
   <data name="GamePage_DescriptionFilm" xml:space="preserve">
     <value>Film – opens in the browser</value>
@@ -1998,7 +1998,7 @@
     <value>The catalogue cannot be loaded</value>
   </data>
   <data name="Catalogue_UnavailableText" xml:space="preserve">
-    <value>There is no connection to the server, and the catalogue has not been saved on this computer yet. It loads once the connection is back. Installed projects work without a connection.</value>
+    <value>There is no connection to the server. The catalogue loads once the connection is back. Installed projects work as usual.</value>
   </data>
   <data name="Catalogue_FiltersName" xml:space="preserve">
     <value>Search and filters</value>
@@ -2073,7 +2073,7 @@
     <value>Nothing matches “{query}”</value>
   </data>
   <data name="Catalogue_NoResultsText" xml:space="preserve">
-    <value>No one has announced a project for this game yet, or its name is spelt differently.</value>
+    <value>The game may not be in the catalogue yet. Check the spelling.</value>
   </data>
   <data name="Catalogue_FilteredOutTitle" xml:space="preserve">
     <value>{hasQuery, select, true {Nothing matches “{query}” in the chosen filters} other {Nothing matches the chosen filters}}</value>
@@ -2163,7 +2163,7 @@
     <value>The game is on this computer.</value>
   </data>
   <data name="Catalogue_HereChoose" xml:space="preserve">
-    <value>The game is on this computer. One of the projects is chosen and installed in “{library}”.</value>
+    <value>The game is on this computer. The project is chosen in “{library}”.</value>
   </data>
   <data name="Catalogue_AbsentTitle" xml:space="preserve">
     <value>This game is not on this computer</value>
@@ -2184,7 +2184,7 @@
     <value>The project page cannot be loaded</value>
   </data>
   <data name="Catalogue_PageOfflineText" xml:space="preserve">
-    <value>There is no connection to the server, and this page is not on this computer yet. Showing what the catalogue knows.</value>
+    <value>There is no connection to the server. Only the catalogue's data is shown.</value>
   </data>
   <data name="Catalogue_TeamsLine" xml:space="preserve">
     <value>{count, plural, one {# project} other {# projects}}: {teams}</value>
@@ -2226,13 +2226,13 @@
     <value>Start with the system</value>
   </data>
   <data name="Settings_StartWithSystemDescription" xml:space="preserve">
-    <value>After signing in, {product} starts quietly in the background and looks after the installed projects at once.</value>
+    <value>After signing in, {product} starts in the background.</value>
   </data>
   <data name="Settings_CloseBehavior" xml:space="preserve">
     <value>After closing the window</value>
   </data>
   <data name="Settings_CloseBehaviorDescription" xml:space="preserve">
-    <value>What happens when the app's window closes. {return, select, Tray {The app also exits for good from its icon's menu in the system tray.} AppMenu {This desktop has no system tray: the window opens again from the system's app list, and the app exits for good from its icon's menu there.} other {In Game Mode the window opens again from the shortcut in Steam's library, and “{exitTile}” exits the app for good.}}</value>
+    <value>What happens when the app's window closes. {return, select, Tray {The app also exits for good from its icon's menu in the system tray.} AppMenu {The window opens again from the system's app list. The app exits for good from its icon's menu there.} other {In Game Mode the window opens again from the shortcut in Steam's library, and “{exitTile}” exits the app for good.}}</value>
     <comment>return is how the window comes back: Tray from the system tray's icon, AppMenu from the system's app list on a desktop without a tray, otherwise from the shortcut in Steam's library in Game Mode. exitTile is the close choice that exits the app.</comment>
   </data>
   <data name="Settings_CloseInGameMode" xml:space="preserve">
@@ -2308,13 +2308,13 @@
     <value>Install new projects automatically</value>
   </data>
   <data name="Settings_AutoInstallDescription" xml:space="preserve">
-    <value>A project found for one of the games is installed without asking. When this is off, a notice tells about it and the install waits for a decision.</value>
+    <value>A project found for a game is installed without asking. When this is off, only a notice shows.</value>
   </data>
   <data name="Settings_AutoUpdate" xml:space="preserve">
     <value>Update projects automatically</value>
   </data>
   <data name="Settings_AutoUpdateDescription" xml:space="preserve">
-    <value>When a team releases a new version of an installed project, it is installed in place of the old one.</value>
+    <value>New versions of installed projects install by themselves.</value>
   </data>
   <data name="Settings_Reapply" xml:space="preserve">
     <value>Install again after a game update</value>
@@ -2326,22 +2326,22 @@
     <value>System notifications</value>
   </data>
   <data name="Settings_NotificationsDescription" xml:space="preserve">
-    <value>A notification tells when a project is installed, updated or found.</value>
+    <value>Notifications about installed, updated and found projects.</value>
   </data>
   <data name="Settings_NotificationsInGameMode" xml:space="preserve">
     <value>In Game Mode the app sends no system notifications; what needs attention waits under “{todo}” in “{library}”.</value>
   </data>
   <data name="Settings_AutomationNote" xml:space="preserve">
-    <value>Automatic updates can also be turned off for a single game on its page. Games that run or that their store updates are left alone.</value>
+    <value>Automatic updates can also be turned off for a single game on its page.</value>
   </data>
   <data name="Settings_Teams" xml:space="preserve">
     <value>Preferred teams</value>
   </data>
   <data name="Settings_TeamsDescription" xml:space="preserve">
-    <value>When several teams made a project for one game and none was chosen, automatic installs take the project of the team highest on this list.</value>
+    <value>When several teams made a project for one game and none was chosen, the project of the team highest on the list is installed automatically.</value>
   </data>
   <data name="Settings_TeamsEmpty" xml:space="preserve">
-    <value>No team is on the list, so a game with projects of several teams waits for a choice.</value>
+    <value>The list is empty. Games with projects of several teams wait for a choice.</value>
   </data>
   <data name="Settings_TeamsSearch" xml:space="preserve">
     <value>Find a team to add…</value>
@@ -2374,19 +2374,19 @@
     <value>Where to keep the games' original files</value>
   </data>
   <data name="Settings_BackupLocationDescription" xml:space="preserve">
-    <value>Before a project changes a game's file, the original is put aside, so every project can be uninstalled, even without the internet.</value>
+    <value>With copies of the games' original files, a project can be uninstalled at any time.</value>
   </data>
   <data name="Settings_BackupGameFolder" xml:space="preserve">
     <value>Game folder</value>
   </data>
   <data name="Settings_BackupGameFolderDescription" xml:space="preserve">
-    <value>A hidden folder next to the game's files, on the same drive. Even large files are put aside at once and take no room on other drives.</value>
+    <value>A hidden folder in the game's folder. It works fastest and takes no room on other drives.</value>
   </data>
   <data name="Settings_BackupAppData" xml:space="preserve">
     <value>App data</value>
   </data>
   <data name="Settings_BackupAppDataDescription" xml:space="preserve">
-    <value>The app's data folder. No hidden folder appears next to the games, but large files are copied, which takes time and room there.</value>
+    <value>The app's data folder. Copying large files takes longer and takes up room on its drive.</value>
   </data>
   <data name="Settings_BackupCustom" xml:space="preserve">
     <value>Another folder</value>
@@ -2413,7 +2413,7 @@
     <value>The folder is changed in Desktop Mode.</value>
   </data>
   <data name="Settings_BackupFolderProblem" xml:space="preserve">
-    <value>{problem, select, NotFullyQualified {This is not a whole path of a folder.} Missing {This folder does not exist.} NetworkFolder {A network folder may be gone exactly when a game needs its originals back, so only a local drive can hold the backups.} NotWritable {The app cannot write to this folder.} InsideGameFolder {A store may remove or check a game's folder, so the backups cannot go inside one.} InsideAppFolder {The app's updates replace its own folder, so the backups cannot go inside it.} other {This folder cannot hold the backups.}}</value>
+    <value>{problem, select, NotFullyQualified {This is not a whole path of a folder.} Missing {This folder does not exist.} NetworkFolder {Only a local drive can hold the backups.} NotWritable {The app cannot write to this folder.} InsideGameFolder {This folder is inside a game's folder or holds one. Choose another.} InsideAppFolder {This folder is inside the app's folder or holds it. Choose another.} other {This folder cannot hold the backups.}}</value>
   </data>
   <data name="Settings_BackupsKept" xml:space="preserve">
     <value>The games' original files are kept for {count, plural, one {# game} other {# games}}.</value>
@@ -2422,7 +2422,7 @@
     <value>The backups of {count, plural, one {# game are} other {# games are}} still in the earlier place: {place}. New backups already go to the new one.</value>
   </data>
   <data name="Settings_BackupsElsewhereUnavailable" xml:space="preserve">
-    <value>The backups of {count, plural, one {# game are} other {# games are}} still in the earlier place: {place}. It cannot be reached now, so they can be moved only once it is back.</value>
+    <value>The backups of {count, plural, one {# game are} other {# games are}} still in the earlier place, which cannot be reached now: {place}.</value>
   </data>
   <data name="Settings_PlaceGameFolders" xml:space="preserve">
     <value>in the games' folders</value>
@@ -2446,7 +2446,7 @@
     <value>{position} of {total, plural, one {# game} other {# games}}</value>
   </data>
   <data name="Settings_StopMovingTip" xml:space="preserve">
-    <value>The game being moved now is finished first, so nothing is left halfway.</value>
+    <value>Moving stops after the current game.</value>
   </data>
   <data name="Settings_BackupsUnavailableTitle" xml:space="preserve">
     <value>The backup folder is not available</value>
@@ -2458,7 +2458,7 @@
     <value>Kept backups</value>
   </data>
   <data name="Settings_LeftoversDescription" xml:space="preserve">
-    <value>Backups of games uninstalled in their store, and copies of the originals of files that uninstalling left as a project's software changed them.</value>
+    <value>Copies of files kept from uninstalled games and projects.</value>
   </data>
   <data name="Settings_RemoveLeftover" xml:space="preserve">
     <value>Remove</value>
@@ -2470,13 +2470,13 @@
     <value>Remove the backups of {game}?</value>
   </data>
   <data name="Settings_RemoveLeftoverMessage" xml:space="preserve">
-    <value>The original files kept in {folder} ({size}) are deleted. The game is no longer installed, so nothing needs them.</value>
+    <value>The original files kept in {folder} ({size}) are deleted. The game is no longer on this computer.</value>
   </data>
   <data name="Settings_KeptLead" xml:space="preserve">
-    <value>{reason, select, GameUpdated {The game was updated while {project} was installed, so uninstalling left the files its software changed as they are and kept copies of their originals.} Backup {Uninstalling {project} left the files its software changed as they are, since copies of some originals went missing or got damaged; the sound copies are kept.} Changed {Uninstalling {project} left the files its software changed as they are, since a link or a folder now stands at one of them; copies of their originals are kept.} OriginalUnknown {The files {project} changed while the game ran are as they were before it was installed, but they had been changed already then.} other {Copies of files from before {project} was installed are kept, since replacing it did not finish.}}</value>
+    <value>{reason, select, GameUpdated {The game was updated while {project} was installed. The files changed while the game runs stay as they are, and copies of their originals are kept.} Backup {Uninstalling {project} left the files changed while the game runs as they were, since some of the copies are missing or damaged.} Changed {Uninstalling {project} left the files changed while the game runs as they were, and copies of their originals are kept.} OriginalUnknown {The files {project} changed while the game ran had been changed already before it was installed.} other {Copies of files from before {project} was installed are kept.}}</value>
   </data>
   <data name="Settings_KeptAdvice" xml:space="preserve">
-    <value>Checking the game's files in {store} brings the game's own back; after that the copies can go.</value>
+    <value>Check the game's files in {store}, then remove the copies.</value>
   </data>
   <data name="Settings_KeptFiles" xml:space="preserve">
     <value>{count, plural, one {# file} other {# files}}</value>
@@ -2488,7 +2488,7 @@
     <value>Folders added by hand</value>
   </data>
   <data name="Settings_AddedFoldersDescription" xml:space="preserve">
-    <value>The games of the stores are found without help. These are the folders added in “{help}”; taking one off the list leaves installed projects alone.</value>
+    <value>Folders added by hand in “{help}”. Taking one off the list leaves installed projects alone.</value>
   </data>
   <data name="Settings_FolderKind" xml:space="preserve">
     <value>{store, select, steam {Steam library} gog {GOG games folder} epic {Epic Games Store game folder} other {{name}}}</value>
@@ -2542,7 +2542,7 @@
     <value>Clear the cache</value>
   </data>
   <data name="Settings_ClearCacheDescription" xml:space="preserve">
-    <value>Images, saved project pages, and the packages and made files that no installed project needs are deleted. The backups of original files stay.</value>
+    <value>Images, saved pages, and unneeded packages and made files are deleted. The copies of original files stay.</value>
   </data>
   <data name="Settings_ClearCacheBusy" xml:space="preserve">
     <value>The cache can be cleared once no job is running.</value>
@@ -2596,7 +2596,7 @@
     <value>Uninstall {product}?</value>
   </data>
   <data name="Uninstall_Message" xml:space="preserve">
-    <value>{installs, select, true {The program leaves this computer. The app's data and the projects in games stay, so the app, installed again, looks after them as before.} other {The program leaves this computer. The app's data stays, so the app, installed again, keeps its settings.}}</value>
+    <value>{installs, select, true {The program leaves this computer. The app's data and the projects in games stay.} other {The program leaves this computer. The app's data stays.}}</value>
   </data>
   <data name="Uninstall_Removed" xml:space="preserve">
     <value>Removed</value>
@@ -2632,7 +2632,7 @@
     <value>The shortcut in Steam's library, which can be removed in Steam</value>
   </data>
   <data name="Uninstall_Warning" xml:space="preserve">
-    <value>Without the app the projects stay in the games, and the copies of original files do not go back by themselves. “{uninstallAll}” in the “{appData}” section puts the original files back before the app is uninstalled.</value>
+    <value>To put the games' original files back, use “{uninstallAll}” in the “{appData}” section before uninstalling the app.</value>
   </data>
   <data name="Uninstall_GoToAppData" xml:space="preserve">
     <value>Go to the “{appData}” section</value>
@@ -2662,7 +2662,7 @@
     <value>The app could not be uninstalled</value>
   </data>
   <data name="Uninstall_FailedMessage" xml:space="preserve">
-    <value>{step, select, Autostart {Starting with the system could not be turned off, so nothing was removed.} Integration {The menu entry, icons and link handling could not be removed, so everything is back in place.} other {The program file could not be removed, so everything is back in place.}} The app keeps running.</value>
+    <value>{step, select, Autostart {Starting with the system could not be turned off. Nothing was removed.} Integration {The menu entry, icons and link handling could not be removed. Everything is back in place.} other {The program file could not be removed. Everything is back in place.}} The app keeps running.</value>
   </data>
   <data name="Uninstall_FailedUnrestored" xml:space="preserve">
     <value>The app could not be uninstalled, and not everything it removed meanwhile came back. The app keeps running, and its next start puts the rest back.</value>
@@ -2686,7 +2686,7 @@
     <value>The app's data stayed in the folders</value>
   </data>
   <data name="Uninstalled_InstallsKept" xml:space="preserve">
-    <value>The projects in {count, plural, one {# game} other {# games}} stayed too. Installed again, the app looks after them as before.</value>
+    <value>The projects in {count, plural, one {# game} other {# games}} and the copies of original files stayed too.</value>
   </data>
   <data name="Uninstalled_Close" xml:space="preserve">
     <value>Close the window</value>
@@ -2731,7 +2731,7 @@
     <value>Install test versions</value>
   </data>
   <data name="Settings_UpdatePrereleasesDescription" xml:space="preserve">
-    <value>{product} also updates to test versions, which bring new features sooner but may have more bugs.</value>
+    <value>Test versions bring new features sooner but may have more bugs.</value>
   </data>
   <data name="Settings_AboutText" xml:space="preserve">
     <value>An open-source app that finds the games on this computer and installs the projects that fans made for them.</value>
@@ -2791,7 +2791,7 @@
     <value>{library} is not available. Its games come back once its drive is connected.</value>
   </data>
   <data name="Undetected_LibraryUnreadable" xml:space="preserve">
-    <value>{library} could not be read, so its games are as the last check found them.</value>
+    <value>{library} could not be read. Its games are shown as the last check found them.</value>
   </data>
   <data name="Undetected_UnreadableEntries" xml:space="preserve">
     <value>{count, plural, one {# record} other {# records}} in {library} could not be read.</value>
@@ -2806,7 +2806,7 @@
     <value>Is the game outside the store's library?</value>
   </data>
   <data name="Undetected_OutsideText" xml:space="preserve">
-    <value>A picked folder is added when the store's own files confirm where its games came from, the same files that games are found by.</value>
+    <value>The folder has to hold files of the store that the game comes from.</value>
   </data>
   <data name="Undetected_AddLibrary" xml:space="preserve">
     <value>Add a library folder</value>
@@ -2842,7 +2842,7 @@
     <value>{folder} was added: {games, plural, one {# game} other {# games}} found there, none with a project to install yet.</value>
   </data>
   <data name="Undetected_Rejection" xml:space="preserve">
-    <value>{rejection, select, NoEvidence {This folder holds no Steam library, no GOG game and no Epic Games Store game.} GameOutsideLibrary {This game is in no library of its store, so where it came from cannot be confirmed. Once its folder is added in the store itself, the game shows here by itself.} DlcOnly {This folder holds only additional content (DLC); the base game's folder is the one that can be added.} AlreadyAdded {This folder is on the list already: {settings}, game libraries.} AlreadyDetected {This library or game is found already; its games are in “{library}”.} Unreachable {The folder could not be read; its drive may be disconnected.} other {This folder cannot be added.}}</value>
+    <value>{rejection, select, NoEvidence {This folder holds no Steam library, no GOG game and no Epic Games Store game.} GameOutsideLibrary {This game is in no library of its store. Add its folder in the store, and the game shows here by itself.} DlcOnly {This folder holds only additional content (DLC); the base game's folder is the one that can be added.} AlreadyAdded {This folder is on the list already: {settings}, game libraries.} AlreadyDetected {This library or game is found already; its games are in “{library}”.} Unreachable {The folder could not be read; its drive may be disconnected.} other {This folder cannot be added.}}</value>
   </data>
   <data name="Licenses_Subtitle" xml:space="preserve">
     <value>The terms of {product}, and the work of others it is built from.</value>
@@ -3073,13 +3073,13 @@
     <value>The {product} window closed unexpectedly</value>
   </data>
   <data name="Shell_UncleanExitWindowMessage" xml:space="preserve">
-    <value>The games' files are safe: the window never changes them itself, and the app kept running in the background.</value>
+    <value>The games' files are safe, and the app kept running in the background.</value>
   </data>
   <data name="Shell_ErrorReportTitle" xml:space="preserve">
     <value>Error report</value>
   </data>
   <data name="Shell_ErrorReportText" xml:space="preserve">
-    <value>The error's description can be sent to the app's authors, so they find its cause sooner. The report holds no user name, file contents, paths or games.</value>
+    <value>The error's description can be sent to the app's authors. The report holds no user name, file contents, paths or games.</value>
   </data>
   <data name="Shell_ErrorReportShow" xml:space="preserve">
     <value>Show what will be sent</value>
@@ -3328,7 +3328,7 @@
     <value>The game must be clean</value>
   </data>
   <data name="Creator_CleanGame" xml:space="preserve">
-    <value>No mods or other changes, in the version players have. Files edited right in the game's folder are best copied somewhere safe first: checking the game's files in its store overwrites them.</value>
+    <value>No mods or other changes, in the version players have. First copy files edited right in the game's folder somewhere safe: checking the game's files in its store overwrites them.</value>
   </data>
   <data name="Creator_SearchGames" xml:space="preserve">
     <value>Search games…</value>
@@ -3382,13 +3382,13 @@
     <value>This folder overlaps the game's folder</value>
   </data>
   <data name="Creator_GameFolder" xml:space="preserve">
-    <value>The creator needs a folder of its own with the changed files only. Copied to a new folder outside the game, with their subfolders kept (e.g. data/strings.bin), they can be compared.</value>
+    <value>Choose a separate folder outside the game with only the changed files, in the same subfolders as in the game (e.g. data/strings.bin).</value>
   </data>
   <data name="Creator_DroppedFilesTitle" xml:space="preserve">
     <value>A folder is needed, not single files</value>
   </data>
   <data name="Creator_DroppedFiles" xml:space="preserve">
-    <value>The creator compares a whole folder laid out like the game. Dropping the folder that holds the files is enough.</value>
+    <value>Drop the whole folder, laid out like the game.</value>
   </data>
   <data name="Creator_KindCopy" xml:space="preserve">
     <value>Copy</value>
@@ -3421,19 +3421,19 @@
     <value>File {number} of {count}</value>
   </data>
   <data name="Creator_ReadOnlyNote" xml:space="preserve">
-    <value>The game's files are only read: sizes come first, and SHA-256 hashes only where the sizes match.</value>
+    <value>The game's files are only read.</value>
   </data>
   <data name="Creator_CompareCancelledTitle" xml:space="preserve">
     <value>The comparison was stopped</value>
   </data>
   <data name="Creator_CompareCancelled" xml:space="preserve">
-    <value>Nothing was changed. The comparison can run again at any time.</value>
+    <value>Nothing was changed.</value>
   </data>
   <data name="Creator_CompareFailedTitle" xml:space="preserve">
     <value>The files could not be read</value>
   </data>
   <data name="Creator_CompareFailed" xml:space="preserve">
-    <value>A file of the folder or of the game could not be read, e.g. because another program holds it. Once it is closed, the files can be compared again.</value>
+    <value>A file of the folder or of the game could not be read. Close the programs that may be using it and compare again.</value>
   </data>
   <data name="Creator_CompareStoppedTitle" xml:space="preserve">
     <value>The files were not compared</value>
@@ -3442,7 +3442,7 @@
     <value>{reason, select, GameFolderMissing {The game's folder is gone} AuthorFolderMissing {The folder with the files is gone} AuthorFolderUnavailable {The folder does not answer} GameFolder {This is the game's folder} FoldersOverlap {This folder overlaps the game's folder} GameHasInstall {A package is installed on the game} other {Another app manages the game's files}}</value>
   </data>
   <data name="Creator_Block" xml:space="preserve">
-    <value>{reason, select, GameFolderMissing {The game's folder ({path}) is not there any more. The store may have moved or uninstalled the game.} AuthorFolderMissing {The folder {path} is not there any more. It may have been moved or renamed.} AuthorFolderUnavailable {The folder {path} does not answer. The comparison can run again once it is available.} GameFolder {The creator needs a folder of its own with the changed files only, outside the game.} FoldersOverlap {The creator needs a folder of its own with the changed files only, outside the game.} GameHasInstall {Its files would be compared as if they were the game's. Once it is uninstalled, the files can be compared.} other {{app} keeps its files in {path}, which would be compared as if they were the game's. Once it is removed there, the files can be compared.}}</value>
+    <value>{reason, select, GameFolderMissing {The game's folder ({path}) is not there any more. The store may have moved or uninstalled the game.} AuthorFolderMissing {The folder {path} is not there any more. It may have been moved or renamed.} AuthorFolderUnavailable {The folder {path} does not answer. The comparison can run again once it is available.} GameFolder {Choose a separate folder outside the game with only the changed files.} FoldersOverlap {Choose a separate folder outside the game with only the changed files.} GameHasInstall {Its files would be compared as if they were the game's. Once it is uninstalled, the files can be compared.} other {{app} keeps its files in {path}, which would be compared as if they were the game's. Once it is removed there, the files can be compared.}}</value>
   </data>
   <data name="Creator_CompareAgain" xml:space="preserve">
     <value>Compare again</value>
@@ -3451,7 +3451,7 @@
     <value>The files do not differ from the game's</value>
   </data>
   <data name="Creator_Nothing" xml:space="preserve">
-    <value>{hasList, select, true {The package would be empty, as the folder holds only unchanged files of the game.} other {The package would be empty. Most often the changes were already copied into the game's folder by hand. With the files copied somewhere safe and the originals restored (by checking the game's files in its store), the files can be compared again.}}</value>
+    <value>{hasList, select, true {The package would be empty. The folder holds only unchanged files of the game.} other {The package would be empty. If the changes are already in the game's folder, copy the changed files somewhere safe, restore the originals in the store and compare again.}}</value>
   </data>
   <data name="Creator_EmptyFolderTitle" xml:space="preserve">
     <value>The folder holds no files</value>
@@ -3463,7 +3463,7 @@
     <value>{count, plural, one {# file is the same as in the game} other {# files are the same as in the game}}</value>
   </data>
   <data name="Creator_ReviewLead" xml:space="preserve">
-    <value>{count, plural, one {# file was compared with {game}} other {# files were compared with {game}}} and arranged into operations in the order the app runs them. An operation can change its kind, a file can be left out and operations can be added.</value>
+    <value>{count, plural, one {# file was compared with {game}} other {# files were compared with {game}}}. An operation can change its kind, a file can be left out and operations can be added.</value>
   </data>
   <data name="Creator_RulesTitle" xml:space="preserve">
     <value>Publishing rules</value>
@@ -3490,7 +3490,7 @@
     <value>{kind, select, StoreLibrary {{path} is a library of a store or its copy protection} CircumventionFile {{path} looks like a file of a crack or a store emulator} CopyOfGameFile {{path} is a copy of the game file {related}} WholeGameExecutable {{path} is the game's whole program} WholeGameFile {{path} replaces a game file whole} WholeGameArchive {{path} replaces a game archive or a large file ({size})} ThirdPartyTool {{path} belongs to {tool}} AddedLibrary {{path} is a library} RuntimeCode {{path} is program code that changes while the game runs} RuntimeSettings {{path} may hold the player's settings} RuntimeSave {{path} looks like a save of the game} NotFromStore {{path} does not come from {store}} LeftOutNotFromStore {{path} is in the game already but does not come from {store}} LeftOutLikeOtherVersion {{path} is the same as in another version of the game on this computer} ChangedStoreFile {{path} differs from the file {store} ships} StepResultIsProgram {{path} would be a program} StepModule {{path} is an own module} other {{path}}}</value>
   </data>
   <data name="Creator_RuleText" xml:space="preserve">
-    <value>{kind, select, StoreLibrary {A package may not change, replace or delete libraries of a store or its copy protection, and the site does not take one that does. A file that is not part of the work can be left out.} CircumventionFile {The site does not take files that get around a game's copy protection, so the file has to be left out.} CopyOfGameFile {A package may not carry game files, so such a copy has to be left out of it.} WholeGameExecutable {A game's program may change through a patch only, which the creator makes from the same file.} WholeGameFile {The site takes a whole file only when it is wholly the author's work; otherwise a patch is the way.} WholeGameArchive {A whole archive carries a large share of the game's assets. The site takes it only when it is wholly the author's work; a patch is usually enough.} ThirdPartyTool {The site takes other authors' tools with their licence and the address of their source code.} AddedLibrary {The site takes the author's own code and other authors' tools with their licence and source code.} RuntimeCode {The app would leave changes of this program out of its checks, so a game update that replaces it goes unnoticed, and the site's review of what a package carries does not cover code written while the game runs. Accepting says this is meant.} RuntimeSettings {Uninstalling puts this file back as it was before the install, so settings the player changed while the package was installed are lost. Accepting says the package's software writes the file.} RuntimeSave {Uninstalling would bring back an old save and lose the player's progress, so a save cannot be on the list.} NotFromStore {{count, plural, one {The game makes such a file once it runs, or a mod added it, so players may not have it. The package carries it whole.} other {The game makes such files once it runs, or a mod added them, so players may not have them. The package carries them whole.}}} LeftOutNotFromStore {{count, plural, one {The package leaves it out, as the game on this computer has the same one. Players do not have it, so a file that belongs to the project has to be put in.} other {The package leaves them out, as the game on this computer has the same ones. Players do not have them, so the files that belong to the project have to be put in.}}} LeftOutLikeOtherVersion {{count, plural, one {This computer has no list of that version's files from its store, so it may be an original file of it. The package leaves it out, so a file that belongs to the project has to be put in.} other {This computer has no list of that version's files from its store, so they may be original files of it. The package leaves them out, so the files that belong to the project have to be put in.}}} ChangedStoreFile {{step, select, true {What a custom step makes of such a file cannot be made on players' computers.} other {A patch made from such a file does not work for players.}} {storeId, select, gog {Reinstalling the game} other {Checking the files in the store}} brings {count, plural, one {the original} other {the originals}} back, and the creator compares the files again.} StepResultIsProgram {A custom step may not make programs, libraries or scripts, since nobody can look at them before the install.} StepModule {The site takes a module with its licence and the address of its source code.} other {}}</value>
+    <value>{kind, select, StoreLibrary {The site does not take packages that change libraries of a store or its copy protection. Leave this file out.} CircumventionFile {The site does not take files that get around a game's copy protection. Leave this file out.} CopyOfGameFile {A package may not carry game files. Leave {count, plural, one {this copy} other {these copies}} out.} WholeGameExecutable {A game's program may change through a patch only, which the creator makes from the same file.} WholeGameFile {The site takes a whole file only when it is wholly the author's work. Otherwise choose a patch.} WholeGameArchive {The site takes a whole archive only when it is wholly the author's work. A patch is usually enough.} ThirdPartyTool {The site takes other authors' tools with their licence and the address of their source code.} AddedLibrary {The site takes the author's own code and other authors' tools with their licence and source code.} RuntimeCode {Neither the app nor the site checks changes to this code. Accept if the program is meant to change while the game runs.} RuntimeSettings {Uninstalling puts back the file from before the install, so the player loses later settings. Accept if software from the package writes the file.} RuntimeSave {A save of the game cannot be on the list: uninstalling would lose the player's progress.} NotFromStore {{count, plural, one {The game or a mod made this file, and players may not have it. The package carries it whole.} other {The game or a mod made these files, and players may not have them. The package carries them whole.}}} LeftOutNotFromStore {{count, plural, one {This file is in the game on this computer, but players do not have it. If it belongs to the project, put it in.} other {These files are in the game on this computer, but players do not have them. If they belong to the project, put them in.}}} LeftOutLikeOtherVersion {{count, plural, one {This may be an original file of another version of the game. If it belongs to the project, put it in.} other {These may be original files of another version of the game. If they belong to the project, put them in.}}} ChangedStoreFile {{step, select, true {What a custom step makes of such a file cannot be made on players' computers.} other {A patch made from such a file does not work for players.}} {storeId, select, gog {Reinstalling the game} other {Checking the files in the store}} brings {count, plural, one {the original} other {the originals}} back, and the creator compares the files again.} StepResultIsProgram {A custom step may not make programs, libraries or scripts.} StepModule {The site takes a module with its licence and the address of its source code.} other {}}</value>
   </data>
   <data name="Creator_RuleGroupTitle" xml:space="preserve">
     <value>{kind, select, CopyOfGameFile {{count, plural, one {# file is a copy of a game file} other {# files are copies of game files}}} WholeGameFile {{count, plural, one {# file replaces a game file whole} other {# files replace game files whole}}} WholeGameArchive {{count, plural, one {# file replaces a game archive or a large file} other {# files replace game archives or large files}}} NotFromStore {{count, plural, one {# file does not come} other {# files do not come}} from {store}} LeftOutNotFromStore {{count, plural, one {# file is in the game already but does not come} other {# files are in the game already but do not come}} from {store}} LeftOutLikeOtherVersion {{count, plural, one {# file is} other {# files are}} the same as in another version of the game on this computer} ChangedStoreFile {{count, plural, one {# game file differs} other {# game files differ}} from the files {store} ships} other {{count}}}</value>
@@ -3514,7 +3514,7 @@
     <value>It is not known whether the game's files are the originals</value>
   </data>
   <data name="Creator_NoStoreList" xml:space="preserve">
-    <value>This computer has no list of this game's files from {store}, so the creator cannot check whether the patches are made from the originals.{storeId, select, steam { Checking the files should download it.} other {}}</value>
+    <value>This computer has no list of this game's files from {store}. The creator cannot check whether the patches are made from the originals.{storeId, select, steam { Checking the files should download it.} other {}}</value>
   </data>
   <data name="Creator_Accept" xml:space="preserve">
     <value>Accept</value>
@@ -3532,7 +3532,7 @@
     <value>https://…</value>
   </data>
   <data name="Creator_ToolHint" xml:space="preserve">
-    <value>The licence and the address of the source code go into the package's description, so players know where the tool comes from.</value>
+    <value>The licence and the address of the source code go into the package's description.</value>
   </data>
   <data name="Creator_ToolVersion" xml:space="preserve">
     <value>{tool} {version}</value>
@@ -3553,7 +3553,7 @@
     <value>recognised by the file's description: {description}</value>
   </data>
   <data name="Creator_ToolPresetHint" xml:space="preserve">
-    <value>The licence and the address come from the preset and can be changed in the fields.</value>
+    <value>The fields were filled in from the preset. They can be changed.</value>
   </data>
   <data name="Creator_ToolWrites" xml:space="preserve">
     <value>What {tool} writes in the game · uninstalling removes it</value>
@@ -3604,7 +3604,7 @@
     <value>Answer for each file</value>
   </data>
   <data name="Creator_LibraryHint" xml:space="preserve">
-    <value>The name, the licence and the address of the source code go into the package's description, so players know what the library is and where it comes from.</value>
+    <value>The name, the licence and the address of the source code go into the package's description.</value>
   </data>
   <data name="Creator_LibraryQuestion" xml:space="preserve">
     <value>Whose code is this?</value>
@@ -3676,10 +3676,10 @@
     <value>operations {first}–{last}</value>
   </data>
   <data name="Creator_Why" xml:space="preserve">
-    <value>{reason, select, NewFile {The game does not have this file, so it goes in whole.} ChangedFile {A changed game file: the package keeps only the differences, not the whole file.} ReplacedFile {The whole file replaces the game's.} OriginalRenamedAway {This file takes the place of the original that operation {number} renamed.} RenamedGameFile {{name} has the same content as the original {from}, so the package renames the game's file instead of carrying a copy.} RemovedFile {The package deletes this file for players; the original goes to the backup.} AddedStep {An operation added by hand.} other {}}</value>
+    <value>{reason, select, NewFile {A new file that the game does not have.} ChangedFile {A changed game file. The package keeps only the differences.} ReplacedFile {The whole file replaces the game's.} OriginalRenamedAway {This file takes the place of the original that operation {number} renamed.} RenamedGameFile {The same content as the original {from}. The package renames it.} RemovedFile {The package deletes this file for players, and uninstalling brings it back.} AddedStep {An operation added by hand.} other {}}</value>
   </data>
   <data name="Creator_Finding" xml:space="preserve">
-    <value>{kind, select, ChangedAfterStoreInstall {“{path}” changed after the store installed or updated the game, so a fresh copy most likely holds another file there. Check the files in the store and compare again; if the package's software writes the file, declare it under “Files changed in the game”.} EmptyPackage {The package changes nothing.} InvalidPath {The path “{path}” is empty or not valid.} PathEscapesFolder {The path “{path}” leads out of the game's folder.} ReservedPath {“{path}” is in the app's or a store's folder in the game, where a package may not write.} DuplicatePath {The package writes “{path}” a second time, so the first write is lost.} AuthorFilesOnOnePath {“{path}” and “{related}” in the folder with the files land in one place in the game, so a package can hold only one of them; the other has to leave the folder.}ConflictingOperations {This operation undoes an earlier one, e.g. deletes a file the package wrote or renames a file to its own name: “{path}”.} PathConflict {At “{path}” there is a folder where the package needs a file, or a file where it needs a folder.} GameCaseTwins {The game has both “{path}” and “{related}”, which differ only in letter case, so it is not clear which one it reads.} AuthorFileMissing {The folder with the files has no “{path}”; the files can be compared again.} GameFileMissing {There is no “{path}” in the game or in the steps before this one.} GameFileNotFromStore {“{path}” does not come from the store, so players do not have it. A package can only carry such a file whole.} FileRemovedEarlier {An earlier operation already deleted or renamed “{path}”.} RenameOverwritesFile {The rename replaces the game file “{path}”.} RenamedFileNotReplaced {After the rename the game lacks “{related}”, as the package writes nothing in its place.} TooManyFiles {The package has more files than the app installs from one package.} PackageTooLarge {The package is larger than the app installs from one package.} TooManyThirdPartyNotices {The package's description holds the licence and source code of at most {notices, plural, one {# tool or library} other {# tools and libraries}}.} MissingTitle {A package of the app needs a name.} MissingVersion {A package of the app needs a version.} LargerThanSiteTakes {The package has {size}, more than the site takes as a release file.} FormatNotOnSite {The site takes no release files of this format.} RuntimeFileInGame {The game already has “{path}”, which the package's software creates, so it was probably started with that software before. The game's original files are best restored, this file removed and the files compared again.} RuntimeFileKept {Undoing a test left “{path}” as the package's software changed it, so the game no longer has the file its store ships. Restoring the game's original files, removing the kept copies and comparing the files again fixes it.} RuntimeFileAltered {“{path}” now differs from the file its store ships, and the package would name it as the original. Restoring the game's original files and comparing the files again fixes it.} RuntimeFilePatched {“{path}” changes while the game runs, {step, select, true {so a custom step, which needs the file as its store ships it, cannot take it.} other {so a patch, which needs the file as its store ships it, cannot change it; the package can carry the whole file instead.}}} TooManyRuntimePaths {The list holds at most {files, plural, one {# file} other {# files}}.} RuntimeWithoutCode {The package carries no program, and only a program from the package changes files while the game runs. Files the game changes itself stay off the list.} StepWithoutItems {The step makes no file yet.} StepFileNotChosen {{path} has no file yet.} StepUnknownVariable {{related} is none of the step's files.} StepArgumentsTooLong {The step has more or longer arguments than a package holds: at most {arguments, number}, each of up to {characters, number} characters.} StepInputChanged {“{path}” is another file than the one the step was set for, so it has to be read again.} PatchOfStepResult {A patch cannot be made from “{path}”, since a custom step makes that file on the player's computer.} other {“{path}” is against the site's rules.}}</value>
+    <value>{kind, select, ChangedAfterStoreInstall {“{path}” changed after the game was installed. Check the files in the store and compare again. If the package's software writes the file, add it on the tab “Files changed in the game”.} EmptyPackage {The package changes nothing.} InvalidPath {The path “{path}” is empty or not valid.} PathEscapesFolder {The path “{path}” leads out of the game's folder.} ReservedPath {“{path}” is in the app's or a store's folder in the game, where a package may not write.} DuplicatePath {The package writes “{path}” twice.} AuthorFilesOnOnePath {“{path}” and “{related}” land in one place in the game. Take one of them out of the folder.} ConflictingOperations {This operation undoes an earlier one, e.g. deletes a file the package wrote or renames a file to its own name: “{path}”.} PathConflict {At “{path}” there is a folder where the package needs a file, or a file where it needs a folder.} GameCaseTwins {The game has “{path}” and “{related}”, which differ only in letter case.} AuthorFileMissing {The folder with the files has no “{path}”; the files can be compared again.} GameFileMissing {There is no “{path}” in the game or in the steps before this one.} GameFileNotFromStore {“{path}” does not come from the store. A package can only carry it whole.} FileRemovedEarlier {An earlier operation already deleted or renamed “{path}”.} RenameOverwritesFile {The rename replaces the game file “{path}”.} RenamedFileNotReplaced {After the rename the game lacks “{related}”.} TooManyFiles {The package has more files than the app installs from one package.} PackageTooLarge {The package is larger than the app installs from one package.} TooManyThirdPartyNotices {The package's description holds the licence and source code of at most {notices, plural, one {# tool or library} other {# tools and libraries}}.} MissingTitle {A package of the app needs a name.} MissingVersion {A package of the app needs a version.} LargerThanSiteTakes {The package has {size}. That is more than the site takes.} FormatNotOnSite {The site takes no release files of this format.} RuntimeFileInGame {The game already has “{path}”, which software from the package creates. Restore the game's original files, remove this file and compare again.} RuntimeFileKept {“{path}” stayed changed after a test. Restore the game's original files, remove the kept copies and compare again.} RuntimeFileAltered {“{path}” differs from the file its store ships. Restore the game's original files and compare again.} RuntimeFilePatched {“{path}” changes while the game runs. {step, select, true {A custom step cannot use it.} other {Put the whole file into the package instead of a patch.}}} TooManyRuntimePaths {The list holds at most {files, plural, one {# file} other {# files}}.} RuntimeWithoutCode {The package carries no program that could change files while the game runs.} StepWithoutItems {The step makes no file yet.} StepFileNotChosen {{path} has no file yet.} StepUnknownVariable {{related} is none of the step's files.} StepArgumentsTooLong {The step has more or longer arguments than a package holds: at most {arguments, number}, each of up to {characters, number} characters.} StepInputChanged {“{path}” is another file than the one the step was set for. Read it again.} PatchOfStepResult {A patch cannot be made from “{path}”, since a custom step makes it.} other {“{path}” is against the site's rules.}}</value>
   </data>
   <data name="Creator_FindingSuggestion" xml:space="preserve">
     <value>{finding} Was {path} meant?</value>
@@ -3709,10 +3709,10 @@
     <value>default</value>
   </data>
   <data name="Creator_EditText" xml:space="preserve">
-    <value>{difference, select, Changed {A patch holds only what differs from the original, so the package carries no game file. It works for players with the same version of the file, which the app checks before installing.} New {The game does not have this file, so it goes in whole.} Unlisted {The store does not ship this file, so it goes in whole.} other {The file has the same content as the game's {from}, so renaming the game's file is enough instead of carrying a copy.}}</value>
+    <value>{difference, select, Changed {A patch holds only the differences. It works for players with the same version of the file.} New {A new file that the game does not have.} Unlisted {The store does not ship this file. It goes into the package whole.} other {The same content as the game's {from}. Renaming that file is enough.}}</value>
   </data>
   <data name="Creator_WholeFileNote" xml:space="preserve">
-    <value>A whole file fits only when it is wholly the author's work; the site then asks to confirm it, as it takes no game files.</value>
+    <value>Choose the whole file only when it is wholly the author's work.</value>
   </data>
   <data name="Creator_ExpectedFolder" xml:space="preserve">
     <value>The game keeps a file of this name in {folder} and does not read it here.</value>
@@ -3736,7 +3736,7 @@
     <value>Delete a game file…</value>
   </data>
   <data name="Creator_AddDeleteText" xml:space="preserve">
-    <value>The package deletes it for players. The original goes to the backup, so undoing the install brings it back.</value>
+    <value>The package deletes it for players, and uninstalling brings it back.</value>
   </data>
   <data name="Creator_AddRename" xml:space="preserve">
     <value>Rename a game file…</value>
@@ -3748,7 +3748,7 @@
     <value>Add</value>
   </data>
   <data name="Creator_AddNote" xml:space="preserve">
-    <value>The file comes from the folder of {game}. Copies and patches come from the folder with the files: to add one, the file goes into that folder.</value>
+    <value>The file comes from the folder of {game}. To add a copy or a patch, put its file into the folder with the files.</value>
   </data>
   <data name="Creator_PickGameFileTitle" xml:space="preserve">
     <value>Game file</value>
@@ -3766,7 +3766,7 @@
     <value>Switch to advanced mode?</value>
   </data>
   <data name="Creator_ToAdvanced" xml:space="preserve">
-    <value>The detected operations become a list of steps to arrange freely: copies, patches, renames and deletions in any order. The package does exactly what it does now. Simple mode can come back at any time, but the creator then arranges the operations again from the comparison.</value>
+    <value>The operations become a list of steps to arrange freely. Going back to simple mode makes the creator arrange them again.</value>
   </data>
   <data name="Creator_ToAdvancedConfirm" xml:space="preserve">
     <value>Switch to advanced mode</value>
@@ -3787,10 +3787,10 @@
     <value>Steps of {part}</value>
   </data>
   <data name="Creator_StepsLead" xml:space="preserve">
-    <value>They run on the player's computer one after another; each sees the game as the steps before it left it.</value>
+    <value>The steps run on the player's computer one after another.</value>
   </data>
   <data name="Creator_StepsEveryVersion" xml:space="preserve">
-    <value>Each step runs on every version of the game unless some of them are turned off in its row.</value>
+    <value>A step runs on every version of the game. Some of them can be turned off in its row.</value>
   </data>
   <data name="Creator_ModeName" xml:space="preserve">
     <value>Mode of the part</value>
@@ -3850,10 +3850,10 @@
     <value>Custom step</value>
   </data>
   <data name="Creator_AddCustomText" xml:space="preserve">
-    <value>When neither a patch nor a copy is enough: films through FFmpeg, or an own module. It runs in a sandbox.</value>
+    <value>For films (FFmpeg) or the author's own module.</value>
   </data>
   <data name="Creator_StepsUnavailable" xml:space="preserve">
-    <value>This system lacks the sandbox that custom steps run in, so their files cannot be made here.</value>
+    <value>This system does not support custom steps.</value>
   </data>
   <data name="Creator_ShowStep" xml:space="preserve">
     <value>Show the step</value>
@@ -3865,7 +3865,7 @@
     <value>Which custom step?</value>
   </data>
   <data name="Creator_CustomText" xml:space="preserve">
-    <value>The file is made on the player's computer from the player's copy of the game, and the package holds only the author's work. The step sees only the files chosen for it, without the network or other programs, and its result has to match the creator's to the byte. A result cannot be a program, and a failure leaves the game unchanged.</value>
+    <value>The file is made on the player's computer from the player's copy of the game. The step sees only the files chosen for it, and its result has to be identical to the creator's.</value>
   </data>
   <data name="Creator_CustomFfmpeg" xml:space="preserve">
     <value>FFmpeg</value>
@@ -3920,7 +3920,7 @@
     <value>A file such as {preset, select, audio {intro_pl.wav} other {intro_pl.ass}} in the folder belongs to intro.mp4 in the game. Films can also be added by hand.</value>
   </data>
   <data name="Creator_FilmProblem" xml:space="preserve">
-    <value>{problem, select, NoSubtitles {No subtitles of this name} NoAudio {No recording of this name} NoFonts {There is no folder with fonts, and without one the subtitles do not show} MissingFont {The folder with fonts lacks “{font}”, so a part of the subtitles would not show} MissingLetters {The font “{font}” lacks the characters {letters}} NotSubtitles {{file} is no subtitle file} NotAudio {{file} is no recording} Encoding {{file} cannot be read; saving it as UTF-8 helps} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotWriteSound {{codec} sound cannot be written, so this film cannot get another track} OneTrack {An FLV film can hold only one sound track} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
+    <value>{problem, select, NoSubtitles {No subtitles of this name} NoAudio {No recording of this name} NoFonts {There is no folder with fonts} MissingFont {The folder with fonts lacks “{font}”} MissingLetters {The font “{font}” lacks the characters {letters}} NotSubtitles {{file} is no subtitle file} NotAudio {{file} is no recording} Encoding {{file} cannot be read; saving it as UTF-8 helps} CannotWrite {{codec} can be read but not written, so the film cannot keep its format} CannotWriteSound {{codec} sound cannot be written, so this film cannot get another track} OneTrack {An FLV film can hold only one sound track} CannotRead {{codec} films cannot be read or written} Damaged {The file cannot be read as a film} FramesLost {The film loses frames when it is cut into pieces} other {In the {store} version this film is another file}}</value>
   </data>
   <data name="Creator_FilmWayOut" xml:space="preserve">
     <value>{problem, select, CannotRead {The finished film can go into the package with the step “Copy a file”.} other {That version needs a step of its own; both steps have to be limited to their versions.}}</value>
@@ -4007,7 +4007,7 @@
     <value>Not needed: building makes every film that is not ready.</value>
   </data>
   <data name="Creator_ArgumentsOwn" xml:space="preserve">
-    <value>One list for every film, each made in one piece. If the arguments change the picture, it takes players much longer than the ready settings.</value>
+    <value>One list for every film. Arguments that change the picture make the install longer for players.</value>
   </data>
   <data name="Creator_CustomModule" xml:space="preserve">
     <value>Own module</value>
@@ -4019,7 +4019,7 @@
     <value>Own module · {file} · {size}</value>
   </data>
   <data name="Creator_ModuleProblem" xml:space="preserve">
-    <value>{problem, select, NotModule {{file} is no WebAssembly module.} Component {{file} is a WASI component. The app runs modules compiled for wasm32-wasip1.} Library {{file} is a library without a start function, so there is nothing to run.} Threads {{file} needs threads, which the sandbox does not have.} TooLarge {{file} is larger than the 32 MB a module may have.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} Unreadable {{file} could not be read, for example because another program is using it.} other {{file} needs {detail}, which the sandbox does not have.}}</value>
+    <value>{problem, select, NotModule {{file} is no WebAssembly module.} Component {{file} is a WASI component. The app runs modules compiled for wasm32-wasip1.} Library {{file} is a library without a start function.} Threads {{file} needs threads, which the sandbox does not have.} TooLarge {{file} exceeds the limit of 32 MB.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} Unreadable {{file} could not be read, for example because another program is using it.} other {{file} needs {detail}, which the sandbox does not have.}}</value>
   </data>
   <data name="Creator_ModuleOutside" xml:space="preserve">
     <value>The module has to lie in the folder with the files.</value>
@@ -4113,7 +4113,7 @@
     <value>{size} in {time}; two runs gave the same file</value>
   </data>
   <data name="Creator_TrialProblem" xml:space="preserve">
-    <value>{problem, select, Differs {Two runs gave different files, so no player could get the author's. The module must not depend on the time, chance or the order of a folder's files.} NotWritten {The module ended without writing {name}.} OutOfMemory {The module ran out of memory.} TimedOut {The module ran too long and was stopped.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} other {The module stopped with an error.}}</value>
+    <value>{problem, select, Differs {Two runs gave different files. The module must not depend on the time, chance or the order of a folder's files.} NotWritten {The module ended without writing {name}.} OutOfMemory {The module ran out of memory.} TimedOut {The module ran too long and was stopped.} Blocked {The system did not allow the program that runs modules to start. An antivirus or a policy of this computer may be the reason.} other {The module stopped with an error.}}</value>
   </data>
   <data name="Creator_PickFile" xml:space="preserve">
     <value>Choose file</value>
@@ -4185,13 +4185,13 @@
     <value>Plain archive (.zip)</value>
   </data>
   <data name="Creator_FormatReason" xml:space="preserve">
-    <value>{reason, select, PatchesFiles {The package patches game files.} RenamesFiles {The package renames game files.} DeletesFiles {The package deletes game files.} ReadsAsManifestPackage {A plain archive of these files would look like a damaged package of the app.} CarriesThirdPartyNotices {The package gives the licence and source code of a tool or library it carries, which only a package's description can hold.} DeclaresRuntimeFiles {The package names files its software changes while the game runs, which only a package's description can hold.} RunsModules {The package makes files on the player's computer.} other {The package only adds or overwrites files, so a plain .zip laid out like the game's folder is enough.}}</value>
+    <value>{reason, select, PatchesFiles {The package patches game files.} RenamesFiles {The package renames game files.} DeletesFiles {The package deletes game files.} ReadsAsManifestPackage {A plain archive of these files would look like a damaged package of the app.} CarriesThirdPartyNotices {The package gives the licence and source code of a tool or library.} DeclaresRuntimeFiles {The package names files that change while the game runs.} RunsModules {The package makes files on the player's computer.} other {The package only adds or overwrites files.}}</value>
   </data>
   <data name="Creator_ManifestOutcome" xml:space="preserve">
-    <value>Only the app makes such changes: players install the package in one click in the app, not by hand.</value>
+    <value>Only the app installs the package. It cannot be downloaded from the site.</value>
   </data>
   <data name="Creator_ZipOutcome" xml:space="preserve">
-    <value>The app installs it in one click, and players without it unpack it into the game's folder.</value>
+    <value>The app installs the package. It can also be unpacked into the game's folder.</value>
   </data>
   <data name="Creator_FormatRules" xml:space="preserve">
     <value>How the creator picks the format</value>
@@ -4242,10 +4242,10 @@
     <value>Remove the author {name}</value>
   </data>
   <data name="Creator_ZipMetadata" xml:space="preserve">
-    <value>A plain .zip has no description, so the authors and the changes are given with the release on the site.</value>
+    <value>The authors and the changes are given with the release on the site.</value>
   </data>
   <data name="Creator_BuildChecked" xml:space="preserve">
-    <value>The build number is read again right before building, so the package fits the game after an update.</value>
+    <value>The build number is checked again before building.</value>
   </data>
   <data name="Creator_Build" xml:space="preserve">
     <value>Build the package</value>
@@ -4266,7 +4266,7 @@
     <value>Stop building?</value>
   </data>
   <data name="Creator_StopBuild" xml:space="preserve">
-    <value>Stopping removes only the package being built. Finished packages stay, and an earlier package of that name does not change.</value>
+    <value>Stopping removes only the package being built.</value>
   </data>
   <data name="Creator_StopBuildConfirm" xml:space="preserve">
     <value>Stop the build</value>
@@ -4314,7 +4314,7 @@
     <value>{several, select, true {Try the packages in the game} other {Try the package in the game}}</value>
   </data>
   <data name="Creator_TestText" xml:space="preserve">
-    <value>{several, select, true {The packages are installed} other {The package is installed}} in {game} the way a player installs {several, select, true {them} other {it}}. The originals of the changed files go to the backup, and one click undoes the install.</value>
+    <value>{several, select, true {The packages are installed} other {The package is installed}} in {game} the way a player installs {several, select, true {them} other {it}}. One click undoes the install.</value>
   </data>
   <data name="Creator_TestInstall" xml:space="preserve">
     <value>Install for a test</value>
@@ -4329,7 +4329,7 @@
     <value>{several, select, true {The packages are installed} other {The package is installed}} in {game} for a test</value>
   </data>
   <data name="Creator_TestInstalled" xml:space="preserve">
-    <value>After trying it in the game, undoing the install brings the original files back from the backup. The player's games mark the install as a test, and automatic updates leave it alone.</value>
+    <value>After trying it in the game, undo the install, and the game gets its original files back.</value>
   </data>
   <data name="Creator_Launch" xml:space="preserve">
     <value>Start the game</value>
@@ -4356,10 +4356,10 @@
     <value>Files changed in the game</value>
   </data>
   <data name="Creator_RuntimeLead" xml:space="preserve">
-    <value>Files that software from the package writes in the game's folder while the game runs, such as a list it rewrites, a copy of a game file it keeps or a log. The app copies them before the install, leaves them out of its checks and undoes their changes with the rest of the package.</value>
+    <value>Files that software from the package writes in the game's folder while the game runs, such as a log. Uninstalling undoes these changes.</value>
   </data>
   <data name="Creator_RuntimeNote" xml:space="preserve">
-    <value>Only what software from the package writes; the game's own saves, settings and logs stay off the list. The package records how these files look in the game now, so the game should be as its store ships it.</value>
+    <value>Without the game's own saves, settings and logs. The game should now be as its store ships it.</value>
   </data>
   <data name="Creator_RuntimePrompt" xml:space="preserve">
     <value>Does software from the package write anything in the game while it runs? Such files belong on this list.</value>
@@ -4392,7 +4392,7 @@
     <value>Remove {path} from the files changed while the game runs</value>
   </data>
   <data name="Creator_RuntimeWhy" xml:space="preserve">
-    <value>The package does not carry this file: software from the package writes it while the game runs, and the app undoes that.</value>
+    <value>Software from the package writes this file while the game runs. Uninstalling undoes these changes.</value>
   </data>
   <data name="Creator_BlockedRuntime" xml:space="preserve">
     <value>fix {count, plural, one {the problem} other {the # problems}} on the tab “Files changed in the game”</value>
@@ -4419,10 +4419,10 @@
     <value>{several, select, true {Publish them on the site} other {Publish it on the site}}</value>
   </data>
   <data name="Creator_PublishManifest" xml:space="preserve">
-    <value>On the site, the file goes into a release of the project, as its main package or as an add-on, and the site marks it as one that needs the app. The changes and add-ons are set there too.</value>
+    <value>Add the file to a release on the site, as its main package or as an add-on. The changes are described there too.</value>
   </data>
   <data name="Creator_PublishZip" xml:space="preserve">
-    <value>On the site, the file goes into a release of the project, as its main package or as an add-on. The changes, authors and add-ons are set there too.</value>
+    <value>Add the file to a release on the site, as its main package or as an add-on. The changes and the authors are given there too.</value>
   </data>
   <data name="Creator_SiteStores" xml:space="preserve">
     <value>Send all the files at once. The site assigns them to their versions of the game.</value>
@@ -4431,7 +4431,7 @@
     <value>Open the dashboard on the site</value>
   </data>
   <data name="Creator_RebuildBlocked" xml:space="preserve">
-    <value>Once the test install is undone, the package can be built again or the files compared: the creator would compare them with the files the package changed.</value>
+    <value>To build the package again or compare the files, first undo the test install.</value>
   </data>
   <data name="Creator_ConfirmBlocked" xml:space="preserve">
     <value>First, {what}.</value>
@@ -4659,7 +4659,7 @@
     <value>{translated} of {total} · {delivery, select, Millennium {through the Millennium plugin} other {through the classic mode}}</value>
   </data>
   <data name="GamePage_AchievementsMissing" xml:space="preserve">
-    <value>{translated} of {total} · {missing, plural, one {# achievement keeps its original text until the team translates it} other {# achievements keep their original texts until the team translates them}}</value>
+    <value>{translated} of {total} · {missing} not translated</value>
   </data>
   <data name="GamePage_AchievementsWithInstall" xml:space="preserve">
     <value>{translated} of {total} · together with the project of {team}, in place of Steam's official texts</value>
@@ -4704,22 +4704,22 @@
     <value>No way to replace the texts</value>
   </data>
   <data name="GamePage_AchievementsNoWay" xml:space="preserve">
-    <value>Neither Millennium nor the classic mode can reach Steam's interface on this computer now.</value>
+    <value>The app cannot reach Steam's interface now.</value>
   </data>
   <data name="GamePage_AchievementsPluginOffTitle" xml:space="preserve">
     <value>The plugin is off in Millennium</value>
   </data>
   <data name="GamePage_AchievementsPluginOff" xml:space="preserve">
-    <value>Achievement translation reaches Steam through the app's plugin, which is turned off in Millennium's list of plugins. Once it is on there, the translation shows after Steam starts again.</value>
+    <value>The app's plugin is turned off in Millennium's list of plugins. Once it is on, the translation shows after Steam starts again.</value>
   </data>
   <data name="GamePage_AchievementsRestartTitle" xml:space="preserve">
     <value>Shows once Steam restarts</value>
   </data>
   <data name="GamePage_AchievementsRestart" xml:space="preserve">
-    <value>Steam has to start again to {delivery, select, Millennium {load the plugin} other {open the classic mode's port}}. Then the translation shows by itself.</value>
+    <value>Steam does not have to restart right away.</value>
   </data>
   <data name="GamePage_AchievementsRestartBlocked" xml:space="preserve">
-    <value>A Steam game is running, and restarting Steam would close it. The button works once no Steam game runs.</value>
+    <value>Close the running Steam game first.</value>
   </data>
   <data name="GamePage_AchievementsRunning" xml:space="preserve">
     <value>Running: {game}</value>
@@ -4737,7 +4737,7 @@
     <value>This version of Steam blocks the texts</value>
   </data>
   <data name="GamePage_AchievementsHookBlocked" xml:space="preserve">
-    <value>A Steam update changed its interface, so Steam shows its original texts now. The translation returns with an update of {delivery, select, Millennium {Millennium or the app} other {the app}}.</value>
+    <value>Since its update, Steam shows the original texts. The translation returns with an update of {delivery, select, Millennium {Millennium or the app} other {the app}}.</value>
   </data>
   <data name="GamePage_AchievementsOtherLanguageTitle" xml:space="preserve">
     <value>Steam's interface is in another language</value>
@@ -4755,7 +4755,7 @@
     <value>{count, plural, one {Launch option {options} set in Steam} other {Launch options {options} set in Steam}}</value>
   </data>
   <data name="GamePage_LaunchOptionsWaiting" xml:space="preserve">
-    <value>{count, plural, one {Launch option {options} is set at the next chance, at the latest when Steam next starts} other {Launch options {options} are set at the next chance, at the latest when Steam next starts}}</value>
+    <value>{count, plural, one {Launch option {options} is set at the latest when Steam next starts} other {Launch options {options} are set at the latest when Steam next starts}}</value>
   </data>
   <data name="GamePage_LaunchOptionsMissing" xml:space="preserve">
     <value>{count, plural, one {Launch option {options} is missing, and the project does not work without it} other {Launch options {options} are missing, and the project does not work without them}}</value>
@@ -4764,7 +4764,7 @@
     <value>Set again</value>
   </data>
   <data name="GamePage_LaunchOptionsRefused" xml:space="preserve">
-    <value>The launch options of this project could run commands, so the app does not set them</value>
+    <value>The app does not set this project's launch options, since they could run commands</value>
   </data>
   <data name="GamePage_LaunchOptionsManualTitle" xml:space="preserve">
     <value>{count, plural, one {The project needs a launch option} other {The project needs launch options}}</value>
@@ -4794,7 +4794,7 @@
     <value>Achievement translation in Steam</value>
   </data>
   <data name="Settings_AchievementTextsDescription" xml:space="preserve">
-    <value>Steam on this computer shows translated achievements in its library, the in-game overlay and notifications. Games that show achievements in their own menus, and Steam's pages in a browser, stay as they are.</value>
+    <value>Steam on this computer shows translated achievements in its library, the in-game overlay and notifications.</value>
   </data>
   <data name="Settings_AutoAchievementTexts" xml:space="preserve">
     <value>Turn on automatically</value>
@@ -4806,7 +4806,7 @@
     <value>Classic mode without Millennium</value>
   </data>
   <data name="Settings_ClassicModeDescription" xml:space="preserve">
-    <value>{millennium, select, true {Not used while Millennium is installed.} other {{folder, select, shared {While Steam runs, it opens Steam's local debugging port, whichever Windows account starts Steam. Through that port, other programs on this computer, also from other Windows accounts, can control the signed-in Steam account. Turning it off closes the port at Steam's next start, unless the classic mode is on in another Windows account.} other {While Steam runs, it opens Steam's local debugging port. Through that port, other programs on this computer, also from other accounts, can control the signed-in Steam account. Turning it off closes the port at Steam's next start.}}}}</value>
+    <value>{millennium, select, true {Not used while Millennium is installed.} other {{folder, select, shared {While Steam runs, it opens Steam's local debugging port, for other Windows accounts too. Other programs on this computer, also from those accounts, can control the signed-in Steam account through it. Turning it off takes effect at Steam's next start, unless the classic mode is on in another Windows account.} other {While Steam runs, it opens Steam's local debugging port. Other programs on this computer, also from other accounts, can control the signed-in Steam account through it. Turning it off takes effect at Steam's next start.}}}}</value>
   </data>
   <data name="Settings_SteamMillennium" xml:space="preserve">
     <value>Millennium plugin</value>
@@ -4839,7 +4839,7 @@
     <value>What Millennium is</value>
   </data>
   <data name="Settings_PortTaken" xml:space="preserve">
-    <value>Another program holds port 8080, so Steam did not open its debugging port. Achievement translation returns once the port is free when Steam starts.</value>
+    <value>Another program uses port 8080. Free the port and restart Steam.</value>
   </data>
   <data name="NoticeAchievementTextsTitle" xml:space="preserve">
     <value>Achievement translation: {game}</value>
@@ -4861,7 +4861,7 @@
     <comment>Shown by the Linux installer (install.sh and its launcher file), which replaces only {product} and {file}; no other message syntax.</comment>
   </data>
   <data name="Installer_AsRoot" xml:space="preserve">
-    <value>{product} installs into an account's home folder, so the installer runs without sudo.</value>
+    <value>Run the installer without sudo.</value>
   </data>
   <data name="Installer_Unsupported" xml:space="preserve">
     <value>{product} runs only on 64-bit x86 Linux.</value>

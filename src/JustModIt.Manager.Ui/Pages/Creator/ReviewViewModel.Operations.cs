@@ -246,7 +246,7 @@ public sealed partial class ReviewViewModel
             ? (CreatorWording.FolderOf(from), CreatorWording.GameIndexName(from))
             : ("", "");
         row.Reason = IsNewFile(operation) ? ""
-            : Text.Format(Strings.Creator_Why, ("reason", operation.Reason.ToString()), ("name", CreatorWording.GameIndexName(operation.Path)),
+            : Text.Format(Strings.Creator_Why, ("reason", operation.Reason.ToString()),
                 ("from", CreatorWording.GameIndexName(operation.From ?? "")), ("number", operation.Reason == OperationReason.OriginalRenamedAway ? renamedBy : 0));
         row.Size = operation.Kind == OperationKind.Copy && operation.SourceFile is { } source ? Formats.FileSize(source.Stamp.Size) : "";
         row.Entry = entry;
