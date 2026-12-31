@@ -141,8 +141,6 @@ public sealed partial class CataloguePageViewModel : PageViewModel, IDisposable
         {
             if (value && !AdultContent.IsConfirmed(_services))
             {
-                // The pill stays off until the player answers; the binding reads it back once its own write is done.
-                Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(IncludeAdult)));
                 _ = ConfirmAdultAsync();
                 return;
             }
@@ -154,21 +152,22 @@ public sealed partial class CataloguePageViewModel : PageViewModel, IDisposable
         }
     }
 
-    public bool IsAllStatuses
+    // The click turned the pill already, so it reads back where the choice stands: off until the player answered.
+    [RelayCommand]
+    private void ToggleAdult()
     {
-        get => Status is null;
-        set
-        {
-            if (value)
-            {
-                Status = null;
-            }
-            else
-            {
-                // A click on the chosen pill for every status keeps it chosen; a status is dropped by choosing it again.
-                Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(IsAllStatuses)));
-            }
-        }
+        IncludeAdult = !IncludeAdult;
+        OnPropertyChanged(nameof(IncludeAdult));
+    }
+
+    public bool IsAllStatuses => Status is null;
+
+    // A click on the chosen pill for every status keeps it chosen; a status is dropped by choosing it again.
+    [RelayCommand]
+    private void ChooseAllStatuses()
+    {
+        Status = null;
+        OnPropertyChanged(nameof(IsAllStatuses));
     }
 
     [ObservableProperty]

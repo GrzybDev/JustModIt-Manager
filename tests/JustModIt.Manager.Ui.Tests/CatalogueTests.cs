@@ -228,9 +228,13 @@ public sealed class CatalogueTests
         await UiHarness.WaitAsync(TimeSpan.FromMilliseconds(300));
         ui.Render("catalogue-more");
 
-        ui.Click(ui.Find<ToggleButton>("AdultPill"));
+        var everyStatus = ui.Find<ToggleButton>("AllStatuses");
+        ui.Click(everyStatus);
+        everyStatus.IsChecked.Should().BeTrue("a click on the chosen pill for every status keeps it chosen");
+        var adult = ui.Find<ToggleButton>("AdultPill");
+        ui.Click(adult);
         var dialog = ui.Shell.Dialogs.Current.Should().BeOfType<ConfirmDialogViewModel>().Subject;
-        page.IncludeAdult.Should().BeFalse("the pill waits for the answer");
+        (page.IncludeAdult, adult.IsChecked).Should().Be((false, false), "the pill waits for the answer");
         dialog.ConfirmCommand.Execute(null);
         await UiHarness.WaitUntilAsync(() => ui.Agent.Requests.OfType<ConfirmAdultContent>().Any());
         ui.Push(Fresh with { Version = 3, AdultContentConfirmedUntil = TestStates.Now.AddDays(1) });

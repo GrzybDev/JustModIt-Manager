@@ -237,7 +237,8 @@
                 <ItemsControl.DataTemplates>
                   <DataTemplate x:DataType="cat:AllStatusesPill">
                     <ToggleButton x:Name="AllStatuses" Theme="{StaticResource FilterPill}" Classes="all"
-                                  IsChecked="{Binding $parent[UserControl].((cat:CataloguePageViewModel)DataContext).IsAllStatuses}"
+                                  IsChecked="{Binding $parent[UserControl].((cat:CataloguePageViewModel)DataContext).IsAllStatuses, Mode=OneWay}"
+                                  Command="{Binding $parent[UserControl].((cat:CataloguePageViewModel)DataContext).ChooseAllStatusesCommand}"
                                   AutomationProperties.Name="{x:Static loc:Strings.Library_FilterAll}">
                       <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="{x:Static loc:Strings.Library_FilterAll}" VerticalAlignment="Center" />
@@ -349,7 +350,7 @@
             <Grid ColumnDefinitions="96,*" ColumnSpacing="8" IsVisible="{Binding OffersAdult}">
               <TextBlock Classes="rowLabel" Text="{x:Static loc:Strings.Catalogue_AdultLabel}" />
               <ToggleButton x:Name="AdultPill" Grid.Column="1" Theme="{StaticResource OptionPill}" Classes="plain" HorizontalAlignment="Left"
-                            IsChecked="{Binding IncludeAdult}" AutomationProperties.Name="{x:Static loc:Strings.Catalogue_Adult}">
+                            IsChecked="{Binding IncludeAdult, Mode=OneWay}" Command="{Binding ToggleAdultCommand}" AutomationProperties.Name="{x:Static loc:Strings.Catalogue_Adult}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Border Classes="adultMark" VerticalAlignment="Center">
                     <TextBlock Text="{x:Static loc:Strings.Library_Adult}" />
