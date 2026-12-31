@@ -201,8 +201,9 @@ public sealed partial class UpdateService(
 
         try
         {
-            if (status.Update.State == AppUpdateState.Ready)
+            if (status.Update is { State: AppUpdateState.Ready, Version: { } ready })
             {
+                await ShowNotesAsync(ready).ConfigureAwait(false);
                 return true;
             }
 
@@ -221,15 +222,18 @@ public sealed partial class UpdateService(
                 return true;
             }
 
+            // The release's own text, once read, stays until it is read again.
+            string? KnownNotes(AppUpdateView update) => update.Version == release.Version ? update.ReleaseNotes : release.Notes;
             if (!userAsked && !settings.Current.AutoUpdateApp)
             {
                 status.ChangeUpdate(update => update with
                 {
                     State = AppUpdateState.Available,
                     Version = release.Version,
-                    ReleaseNotes = release.Notes,
+                    ReleaseNotes = KnownNotes(update),
                     CheckedAt = now,
                 });
+                await ShowNotesAsync(release.Version).ConfigureAwait(false);
                 return true;
             }
 
@@ -237,10 +241,11 @@ public sealed partial class UpdateService(
             {
                 State = AppUpdateState.Downloading,
                 Version = release.Version,
-                ReleaseNotes = release.Notes,
+                ReleaseNotes = KnownNotes(update),
                 Progress = 0,
                 CheckedAt = now,
             });
+            await ShowNotesAsync(release.Version).ConfigureAwait(false);
             await updater.DownloadAsync(percent => status.ChangeUpdate(update => update with { Progress = percent }), _stopping.Token)
                 .ConfigureAwait(false);
             status.ChangeUpdate(update => update with { State = AppUpdateState.Ready, Progress = null });
@@ -263,6 +268,19 @@ public sealed partial class UpdateService(
 
         ApplyWhenUnnoticed();
         return true;
+    }
+
+    // The release's text is often rewritten once it is out, so every check reads it again while the update waits.
+    private async Task ShowNotesAsync(string version)
+    {
+        if (await updater.ReadNotesAsync(version, _stopping.Token).ConfigureAwait(false) is { } notes)
+        {
+            status.ChangeUpdate(update => update.Version == version ? update with { ReleaseNotes = notes } : update);
+        }
+        else
+        {
+            LogNotesUnread(version);
+        }
     }
 
     private void OnJobFinished(object? sender, JobResult result) => ApplyWhenUnnoticed();
@@ -351,6 +369,9 @@ public sealed partial class UpdateService(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The downloaded updates could not be read")]
     private partial void LogPendingUnreadable(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The feed did not tell the notes of version {Version}, so those known before stay")]
+    private partial void LogNotesUnread(string version);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Version {Version} is downloaded")]
     private partial void LogDownloaded(string version);

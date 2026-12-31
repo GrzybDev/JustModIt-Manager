@@ -23,6 +23,12 @@ public interface IAppUpdater
     /// <returns>The newer version, or null when this is the newest.</returns>
     Task<AppRelease?> CheckAsync(CancellationToken cancellationToken);
 
+    /// <summary>Reads what the feed says now of the version found or downloaded, which may have been rewritten since it was packed.</summary>
+    /// <param name="version">The version.</param>
+    /// <param name="cancellationToken">Stops waiting for the feed.</param>
+    /// <returns>Markdown; null when the feed does not tell.</returns>
+    Task<string?> ReadNotesAsync(string version, CancellationToken cancellationToken);
+
     /// <summary>Downloads the version <see cref="CheckAsync"/> found.</summary>
     /// <param name="progress">Receives the percentage done.</param>
     /// <param name="cancellationToken">Cancels the download.</param>
@@ -41,6 +47,7 @@ internal sealed class VelopackUpdater : IAppUpdater
 {
     private readonly string? _url;
     private readonly ISettingsService _settings;
+    private readonly ReleaseNotesSource? _notes;
     private UpdateManager? _manager;
     private bool _includesPrereleases;
     private UpdateInfo? _found;
@@ -48,7 +55,8 @@ internal sealed class VelopackUpdater : IAppUpdater
     /// <summary>Creates the updater; a copy that was not installed, or has no feed, cannot update itself.</summary>
     /// <param name="options">The app's update feed.</param>
     /// <param name="settings">Whether the player takes the app's test versions.</param>
-    public VelopackUpdater(AgentOptions options, ISettingsService settings)
+    /// <param name="http">Reads the releases' texts.</param>
+    public VelopackUpdater(AgentOptions options, ISettingsService settings, HttpClient http)
     {
         _settings = settings;
         if (options.UpdateUrl is { } url)
@@ -57,7 +65,7 @@ internal sealed class VelopackUpdater : IAppUpdater
             var manager = Create(url, _includesPrereleases);
             if (manager.IsInstalled)
             {
-                (_url, _manager) = (url, manager);
+                (_url, _manager, _notes) = (url, manager, new ReleaseNotesSource(http, url));
             }
         }
     }
@@ -78,6 +86,10 @@ internal sealed class VelopackUpdater : IAppUpdater
         _found = await Manager.CheckForUpdatesAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
         return _found is null ? null : Release(_found.TargetFullRelease);
     }
+
+    public async Task<string?> ReadNotesAsync(string version, CancellationToken cancellationToken) =>
+        _notes is not null && new[] { _found?.TargetFullRelease, Manager.UpdatePendingRestart }.FirstOrDefault(asset => asset?.Version.ToString() == version) is { } package
+            ? await _notes.ReadAsync(package.FileName, cancellationToken).ConfigureAwait(false) : null;
 
     public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken) =>
         Manager.DownloadUpdatesAsync(_found ?? throw new InvalidOperationException("No update was found to download."), progress,

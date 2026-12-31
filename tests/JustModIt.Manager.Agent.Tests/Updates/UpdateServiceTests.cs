@@ -84,6 +84,43 @@ public sealed class UpdateServiceTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_waiting_update_tells_what_the_release_says_now_rather_than_the_notes_it_was_packed_with()
+    {
+        var updater = new FakeUpdater { Newest = "1.1.0", Notes = "- A commit", FeedNotes = "## First text" };
+        await using var agent = Harness(updater, Soon with { FirstCheck = _ => System.Threading.Timeout.InfiniteTimeSpan });
+        agent.Start();
+        var window = await agent.ConnectWindowAsync();
+
+        await window.RequestAsync(new CheckNow());
+        await window.StateAsync(state => state.Update is { State: AppUpdateState.Ready, ReleaseNotes: "## First text" });
+        updater.FeedNotes = ReleaseNotes;
+        await window.RequestAsync(new CheckNow());
+        await window.StateAsync(state => state.Update is { State: AppUpdateState.Ready, ReleaseNotes: ReleaseNotes });
+        updater.FeedNotes = null;
+        await window.RequestAsync(new CheckNow());
+
+        (await agent.ServiceAsync<AgentStatus>()).Update.Should().Match<AppUpdateView>(update => update.State == AppUpdateState.Ready && update.ReleaseNotes == ReleaseNotes);
+        updater.Checks.Should().Be(1, "a downloaded update is not looked for again");
+    }
+
+    [Fact]
+    public async Task An_announced_update_keeps_the_release_s_text_at_checks_that_cannot_read_it()
+    {
+        var updater = new FakeUpdater { Newest = "1.1.0", Notes = "- A commit", FeedNotes = ReleaseNotes };
+        await using var agent = Harness(updater, Soon with { Interval = TimeSpan.FromMilliseconds(20) });
+        await agent.SaveSettingsAsync(AppSettings.Default with { AutoUpdateApp = false });
+        agent.Start();
+        var window = await agent.ConnectWindowAsync();
+        await window.StateAsync(state => state.Update is { State: AppUpdateState.Available, ReleaseNotes: ReleaseNotes });
+
+        updater.FeedNotes = null;
+        var checks = updater.Checks;
+        await Eventually.HoldsAsync(() => updater.Checks > checks + 2);
+
+        (await agent.ServiceAsync<AgentStatus>()).Update.ReleaseNotes.Should().Be(ReleaseNotes);
+    }
+
+    [Fact]
     public async Task An_update_waits_for_running_jobs()
     {
         var engine = new HeldRecoveryEngine();

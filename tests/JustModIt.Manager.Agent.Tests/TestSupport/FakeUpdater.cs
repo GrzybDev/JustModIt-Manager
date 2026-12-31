@@ -21,6 +21,9 @@ internal sealed class FakeUpdater : IAppUpdater
     /// <summary>The release notes every release of the test carries.</summary>
     public string? Notes { get; init; }
 
+    /// <summary>What the feed says of every release now; null for a feed that does not tell.</summary>
+    public string? FeedNotes { get; set; }
+
     /// <summary>Reading what was downloaded fails, like a locked packages folder.</summary>
     public bool PendingUnreadable { get; init; }
 
@@ -52,6 +55,8 @@ internal sealed class FakeUpdater : IAppUpdater
         return CheckFails ? throw new HttpRequestException("The test feed is offline.")
             : Newest is { } newest ? new AppRelease(newest, Notes) : null;
     }
+
+    public Task<string?> ReadNotesAsync(string version, CancellationToken cancellationToken) => Task.FromResult(FeedNotes);
 
     public Task DownloadAsync(Action<int> progress, CancellationToken cancellationToken)
     {

@@ -142,7 +142,8 @@ public static class AgentServices
         services.AddSingleton<IAgentService>(provider => provider.GetRequiredService<Notifier>());
         services.AddSingleton<IAgentService, TrayPresenter>();
         services.AddSingleton<IAgentService, ShellIntegration>();
-        services.AddSingleton<IAppUpdater, VelopackUpdater>();
+        services.AddSingleton<IAppUpdater>(provider => new VelopackUpdater(options, provider.GetRequiredService<ISettingsService>(),
+            provider.GetRequiredKeyedService<HttpClient>(StorageClient)));
         services.AddSingleton(UpdateSchedule.Default);
         services.AddSingleton<UpdateService>();
         services.AddSingleton<IAgentService>(provider => provider.GetRequiredService<UpdateService>());
