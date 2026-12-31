@@ -32,7 +32,10 @@ public sealed partial class ReviewViewModel : ObservableObject, IDisposable
     }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSimple))]
     public partial bool IsAdvanced { get; private set; }
+
+    public bool IsSimple => !IsAdvanced;
 
     /// <summary>The part view's heading: the operations of a simple part, or the steps of an advanced one.</summary>
     [ObservableProperty]

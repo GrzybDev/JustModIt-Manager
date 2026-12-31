@@ -105,7 +105,7 @@
           <Border Grid.Column="1" Classes="tabs" VerticalAlignment="Top">
             <StackPanel Orientation="Horizontal" Spacing="4" AutomationProperties.Name="{x:Static loc:Strings.Creator_ModeName}">
               <RadioButton x:Name="SimpleMode" Theme="{StaticResource SortPill}" GroupName="partMode" Content="{x:Static loc:Strings.Creator_ModeSimple}"
-                           IsChecked="{Binding !IsAdvanced, Mode=OneWay}" Command="{Binding ToSimpleCommand}" />
+                           IsChecked="{Binding IsSimple, Mode=OneWay}" Command="{Binding ToSimpleCommand}" />
               <RadioButton x:Name="AdvancedMode" Theme="{StaticResource SortPill}" GroupName="partMode" Content="{x:Static loc:Strings.Creator_ModeAdvanced}"
                            ToolTip.Tip="{x:Static loc:Strings.Creator_AdvancedHint}" IsChecked="{Binding IsAdvanced, Mode=OneWay}" Command="{Binding ToAdvancedCommand}" />
             </StackPanel>

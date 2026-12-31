@@ -44,8 +44,7 @@ public sealed partial class ReviewViewModel
                 ConfirmIcon = Icons.ListOrdered,
             }).ConfigureAwait(true))
         {
-            // A switch the author declined leaves the mode's pills as the mode is.
-            OnPropertyChanged(nameof(IsAdvanced));
+            KeepMode();
             return;
         }
 
@@ -69,7 +68,15 @@ public sealed partial class ReviewViewModel
             return;
         }
 
+        KeepMode();
+    }
+
+    // The pressed pill took the choice before the author declined it. Each pill reads a property of its own, since a binding passes
+    // a value that did not change through no negation.
+    private void KeepMode()
+    {
         OnPropertyChanged(nameof(IsAdvanced));
+        OnPropertyChanged(nameof(IsSimple));
     }
 
     [RelayCommand]

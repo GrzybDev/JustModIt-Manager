@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AvaloniaVersion>12.1.6</AvaloniaVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
     <MicrosoftExtensionsVersion>10.0.16</MicrosoftExtensionsVersion>
   </PropertyGroup>
 
@@ -38,7 +38,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Tests">
-    <!-- xunit.v3 4.x breaks Avalonia.Headless.XUnit 12.1.6, which is built against xunit.v3 3.2.2. -->
+    <!-- xunit.v3 4.x breaks Avalonia.Headless.XUnit 12.2.2, which is built against xunit.v3 3.2.2. -->
     <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
     <PackageVersion Include="Microsoft.Testing.Platform" Version="2.5.3" />
     <PackageVersion Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />

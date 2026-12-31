@@ -104,7 +104,7 @@ COPYRIGHT").
 - Website: https://avaloniaui.net (https://github.com/AvaloniaUI/Avalonia)
 - Licence: MIT (see "MIT License")
 - Copyright: Copyright (c) AvaloniaUI OÜ All Rights Reserved, Copyright 2013-2026 © The AvaloniaUI Project
-- NuGet packages: Avalonia 12.1.6, Avalonia.Desktop 12.1.6, Avalonia.Fonts.Inter 12.1.6, Avalonia.FreeDesktop 12.1.6, Avalonia.FreeDesktop.AtSpi 12.1.6, Avalonia.HarfBuzz 12.1.6, Avalonia.Native 12.1.6, Avalonia.Remote.Protocol 12.1.6, Avalonia.Skia 12.1.6, Avalonia.Themes.Fluent 12.1.6, Avalonia.Win32 12.1.6, Avalonia.X11 12.1.6
+- NuGet packages: Avalonia 12.2.2, Avalonia.Desktop 12.2.2, Avalonia.Fonts.Inter 12.2.2, Avalonia.FreeDesktop 12.2.2, Avalonia.FreeDesktop.AtSpi 12.2.2, Avalonia.HarfBuzz 12.2.2, Avalonia.Native 12.2.2, Avalonia.Remote.Protocol 12.2.2, Avalonia.Skia 12.2.2, Avalonia.Themes.Fluent 12.2.2, Avalonia.Win32 12.2.2, Avalonia.X11 12.2.2
 - Use: the user interface framework, compiled into the app's executable as far as the app uses it.
 
 Avalonia contains code of other projects (WPF, Silverlight Toolkit, wayland-protocols, Metsys.Bson, RichTextKit, Mono,
@@ -116,7 +116,7 @@ Microsoft Public License, the Apache License 2.0 and BSD-style licences, reprodu
 - Website: https://github.com/kekekeks/MicroCom
 - Licence: MIT (see "MIT License")
 - Copyright: Copyright (c) 2021 Nikita Tsukanov
-- NuGet package: MicroCom.Runtime 0.11.6
+- NuGet package: MicroCom.Runtime 0.11.7
 - Systems: Windows
 - Use: COM interoperability for Avalonia, compiled into the app's executable.
 
@@ -539,7 +539,7 @@ providing it; requests go to https://github.com/GrzybDev/JustModIt-Manager/issue
 
 ### Inter
 
-- Version: 3.19, as Avalonia.Fonts.Inter 12.1.6 embeds it
+- Version: 3.19, as Avalonia.Fonts.Inter 12.2.2 embeds it
 - Website: https://rsms.me/inter/ (https://github.com/rsms/inter)
 - Licence: OFL-1.1 (see "Inter – OFL.txt")
 - Copyright: Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
@@ -7080,7 +7080,7 @@ mozzconf.h is distributed under the MPL 1.1/GPL 2.0/LGPL 2.1 tri-license.
 
 ### Avalonia – NOTICE.md
 
-`NOTICE.md` of Avalonia 12.1.6 (https://github.com/AvaloniaUI/Avalonia/blob/12.1.6/NOTICE.md):
+`NOTICE.md` of Avalonia 12.2.2 (https://github.com/AvaloniaUI/Avalonia/blob/12.2.2/NOTICE.md):
 
 ```text
 # WPF
