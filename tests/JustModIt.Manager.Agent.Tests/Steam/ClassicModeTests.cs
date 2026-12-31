@@ -221,12 +221,8 @@ public sealed class ClassicModeTests : IAsyncDisposable
         Directory.Delete(Path.GetDirectoryName(_root)!, recursive: true);
     }
 
-    // Shares the file with the service, whose write a plain read would refuse.
-    private string[] SwitchLines()
-    {
-        using var reader = new StreamReader(new FileStream(SwitchFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    }
+    private string[] SwitchLines() =>
+        SharedFile.ReadText(SwitchFile).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     // The service may be reading the file.
     private bool DeletesSwitch()

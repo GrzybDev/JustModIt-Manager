@@ -136,7 +136,7 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
 
         _steam.Exit(7);
 
-        await Eventually.HoldsAsync(() => !_service.Status.RestartNeeded && File.ReadAllText(frontend) == SteamScripts.PluginFrontend(Slug));
+        await Eventually.HoldsAsync(() => !_service.Status.RestartNeeded && SharedFile.ReadText(frontend) == SteamScripts.PluginFrontend(Slug));
     }
 
     [Fact]
@@ -236,17 +236,7 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
 
         // The folder goes first, then the plugin's name in Millennium's settings.
         await Eventually.HoldsAsync(() =>
-        {
-            try
-            {
-                return !Directory.Exists(PluginFolder) && !File.ReadAllText(ConfigFile).Contains(Slug, StringComparison.Ordinal);
-            }
-            // The service may replace the file just as the test opens it, which Windows refuses.
-            catch (IOException)
-            {
-                return false;
-            }
-        });
+            !Directory.Exists(PluginFolder) && !SharedFile.ReadText(ConfigFile).Contains(Slug, StringComparison.Ordinal));
         await Eventually.HoldsAsync(() => _service.Status is { PluginVersion: "", IsNeeded: false, RestartNeeded: false });
     }
 
@@ -341,7 +331,7 @@ public sealed class SteamUiServiceTests : IAsyncDisposable
         _run = _service.RunAsync(new LaunchArguments(ProcessRole.Agent, Background: false, Target: null), _stop.Token);
     }
 
-    private JsonDocument TextsFile() => JsonDocument.Parse(File.ReadAllBytes(Path.Combine(PluginFolder, "texts.json")));
+    private JsonDocument TextsFile() => JsonDocument.Parse(SharedFile.ReadText(Path.Combine(PluginFolder, "texts.json")));
 
     private List<(long Id, string App, string Add, string Remove)> Changes()
     {
