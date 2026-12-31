@@ -28,7 +28,8 @@ click in the window.
 
 - Closing the window ends its process. The agent keeps running in the background, exits, or asks, as the player chose.
 - Exiting while jobs run either waits for them or cancels them, and a cancelled job undoes what it changed first.
-- The app updates itself with Velopack, in the background, when no window is open and no job runs.
+- The app updates itself with Velopack, in the background, when no window is open and no job runs. While an update waits,
+  the window shows what its release says on GitHub, or without an answer the notes packed with it.
 - After a quiet period the agent runs a compacting garbage collection, so the memory its first scan used goes back to
   the system.
 

@@ -31,7 +31,8 @@ as versions, and the site's project for the game names the add-ons and suggests 
    computer is told from the original.
 2. **Plan.** The creator proposes an operation for each difference: copy a new file, patch a changed one, rename or
    delete. An add-on is planned on top of its base's plan on the same version. Planning runs after every change and
-   reads hardly any file, each at most once per comparison.
+   reads hardly any file, each at most once per comparison. In advanced mode it also names the author's files that no step
+   takes, which the author adds as steps or leaves out.
 3. **Check.** The plan is replayed the way the installer would replay it, and checked against the site's hosting rules:
    no store or DRM libraries, no cracks, no whole game files without a reason. A known loader is told by the description
    in its library's version resource, then by its folder, then by its files' names, and its preset gives its licence and
